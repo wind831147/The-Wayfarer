@@ -36,6 +36,8 @@ export interface MapRecipe {
   exit: Pt
   /** 依序造訪的景點；自動行走會走完全部再前往出口。 */
   waypoints: Waypoint[]
+  /** 戰鬥舞台的中心；左右各 4 格、前後各 1 格必須平坦且沒有障礙。 */
+  arena?: Pt
   ops: MapOp[]
 }
 

@@ -42,6 +42,13 @@ export interface NpcPlacement {
   at: [x: number, z: number]
 }
 
+export interface EnemyPlacement {
+  /** 本章內唯一。 */
+  id: string
+  character: string
+  at: [x: number, z: number]
+}
+
 export interface ChapterDef {
   id: string
   number: number
@@ -51,5 +58,7 @@ export interface ChapterDef {
   /** 章節情感基調，作為美術、音樂、對白的共同依據。 */
   mood: string
   npcs: NpcPlacement[]
+  /** 地圖上看得到的敵人，碰到就進入戰鬥；該地圖必須設定 arena。 */
+  enemies: EnemyPlacement[]
   beats: StoryBeat[]
 }

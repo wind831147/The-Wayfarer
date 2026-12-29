@@ -6,8 +6,11 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import type { WorldView } from './world-view.ts'
 
-const PITCH = THREE.MathUtils.degToRad(37)
-const DISTANCE = 25
+/** 鏡頭：field 為探索，battle 壓低並拉近。 */
+const SHOTS = {
+  field: { pitch: THREE.MathUtils.degToRad(37), distance: 25 },
+  battle: { pitch: THREE.MathUtils.degToRad(25), distance: 16 },
+}
 const VERTEX = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }'
 
 /** 移軸模糊：畫面中央水平帶清晰，上下漸糊，形成微縮模型感。 */
@@ -56,6 +59,7 @@ export class Stage {
   private readonly blurH = new ShaderPass(TiltShift)
   private readonly blurV = new ShaderPass(TiltShift)
   private readonly grade = new ShaderPass(Grade)
+  private shot: keyof typeof SHOTS = 'field'
   private readonly look = new THREE.Vector3()
 
   constructor(container: HTMLElement) {
@@ -102,11 +106,18 @@ export class Stage {
     this.grade.uniforms.uVignette.value = grade.vignette
   }
 
+  setShot(shot: keyof typeof SHOTS): void {
+    this.shot = shot
+  }
+
   /** 平滑跟隨；snap 用於換地圖時直接就位。 */
   follow(target: THREE.Vector3, dt: number, snap = false): void {
     if (snap) this.look.copy(target)
     else this.look.lerp(target, 1 - Math.exp(-6 * dt))
-    this.camera.position.set(this.look.x, this.look.y + Math.sin(PITCH) * DISTANCE, this.look.z + Math.cos(PITCH) * DISTANCE)
+    const { pitch, distance } = SHOTS[this.shot]
+    // 直式螢幕較窄，戰鬥時退後才能同時看到雙方
+    const d = this.shot === 'battle' && this.width < this.height ? distance * 1.35 : distance
+    this.camera.position.set(this.look.x, this.look.y + Math.sin(pitch) * d, this.look.z + Math.cos(pitch) * d)
     this.camera.lookAt(this.look)
   }
 

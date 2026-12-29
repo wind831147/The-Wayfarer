@@ -5,11 +5,13 @@ import type { Dir, MapOp, MapRecipe, PlacedProp, PropKind, Pt, TerrainId } from 
 export const DIRS: Record<Dir, Pt> = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] }
 const OPPOSITE: Record<Dir, Dir> = { n: 's', s: 'n', e: 'w', w: 'e' }
 
+/** 戰鬥鏡頭較低，舞台南側要淨空更遠。 */
+const ARENA_VIEW = 9
 const TALL: PropKind[] = ['tree', 'pine', 'palm']
 
 /** 鏡頭由南往北俯視：南方 1～5 格、左右 2 格內的高大植物會遮住 at。 */
-export function blocksView(kind: PropKind, x: number, z: number, at: Pt): boolean {
-  return TALL.includes(kind) && Math.abs(x - at[0]) <= 2 && z > at[1] && z - at[1] <= 5
+export function blocksView(kind: PropKind, x: number, z: number, at: Pt, depth = 5): boolean {
+  return TALL.includes(kind) && Math.abs(x - at[0]) <= 2 && z > at[1] && z - at[1] <= depth
 }
 
 /** 地圖的純資料與規則（不依賴 Three.js，可直接在 Node 測試）。 */
@@ -39,6 +41,14 @@ export class GameMap {
     this.solid = new Array<boolean>(n).fill(false)
     const rng = createRng(recipe.seed)
     for (const op of recipe.ops) this.apply(op, rng)
+  }
+
+  arenaCells(): Pt[] {
+    const { arena } = this.recipe
+    if (!arena) return []
+    const cells: Pt[] = []
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -4; dx <= 4; dx++) cells.push([arena[0] + dx, arena[1] + dz])
+    return cells
   }
 
   inside(x: number, z: number): boolean {
@@ -173,6 +183,8 @@ export class GameMap {
       if (roll > op.density || !on.includes(this.terrain[i]) || this.solid[i] || taken.has(i)) return
       if (reserved.some(([rx, rz]) => Math.abs(rx - x) <= 1 && Math.abs(rz - z) <= 1)) return
       const kind = op.kinds[Math.floor(pick * op.kinds.length)]
+      if (this.focal.some(([fx, fz]) => fx === x && fz === z)) return
+      if (this.arenaCells().some((at) => (at[0] === x && at[1] === z && PROP_DEFS[kind].solid.length) || blocksView(kind, x, z, at, ARENA_VIEW))) return
       if (this.focal.some((at) => blocksView(kind, x, z, at))) return
       const isSolid = PROP_DEFS[kind].solid.length > 0
       // 緊貼樓梯放障礙物會堵住出入口

@@ -1,5 +1,5 @@
 import { MAPS } from '../content/maps/index.ts'
-import type { ChapterDef, NpcPlacement } from '../content/types.ts'
+import type { ChapterDef, EnemyPlacement, NpcPlacement } from '../content/types.ts'
 import { GameMap } from '../world/game-map.ts'
 import { findPath } from '../world/pathfinding.ts'
 import type { Pt } from '../world/types.ts'
@@ -9,7 +9,7 @@ const TALK_RANGE = 1.6
 
 /** 建立章節地圖，並讓 NPC 佔住所在的格子。 */
 export function buildChapterMap(chapter: ChapterDef): GameMap {
-  const map = new GameMap(MAPS[chapter.mapId], chapter.npcs.map((n) => n.at))
+  const map = new GameMap(MAPS[chapter.mapId], [...chapter.npcs, ...chapter.enemies].map((n) => n.at))
   for (const npc of chapter.npcs) map.occupy(npc.at, npc.character)
   return map
 }
@@ -29,6 +29,15 @@ export function npcInRange(walker: Walker, npcs: NpcPlacement[]): NpcPlacement |
     }
   }
   return best
+}
+
+/** 略大於 1，站到隔壁格就算碰到。 */
+const CONTACT_RANGE = 1.05
+
+/** 走到身邊而觸發戰鬥的敵人。 */
+export function enemyTouched(walker: Walker, enemies: EnemyPlacement[]): EnemyPlacement | null {
+  const y = walker.map.heightAt(walker.x, walker.z)
+  return enemies.find(({ at: [x, z] }) => Math.hypot(x + 0.5 - walker.x, z + 0.5 - walker.z) < CONTACT_RANGE && Math.abs(walker.map.heightAt(x + 0.5, z + 0.5) - y) < 0.6) ?? null
 }
 
 /** NPC 四周離角色最近、站得到的格子。 */

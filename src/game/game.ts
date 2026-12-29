@@ -1,12 +1,14 @@
 import * as THREE from 'three'
 import { CHARACTERS } from '../content/characters.ts'
 import { CHAPTERS } from '../content/story.ts'
-import type { NpcPlacement, StoryBeat, StoryTrigger } from '../content/types.ts'
+import type { EnemyPlacement, NpcPlacement, StoryBeat, StoryTrigger } from '../content/types.ts'
 import type { Input } from '../core/input.ts'
 import { CharacterView } from '../render/character-view.ts'
 import type { Stage } from '../render/stage.ts'
 import { WorldView } from '../render/world-view.ts'
-import { buildChapterMap, cellBeside, npcInRange } from './chapter-map.ts'
+import { BattleScene, type Popup } from './battle-scene.ts'
+import { Battle, type Command, type Side } from './battle.ts'
+import { buildChapterMap, cellBeside, enemyTouched, npcInRange } from './chapter-map.ts'
 import { Dialogue } from './dialogue.ts'
 import type { Hud } from './hud.ts'
 import { StoryDirector } from './story-director.ts'
@@ -30,6 +32,10 @@ export class Game {
   private pendingTalk: NpcPlacement | null = null
   private nearby: NpcPlacement | null = null
   private enterDelay = 0
+  fight: { scene: BattleScene; enemy: EnemyPlacement } | null = null
+  private enemyViews = new Map<string, CharacterView>()
+  /** 本章還在場上的敵人。 */
+  private enemies: EnemyPlacement[] = []
   private view!: WorldView
   private readonly stage: Stage
   private readonly input: Input
@@ -46,7 +52,11 @@ export class Game {
     this.hud = hud
     input.onPress('KeyP', () => this.setAuto(!this.auto))
     for (const code of ['KeyE', 'Space', 'Enter']) input.onPress(code, () => this.interact())
+    for (const code of ['KeyW', 'ArrowUp', 'KeyA', 'ArrowLeft', 'KeyS', 'ArrowDown', 'KeyD', 'ArrowRight']) {
+      input.onPress(code, () => { if (this.fight) hud.switchCommand() })
+    }
     hud.onInteract = () => this.interact()
+    hud.onCommand = (c) => this.command(c)
     CHAPTERS.forEach((_, i) => input.onPress(`Digit${i + 1}`, () => void this.travel(i)))
     hud.onAuto = () => this.setAuto(!this.auto)
     hud.onChapter = (i) => void this.travel(i)
@@ -78,6 +88,14 @@ export class Game {
       this.npcViews.set(character, npc)
       this.view.scene.add(npc.object)
     }
+    this.enemies = [...chapter.enemies]
+    this.enemyViews.clear()
+    for (const { id, character, at } of chapter.enemies) {
+      const enemy = new CharacterView(CHARACTERS[character])
+      enemy.object.position.set(at[0] + 0.5, map.heightAt(at[0] + 0.5, at[1] + 0.5), at[1] + 0.5)
+      this.enemyViews.set(id, enemy)
+      this.view.scene.add(enemy.object)
+    }
     this.dialogue = this.afterDialogue = this.pendingTalk = this.nearby = null
     this.enterDelay = ENTER_DELAY
     this.hud.setDialogue(null)
@@ -92,18 +110,101 @@ export class Game {
 
   /** 淡出 → 換地圖 → 淡入。 */
   async travel(index: number): Promise<void> {
+    if (this.fight) return
+    await this.cut(() => this.load(index))
+  }
+
+  /** 在黑幕後切換畫面；期間不接受操作。 */
+  private async cut(change: () => void): Promise<void> {
     if (this.busy) return
     this.busy = true
     await this.hud.fade(true)
-    this.load(index)
+    change()
     this.busy = false
     await this.hud.fade(false)
   }
 
+  private startBattle(enemy: EnemyPlacement): void {
+    this.walker.stop()
+    this.pendingTalk = this.nearby = null
+    void this.cut(() => {
+      const scene = new BattleScene(new Battle(HERO, CHARACTERS[enemy.character]))
+      scene.onPopup = (p) => this.popup(p)
+      this.fight = { scene, enemy }
+      this.stage.setShot('battle')
+      this.setBystanders(false)
+      this.place(1)
+      this.stage.follow(this.focus, 0, true)
+    })
+  }
+
+  private endBattle(): void {
+    const { scene, enemy } = this.fight!
+    const won = scene.battle.result === 'win'
+    const name = CHARACTERS[enemy.character].name
+    void this.cut(() => {
+      this.fight = null
+      this.hud.setBattle(null)
+      this.stage.setShot('field')
+      this.setBystanders(true)
+      this.player.pose()
+      const view = this.enemyViews.get(enemy.id)!
+      if (won) {
+        this.enemies = this.enemies.filter((e) => e !== enemy)
+        this.enemyViews.delete(enemy.id)
+        this.view.scene.remove(view.object)
+        view.dispose()
+      } else {
+        view.pose()
+        const { map } = this.walker
+        view.object.position.set(enemy.at[0] + 0.5, map.heightAt(enemy.at[0] + 0.5, enemy.at[1] + 0.5), enemy.at[1] + 0.5)
+        this.walker = new Walker(map, map.recipe.spawn)
+      }
+      this.place(1)
+      this.stage.follow(this.focus, 0, true)
+      this.hud.toast(won ? `擊退了${name}` : '醒來時，已經回到了入口')
+    })
+  }
+
+  /** 戰鬥時收起景點標記、NPC 與其他敵人，舞台上只留雙方。 */
+  private setBystanders(visible: boolean): void {
+    this.view.guides.visible = visible
+    for (const npc of this.npcViews.values()) npc.object.visible = visible
+    for (const [id, enemy] of this.enemyViews) enemy.object.visible = visible || id === this.fight?.enemy.id
+  }
+
+  private command(c: Command): void {
+    if (!this.busy) this.fight?.scene.command(c)
+  }
+
+  /** 戰鬥中雙方的原位（世界座標）。 */
+  private battleSpot(side: Side): THREE.Vector3 {
+    const { map } = this.walker
+    const [x, z] = map.recipe.arena!
+    return new THREE.Vector3(x + 0.5 + (side === 'hero' ? -2.2 : 2.2), map.heightAt(x + 0.5, z + 0.5), z + 0.5)
+  }
+
+  private popup(p: Popup): void {
+    const at = this.battleSpot(p.side)
+    at.y += 1.25
+    const { x, y } = this.toScreen(at)
+    this.hud.popup(p, x, y)
+  }
+
+  /** 世界座標 → 畫面 CSS 座標。 */
+  private toScreen(at: THREE.Vector3): { x: number; y: number } {
+    const p = at.clone().project(this.stage.camera)
+    return { x: ((p.x + 1) / 2) * this.stage.width, y: ((1 - p.y) / 2) * this.stage.height }
+  }
+
   update(dt: number): void {
-    if (this.busy || this.dialogue) {
+    if (this.busy || this.dialogue || this.fight) {
       this.walker.hold()
-      if (!this.busy) this.updateDialogue(dt)
+      if (this.busy) return
+      if (this.fight) {
+        this.fight.scene.update(dt, this.auto)
+        if (this.fight.scene.finished) this.endBattle()
+      } else this.updateDialogue(dt)
       return
     }
     const { walker, tour } = this
@@ -123,6 +224,11 @@ export class Game {
       this.hud.setProgress(tour.visited.size, tour.total)
       this.hud.toast(reached.name)
       if (this.play({ on: 'waypoint', name: reached.name })) return
+    }
+    const foe = enemyTouched(walker, this.enemies)
+    if (foe) {
+      this.startBattle(foe)
+      return
     }
     this.nearby = npcInRange(walker, CHAPTERS[this.chapter].npcs)
     if (this.pendingTalk && !walker.following) {
@@ -144,7 +250,8 @@ export class Game {
   /** 互動鍵：對話中為下一句，否則跟身旁的人說話。 */
   private interact(): void {
     if (this.busy) return
-    if (this.dialogue) this.dialogue.advance()
+    if (this.fight) this.command(this.hud.selected)
+    else if (this.dialogue) this.dialogue.advance()
     else if (this.nearby) this.play({ on: 'talk', npc: this.nearby.character })
   }
 
@@ -178,13 +285,34 @@ export class Game {
     this.stage.follow(this.focus, dt)
     const speaker = this.dialogue?.line.speaker
     for (const [id, npc] of this.npcViews) npc.idle(this.time, id === speaker && !this.dialogue!.complete)
+    for (const enemy of this.enemyViews.values()) enemy.idle(this.time, false)
     this.view.update(this.time, this.focus)
     this.hud.setDialogue(this.dialogue)
     this.placePrompt()
+    this.drawBattle()
     this.stage.render(dt)
   }
 
+  private drawBattle(): void {
+    if (!this.fight) return
+    const at = this.battleSpot('enemy')
+    at.y += 1.75
+    this.hud.setBattle(this.fight.scene, this.toScreen(at), this.auto)
+  }
+
   private place(alpha: number): void {
+    if (this.fight) {
+      const { scene, enemy } = this.fight
+      for (const [side, view] of [['hero', this.player], ['enemy', this.enemyViews.get(enemy.id)!]] as const) {
+        const pose = scene.pose(side)
+        view.object.position.copy(this.battleSpot(side))
+        view.object.position.x += side === 'hero' ? pose.x : -pose.x
+        view.pose(pose.scaleX, pose.scaleY, pose.flash)
+      }
+      this.focus.copy(this.battleSpot('hero')).lerp(this.battleSpot('enemy'), 0.5)
+      this.focus.y += 0.35
+      return
+    }
     const { walker } = this
     const x = walker.prevX + (walker.x - walker.prevX) * alpha
     const z = walker.prevZ + (walker.z - walker.prevZ) * alpha
@@ -203,12 +331,11 @@ export class Game {
     const def = CHARACTERS[npc.character]
     const at = this.npcViews.get(npc.character)!.object.position.clone()
     at.y += def.appearance.size[1] + 0.35
-    at.project(this.stage.camera)
-    this.hud.setPrompt({ name: def.name, x: ((at.x + 1) / 2) * this.stage.width, y: ((1 - at.y) / 2) * this.stage.height })
+    this.hud.setPrompt({ name: def.name, ...this.toScreen(at) })
   }
 
   private clickMove(e: PointerEvent): void {
-    if (this.busy) return
+    if (this.busy || this.fight) return
     if (this.dialogue) {
       this.dialogue.advance()
       return

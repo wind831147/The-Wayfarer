@@ -55,6 +55,34 @@ kbd { font: 600 12px ui-monospace, monospace; padding: 2px 6px; border: 1px soli
 .talking #controls { visibility: hidden; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
+#battle[hidden] { display: none; }
+.fighting #status, .fighting #chapters, .fighting .hint, .fighting #toast { visibility: hidden; }
+.fighting #controls { bottom: auto; top: 24px; }
+#foe { position: fixed; top: 0; left: 0; width: 190px; text-shadow: 0 1px 4px rgb(0 0 0 / 0.9); pointer-events: none; }
+#intent { width: fit-content; margin: 0 auto 8px; padding: 3px 12px; font-size: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 3px; text-shadow: none; }
+#intent[data-intent='charge'] { border-color: #ffb04a; color: #ffc983; }
+#intent[data-intent='heavy'] { background: #c22f2a; border-color: #ffb3a3; color: #fff; font-weight: 700; }
+.vital { display: flex; justify-content: space-between; font-size: 16px; font-variant-numeric: tabular-nums; margin-bottom: 4px; }
+.bar { height: 9px; background: rgb(0 0 0 / 0.6); border: 1px solid var(--line); }
+.bar i { display: block; height: 100%; background: #8fd16a; transform-origin: left; transition: transform 0.3s; }
+.bar i.low { background: #ff7a55; }
+#foe .bar i { background: #e2607f; }
+#battle-panel {
+  position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); width: min(760px, calc(100vw - 28px)); padding: 16px 24px 20px;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 14px 28px; align-items: center;
+  background: rgb(20 18 28 / 0.86); border: 1px solid var(--line); border-radius: 3px; z-index: 1;
+}
+#battle-message { grid-column: 1 / -1; font-size: 20px; min-height: 1.5em; }
+#commands { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#commands button { min-height: 48px; font-size: 19px; }
+#commands button.selected { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); color: var(--gold); }
+#commands button:disabled { opacity: 0.4; cursor: default; }
+.popup { position: fixed; z-index: 1; font: 700 34px ui-monospace, monospace; color: #fff; text-shadow: 0 0 3px #000, 0 2px 3px #000; pointer-events: none; animation: popup 0.9s ease-out both; }
+.popup.strong { font-size: 50px; color: #ffd24a; }
+.popup.guarded { font-size: 26px; color: #b9d4e6; }
+.popup.insight { font-family: inherit; font-size: 32px; color: #8fe9ff; }
+@keyframes popup { 0% { transform: translate(-50%, 0) scale(0.6); opacity: 0; } 20% { transform: translate(-50%, -22px) scale(1.1); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(-50%, -44px); opacity: 0; } }
+
 #title-card { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; opacity: 0; pointer-events: none; text-shadow: 0 2px 16px rgb(0 0 0 / 0.7); z-index: 3; }
 #title-card.show { animation: card 3.2s ease both; }
 #card-number { font-size: 20px; color: var(--gold); }
@@ -76,6 +104,10 @@ kbd { font: 600 12px ui-monospace, monospace; padding: 2px 6px; border: 1px soli
   .hint { display: none; }
   #dialogue { bottom: 14px; padding: 16px 18px; }
   #line { font-size: 18px; }
+  #battle-panel { bottom: 14px; padding: 14px 16px 16px; grid-template-columns: 1fr; }
+  #battle-message { font-size: 18px; }
+  .fighting #controls { top: 14px; }
+  #foe { width: 150px; }
   #card-season { font-size: 88px; }
 }
 @media (prefers-reduced-motion: reduce) {

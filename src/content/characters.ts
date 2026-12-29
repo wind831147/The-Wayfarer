@@ -14,6 +14,16 @@ export const CHARACTERS: Record<string, CharacterDef> = {
   // 以下 NPC 為暫定，劇情定案後再調整
   elder: npc('elder', '村長', '駝背、長鬍子、拄拐杖', '#6a5acd', [0.62, 0.8]),
   'flower-child': npc('flower-child', '花童', '大草帽、抱著比臉還大的花束', '#ffd23f', [0.46, 0.6]),
+  thornling: {
+    id: 'thornling',
+    name: '刺蔓',
+    role: 'enemy',
+    silhouette: '捲成一團的荊棘，蓄力時尖刺全部張開',
+    appearance: { kind: 'block', color: '#8e1f5c', size: [0.85, 0.8] },
+    move: { walk: 2, run: 3 },
+    stats: { hp: 75, atk: 16, def: 6, spd: 6 },
+    equipment: {},
+  },
   peddler: npc('peddler', '行商', '比人還高的背架', '#2fa39a', [0.66, 1.05]),
 }
 

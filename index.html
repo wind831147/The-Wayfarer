@@ -25,6 +25,24 @@
       <span id="next" aria-hidden="true"></span>
       <p id="line-full" class="sr-only" aria-live="polite"></p>
     </section>
+    <section id="battle" aria-label="戰鬥" hidden>
+      <div id="foe">
+        <p id="intent"></p>
+        <p class="vital"><span id="foe-name"></span><span id="foe-hp-text"></span></p>
+        <div class="bar"><i id="foe-hp"></i></div>
+      </div>
+      <div id="battle-panel">
+        <p id="battle-message" aria-live="polite"></p>
+        <div id="commands">
+          <button id="cmd-attack">攻擊</button>
+          <button id="cmd-defend">防禦</button>
+        </div>
+        <div id="hero-vital">
+          <p class="vital"><span id="hero-name"></span><span id="hero-hp-text"></span></p>
+          <div class="bar"><i id="hero-hp"></i></div>
+        </div>
+      </div>
+    </section>
     <div id="toast" role="status"></div>
     <div id="title-card" aria-hidden="true"><p id="card-number"></p><p id="card-season"></p><p id="card-name"></p></div>
     <div id="fade"></div>

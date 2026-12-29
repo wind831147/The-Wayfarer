@@ -8,7 +8,7 @@ import { blocksView } from '../src/world/game-map.ts'
 import { Walker } from '../src/game/walker.ts'
 
 const beat = (id: string, trigger: StoryTrigger, requires?: string[]): StoryBeat => ({ id, trigger, requires, lines: [{ speaker: null, text: '一二三四' }] })
-const chapter = (beats: StoryBeat[]): ChapterDef => ({ id: 'c', number: 1, title: '', subtitle: '', mapId: 'spring', mood: '', npcs: [], beats })
+const chapter = (beats: StoryBeat[]): ChapterDef => ({ id: 'c', number: 1, title: '', subtitle: '', mapId: 'spring', mood: '', npcs: [], enemies: [], beats })
 
 describe('StoryDirector', () => {
   it('一般事件只播一次', () => {

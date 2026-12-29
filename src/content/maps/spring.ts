@@ -4,6 +4,7 @@ import type { MapRecipe } from '../../world/types.ts'
 export const spring: MapRecipe = {
   id: 'spring', name: '櫻霞之里', season: 'spring', size: [48, 30], seed: 101, base: 'grass',
   spawn: [3, 20], exit: [45, 20],
+  arena: [40, 15],
   waypoints: [
     { name: '初春村口', at: [11, 18] },
     { name: '櫻川木橋', at: [21, 18] },

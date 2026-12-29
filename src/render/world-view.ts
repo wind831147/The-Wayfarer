@@ -24,6 +24,8 @@ export class WorldView {
   private readonly lights: THREE.PointLight[] = []
   private readonly textures: Record<GroundKey, THREE.Texture>
   private readonly markers: THREE.Object3D[] = []
+  /** 景點標記與出口光柱，戰鬥時隱藏。 */
+  readonly guides = new THREE.Group()
   private readonly particles: ReturnType<typeof createParticles>
 
   constructor(map: GameMap) {
@@ -176,7 +178,7 @@ export class WorldView {
       m.position.set(w.at[0] + 0.5, y, w.at[1] + 0.5)
       m.scale.y = 1.5
       this.markers.push(m)
-      this.scene.add(m)
+      this.guides.add(m)
       this.kit.tickers.push((t) => {
         m.rotation.y = t * 1.8
         m.position.y = y + Math.sin(t * 2.2 + i) * 0.12
@@ -196,7 +198,8 @@ export class WorldView {
     ring.position.y = 0.03
     portal.add(inner, outer, ring)
     portal.position.set(exit[0] + 0.5, this.map.heightAt(exit[0] + 0.5, exit[1] + 0.5), exit[1] + 0.5)
-    this.scene.add(portal)
+    this.guides.add(portal)
+    this.scene.add(this.guides)
     this.kit.tickers.push((t) => { outer.scale.setScalar(1 + Math.sin(t * 2.5) * 0.08) })
   }
 

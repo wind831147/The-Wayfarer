@@ -25,6 +25,7 @@ for (const id of ids.length ? ids : Object.keys(MAPS)) {
     }
   }
   for (const npc of chapter?.npcs ?? []) marks.set(map.idx(...npc.at), '&')
+  for (const enemy of chapter?.enemies ?? []) marks.set(map.idx(...enemy.at), '!')
   map.recipe.waypoints.forEach((w, i) => marks.set(map.idx(...w.at), String(i + 1)))
   marks.set(map.idx(...map.recipe.spawn), '@')
   marks.set(map.idx(...map.recipe.exit), '>')

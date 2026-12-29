@@ -8,6 +8,10 @@ export const CHAPTERS: ChapterDef[] = [
       { character: 'flower-child', at: [24, 20] },
       { character: 'peddler', at: [34, 16] },
     ],
+    enemies: [
+      { id: 'stairs', character: 'thornling', at: [37, 8] },
+      { id: 'meadow', character: 'thornling', at: [29, 24] },
+    ],
     beats: [
       { id: 'ch1-enter', trigger: { on: 'enter' }, lines: [
         { speaker: null, text: '風裡有櫻花的味道。' },
@@ -43,7 +47,7 @@ export const CHAPTERS: ChapterDef[] = [
       ] },
     ],
   },
-  { id: 'ch2', number: 2, title: '夏', subtitle: '蒼浪海岸', mapId: 'summer', mood: '熱情、冒險、羈絆', npcs: [], beats: [] },
-  { id: 'ch3', number: 3, title: '秋', subtitle: '楓金梯田', mapId: 'autumn', mood: '收穫、離別、真相', npcs: [], beats: [] },
-  { id: 'ch4', number: 4, title: '冬', subtitle: '白夜雪峰', mapId: 'winter', mood: '孤獨、抉擇、希望', npcs: [], beats: [] },
+  { id: 'ch2', number: 2, title: '夏', subtitle: '蒼浪海岸', mapId: 'summer', mood: '熱情、冒險、羈絆', npcs: [], enemies: [], beats: [] },
+  { id: 'ch3', number: 3, title: '秋', subtitle: '楓金梯田', mapId: 'autumn', mood: '收穫、離別、真相', npcs: [], enemies: [], beats: [] },
+  { id: 'ch4', number: 4, title: '冬', subtitle: '白夜雪峰', mapId: 'winter', mood: '孤獨、抉擇、希望', npcs: [], enemies: [], beats: [] },
 ]
