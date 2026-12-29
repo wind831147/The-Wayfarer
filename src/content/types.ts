@@ -1,0 +1,45 @@
+export type EquipSlot = 'weapon' | 'body' | 'head' | 'accessory'
+
+export interface Stats { hp: number; atk: number; def: number; spd: number }
+
+export interface CharacterDef {
+  id: string
+  name: string
+  role: 'player' | 'companion' | 'npc' | 'enemy'
+  /** 一句話的剪影設計重點，畫 sprite 時的依據。 */
+  silhouette: string
+  /** 正式 sprite 完成前以色塊顯示；size 為 [寬, 高]，單位是格。 */
+  appearance: { kind: 'block'; color: string; size: [number, number] }
+  move: { walk: number; run: number }
+  stats: Stats
+  equipment: Partial<Record<EquipSlot, string>>
+}
+
+export interface EquipmentDef {
+  id: string
+  name: string
+  slot: EquipSlot
+  rarity: 'common' | 'rare' | 'epic' | 'legendary'
+  modifiers: Partial<Stats>
+  description: string
+}
+
+export type StoryTrigger = { on: 'enter' } | { on: 'waypoint'; name: string } | { on: 'exit' }
+
+export interface StoryBeat {
+  id: string
+  trigger: StoryTrigger
+  /** speaker 為角色 id；null 代表旁白。 */
+  lines: { speaker: string | null; text: string }[]
+}
+
+export interface ChapterDef {
+  id: string
+  number: number
+  title: string
+  subtitle: string
+  mapId: string
+  /** 章節情感基調，作為美術、音樂、對白的共同依據。 */
+  mood: string
+  beats: StoryBeat[]
+}

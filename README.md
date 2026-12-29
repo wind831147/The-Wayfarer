@@ -1,0 +1,22 @@
+# 四季旅人（暫名）
+
+HD-2D 風格網頁遊戲。目前進度：四張季節地圖，色塊可以走完全程。
+
+```bash
+npm install
+npm run dev
+```
+
+操作：WASD／方向鍵移動、Shift 奔跑、點擊地面前往、P 自動走完全程、1～4 切換章節。
+
+開發網址參數：`?map=spring|summer|autumn|winter`、`&auto=1`。
+
+| 指令 | 用途 |
+|---|---|
+| `npm run check` | 型別檢查 + 測試 |
+| `npm run map:preview -- winter` | 在終端機預覽地圖 |
+| `npm run build` | 輸出正式版到 `dist/` |
+
+- [技術選型與架構](docs/tech-stack.md)
+- [補充清單與路線圖](docs/roadmap.md)
+- Skill 在 `.claude/skills/`：`hd2d-art-style`、`map-design`、`character-design`、`equipment-design`、`story-design`

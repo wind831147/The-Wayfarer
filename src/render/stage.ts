@@ -1,0 +1,113 @@
+import * as THREE from 'three'
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js'
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
+import type { WorldView } from './world-view.ts'
+
+const PITCH = THREE.MathUtils.degToRad(37)
+const DISTANCE = 25
+const VERTEX = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }'
+
+/** 移軸模糊：畫面中央水平帶清晰，上下漸糊，形成微縮模型感。 */
+const TiltShift = {
+  uniforms: { tDiffuse: { value: null }, uStep: { value: new THREE.Vector2() }, uFocus: { value: 0.47 } },
+  vertexShader: VERTEX,
+  fragmentShader: `
+    varying vec2 vUv; uniform sampler2D tDiffuse; uniform vec2 uStep; uniform float uFocus;
+    void main() {
+      float r = smoothstep(0.17, 0.55, abs(vUv.y - uFocus));
+      vec4 sum = vec4(0.0); float total = 0.0;
+      for (int i = -5; i <= 5; i++) {
+        float w = exp(-float(i * i) / 12.0);
+        sum += texture2D(tDiffuse, vUv + uStep * float(i) * r) * w;
+        total += w;
+      }
+      gl_FragColor = sum / total;
+    }`,
+}
+
+const Grade = {
+  uniforms: { tDiffuse: { value: null }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uSat: { value: 1 }, uContrast: { value: 1 }, uVignette: { value: 0.3 } },
+  vertexShader: VERTEX,
+  fragmentShader: `
+    varying vec2 vUv; uniform sampler2D tDiffuse; uniform vec3 uTint; uniform float uSat, uContrast, uVignette;
+    void main() {
+      vec3 c = texture2D(tDiffuse, vUv).rgb * uTint;
+      c = mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), c, uSat);
+      c = (c - 0.5) * uContrast + 0.5;
+      vec2 q = vUv - 0.5;
+      c *= 1.0 - uVignette * smoothstep(0.25, 0.85, length(q * vec2(1.1, 1.0)));
+      gl_FragColor = vec4(c, 1.0);
+    }`,
+}
+
+/** 渲染器、鏡頭與後製鏈。 */
+export class Stage {
+  readonly renderer: THREE.WebGLRenderer
+  readonly camera = new THREE.PerspectiveCamera(28, 1, 1, 90)
+  private readonly composer: EffectComposer
+  private readonly scenePass: RenderPass
+  private readonly bloom: UnrealBloomPass
+  private readonly blurH = new ShaderPass(TiltShift)
+  private readonly blurV = new ShaderPass(TiltShift)
+  private readonly grade = new ShaderPass(Grade)
+  private readonly look = new THREE.Vector3()
+
+  constructor(container: HTMLElement) {
+    this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' })
+    this.renderer.shadowMap.enabled = true
+    this.renderer.toneMapping = THREE.NeutralToneMapping
+    // 後製成本隨像素數上升，Retina 螢幕限制在 1.5 倍
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5))
+    container.append(this.renderer.domElement)
+
+    const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 })
+    this.composer = new EffectComposer(this.renderer, target)
+    this.scenePass = new RenderPass(new THREE.Scene(), this.camera)
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.3, 0.5, 0.85)
+    for (const pass of [this.scenePass, this.bloom, this.blurH, this.blurV, new OutputPass(), this.grade]) this.composer.addPass(pass)
+    window.addEventListener('resize', () => this.resize())
+    this.resize()
+  }
+
+  private resize(): void {
+    const w = window.innerWidth
+    const h = window.innerHeight
+    this.renderer.setSize(w, h)
+    this.composer.setPixelRatio(this.renderer.getPixelRatio())
+    this.composer.setSize(w, h)
+    this.camera.aspect = w / h
+    // 直式螢幕放寬視角，否則左右看不到路
+    this.camera.fov = w / h < 1 ? 40 : 28
+    this.camera.updateProjectionMatrix()
+    const strength = 1.05 / 900
+    this.blurH.uniforms.uStep.value.set((strength * h) / w, 0)
+    this.blurV.uniforms.uStep.value.set(0, strength)
+  }
+
+  setView(view: WorldView): void {
+    const { grade, bloom } = view.theme
+    this.scenePass.scene = view.scene
+    this.bloom.strength = bloom.strength
+    this.bloom.threshold = bloom.threshold
+    const tint = new THREE.Color().setStyle(grade.tint, THREE.LinearSRGBColorSpace)
+    this.grade.uniforms.uTint.value.set(tint.r, tint.g, tint.b)
+    this.grade.uniforms.uSat.value = grade.saturation
+    this.grade.uniforms.uContrast.value = grade.contrast
+    this.grade.uniforms.uVignette.value = grade.vignette
+  }
+
+  /** 平滑跟隨；snap 用於換地圖時直接就位。 */
+  follow(target: THREE.Vector3, dt: number, snap = false): void {
+    if (snap) this.look.copy(target)
+    else this.look.lerp(target, 1 - Math.exp(-6 * dt))
+    this.camera.position.set(this.look.x, this.look.y + Math.sin(PITCH) * DISTANCE, this.look.z + Math.cos(PITCH) * DISTANCE)
+    this.camera.lookAt(this.look)
+  }
+
+  render(dt: number): void {
+    this.composer.render(dt)
+  }
+}

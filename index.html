@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>四季旅人</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'><rect x='2' y='1' width='4' height='6' fill='%23ff4d3d'/></svg>" />
+  </head>
+  <body>
+    <div id="game"></div>
+    <header id="status">
+      <p id="chapter-name"></p>
+      <h1 id="map-name"></h1>
+      <p id="progress"></p>
+    </header>
+    <nav id="chapters" aria-label="切換章節"></nav>
+    <footer id="controls">
+      <button id="auto" aria-pressed="false"><kbd>P</kbd><span id="auto-label">自動走完全程</span></button>
+      <p class="hint"><kbd>WASD</kbd> 移動　<kbd>Shift</kbd> 奔跑　點擊地面前往</p>
+    </footer>
+    <div id="toast" role="status"></div>
+    <div id="title-card" aria-hidden="true"><p id="card-number"></p><p id="card-season"></p><p id="card-name"></p></div>
+    <div id="fade"></div>
+    <p id="error" hidden>遊戲無法啟動。請確認瀏覽器支援 WebGL 2，並已開啟硬體加速。</p>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
