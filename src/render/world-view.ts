@@ -26,6 +26,8 @@ export class WorldView {
   private readonly markers: THREE.Mesh<THREE.OctahedronGeometry, THREE.MeshBasicMaterial>[] = []
   /** 景點標記與出口光柱，戰鬥時隱藏。 */
   readonly guides = new THREE.Group()
+  private beams: THREE.Object3D[] = []
+  private ring!: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>
   private readonly particles: ReturnType<typeof createParticles>
 
   constructor(map: GameMap) {
@@ -197,10 +199,18 @@ export class WorldView {
     ring.rotation.x = -Math.PI / 2
     ring.position.y = 0.03
     portal.add(inner, outer, ring)
+    this.beams = [inner, outer]
+    this.ring = ring
     portal.position.set(exit[0] + 0.5, this.map.heightAt(exit[0] + 0.5, exit[1] + 0.5), exit[1] + 0.5)
     this.guides.add(portal)
     this.scene.add(this.guides)
     this.kit.tickers.push((t) => { outer.scale.setScalar(1 + Math.sin(t * 2.5) * 0.08) })
+  }
+
+  /** 出口未開啟時只剩地上暗淡的圓環。 */
+  setPortal(open: boolean): void {
+    for (const b of this.beams) b.visible = open
+    this.ring.material.color.set(open ? '#c8f6ff' : '#5b6470')
   }
 
   setShadows(on: boolean): void {

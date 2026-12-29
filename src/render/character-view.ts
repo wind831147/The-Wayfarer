@@ -36,6 +36,11 @@ export class CharacterView {
     this.body.scale.set(1 - wave * 0.015, 1 + wave * (talking ? 0.06 : 0.025), 1 - wave * 0.015)
   }
 
+  setColor(color: string): void {
+    this.color.set(color)
+    this.material.color.set(color)
+  }
+
   /** 戰鬥姿勢：縮放整體並以白光表示受擊；pose() 不帶參數即復原。 */
   pose(scaleX = 1, scaleY = 1, flash = 0): void {
     this.object.scale.set(scaleX, scaleY, scaleX)

@@ -22,5 +22,6 @@ export class StoryDirector {
 function sameTrigger(a: StoryTrigger, b: StoryTrigger): boolean {
   if (a.on === 'waypoint' && b.on === 'waypoint') return a.name === b.name
   if (a.on === 'talk' && b.on === 'talk') return a.npc === b.npc
+  if ((a.on === 'battle' && b.on === 'battle') || (a.on === 'win' && b.on === 'win')) return a.enemy === b.enemy
   return a.on === b.on
 }

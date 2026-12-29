@@ -28,6 +28,7 @@ it('章節編號連續，並引用存在的地圖、景點與角色', () => {
       beatIds.add(beat.id)
       const { trigger } = beat
       if (trigger.on === 'waypoint') expect(map.waypoints.some((w) => w.name === trigger.name), trigger.name).toBe(true)
+      if (trigger.on === 'battle' || trigger.on === 'win') expect(ch.enemies.some((e) => e.id === trigger.enemy), trigger.enemy).toBe(true)
       if (trigger.on === 'talk') expect(ch.npcs.some((n) => n.character === trigger.npc), trigger.npc).toBe(true)
       expect(beat.lines.length, beat.id).toBeGreaterThan(0)
       for (const line of beat.lines) if (line.speaker) expect(CHARACTERS[line.speaker], line.speaker).toBeDefined()

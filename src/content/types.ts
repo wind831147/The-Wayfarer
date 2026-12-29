@@ -2,6 +2,19 @@ export type EquipSlot = 'weapon' | 'body' | 'head' | 'accessory'
 
 export interface Stats { hp: number; atk: number; def: number; spd: number }
 
+/** 敵人的行動預告，規則見 battle.ts。 */
+export type Intent = 'strike' | 'charge' | 'heavy' | 'brace'
+
+/** 頭目的一個階段：體力比例降到 from 以下時進入，之後重複 pattern。 */
+export interface BossPhase {
+  from: number
+  /** charge 之後必須接 heavy。 */
+  pattern: Intent[]
+  /** 進入階段時的旁白與外觀顏色（第一階段不需要）。 */
+  line?: string
+  color?: string
+}
+
 export interface CharacterDef {
   id: string
   name: string
@@ -17,6 +30,8 @@ export interface CharacterDef {
   skills?: { id: string; level: number }[]
   /** 敵人專用：選擇蓄力與架盾的機率，其餘為普通攻擊。 */
   ai?: { charge: number; brace: number }
+  /** 頭目專用：依固定招式行動，取代 ai；第一階段的 from 必須是 1。 */
+  phases?: BossPhase[]
   /** 敵人專用：擊退後獲得的經驗。 */
   exp?: number
   /** 敵人專用：各自獨立判定的掉落物（裝備或道具 id）。 */
@@ -38,6 +53,8 @@ export interface EquipmentDef {
 
 /** talk 的 npc 為角色 id。 */
 export type StoryTrigger = { on: 'enter' } | { on: 'waypoint'; name: string } | { on: 'exit' } | { on: 'talk'; npc: string }
+  /** 開戰前、戰勝後；enemy 為敵人配置 id。 */
+  | { on: 'battle'; enemy: string } | { on: 'win'; enemy: string }
 
 export interface StoryBeat {
   id: string
@@ -59,6 +76,8 @@ export interface EnemyPlacement {
   id: string
   character: string
   at: [x: number, z: number]
+  /** 觸發戰鬥的距離（格），預設約一格；守路的敵人可加大。 */
+  reach?: number
 }
 
 export interface ChapterDef {
@@ -72,5 +91,7 @@ export interface ChapterDef {
   npcs: NpcPlacement[]
   /** 地圖上看得到的敵人，碰到就進入戰鬥；該地圖必須設定 arena。 */
   enemies: EnemyPlacement[]
+  /** 頭目的敵人配置 id。擊退前出口不會開啟；擊退後永久消失。 */
+  boss?: string
   beats: StoryBeat[]
 }

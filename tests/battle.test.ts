@@ -11,7 +11,8 @@ import { Walker } from '../src/game/walker.ts'
 import { reachable } from '../src/world/pathfinding.ts'
 
 const { hero } = CHARACTERS
-const enemies = Object.values(CHARACTERS).filter((c) => c.role === 'enemy')
+/** 頭目另有 boss.test.ts */
+const enemies = Object.values(CHARACTERS).filter((c) => c.role === 'enemy' && !c.phases)
 
 const { thornling, mossback } = CHARACTERS
 
@@ -150,6 +151,10 @@ describe.each(CHAPTERS.filter((c) => c.enemies.length).map((ch) => ({ ch, id: ch
     const [x, z] = ch.enemies[0].at
     expect(enemyTouched(new Walker(map, [x - 1, z]), ch.enemies)).toBe(ch.enemies[0])
     expect(enemyTouched(new Walker(map, [x - 2, z]), ch.enemies)).toBeNull()
+  })
+
+  it('休息處與起點不在任何敵人的觸發範圍內', () => {
+    for (const at of [map.recipe.spawn, ...map.recipe.waypoints.map((w) => w.at)]) expect(enemyTouched(new Walker(map, at), ch.enemies), `${at}`).toBeNull()
   })
 
   it('戰鬥舞台平坦且沒有障礙', () => {

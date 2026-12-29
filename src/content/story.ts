@@ -8,9 +8,11 @@ export const CHAPTERS: ChapterDef[] = [
       { character: 'flower-child', at: [24, 20] },
       { character: 'peddler', at: [34, 16] },
     ],
+    boss: 'guardian',
     enemies: [
       { id: 'stairs', character: 'thornling', at: [37, 8] },
       { id: 'road', character: 'mossback', at: [37, 19] },
+      { id: 'guardian', character: 'bloom-armor', at: [44, 20], reach: 1.7 },
       { id: 'meadow', character: 'thornling', at: [29, 24] },
     ],
     beats: [
@@ -42,6 +44,15 @@ export const CHAPTERS: ChapterDef[] = [
       { id: 'ch1-sakura', trigger: { on: 'waypoint', name: '千年櫻丘' }, lines: [
         { speaker: null, text: '花瓣落在肩上，沒有重量。' },
         { speaker: 'hero', text: '……原來真的有這麼大的樹。' },
+      ] },
+      { id: 'ch1-boss', trigger: { on: 'battle', enemy: 'guardian' }, lines: [
+        { speaker: null, text: '光柱前，一副空鎧甲慢慢站了起來。' },
+        { speaker: 'hero', text: '你也在等誰回來嗎？' },
+        { speaker: null, text: '鎧甲沒有回答，只是舉起了手。' },
+      ] },
+      { id: 'ch1-boss-win', trigger: { on: 'win', enemy: 'guardian' }, lines: [
+        { speaker: null, text: '根鬚鬆開，鎧甲散成一地花瓣。' },
+        { speaker: 'hero', text: '……辛苦你了。休息吧。' },
       ] },
       { id: 'ch1-exit', trigger: { on: 'exit' }, lines: [
         { speaker: 'hero', text: '聞到海的味道了。走吧。' },

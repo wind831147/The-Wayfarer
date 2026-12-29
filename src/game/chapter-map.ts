@@ -37,7 +37,7 @@ const CONTACT_RANGE = 1.05
 /** 走到身邊而觸發戰鬥的敵人。 */
 export function enemyTouched(walker: Walker, enemies: EnemyPlacement[]): EnemyPlacement | null {
   const y = walker.map.heightAt(walker.x, walker.z)
-  return enemies.find(({ at: [x, z] }) => Math.hypot(x + 0.5 - walker.x, z + 0.5 - walker.z) < CONTACT_RANGE && Math.abs(walker.map.heightAt(x + 0.5, z + 0.5) - y) < 0.6) ?? null
+  return enemies.find(({ at: [x, z], reach = CONTACT_RANGE }) => Math.hypot(x + 0.5 - walker.x, z + 0.5 - walker.z) < reach && Math.abs(walker.map.heightAt(x + 0.5, z + 0.5) - y) < 0.6) ?? null
 }
 
 /** NPC 四周離角色最近、站得到的格子。 */

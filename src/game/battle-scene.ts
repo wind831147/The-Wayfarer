@@ -1,4 +1,5 @@
-import { Battle, readTheEnemy, type BattleEvent, type Command, type Intent, type Side } from './battle.ts'
+import { Battle, readTheEnemy, type BattleEvent, type Command, type Side } from './battle.ts'
+import type { Intent } from '../content/types.ts'
 
 const TIMING: Record<BattleEvent['kind'], { length: number; impact: number }> = {
   hit: { length: 0.75, impact: 0.28 },
@@ -11,6 +12,7 @@ const TIMING: Record<BattleEvent['kind'], { length: number; impact: number }> = 
   heal: { length: 0.8, impact: 0.15 },
   qi: { length: 0.7, impact: 0.15 },
   broken: { length: 0.75, impact: 0.1 },
+  phase: { length: 1.9, impact: 0.5 },
   end: { length: 0.9, impact: 0.1 },
 }
 const LUNGE = 3.1
@@ -26,6 +28,7 @@ export class BattleScene {
   /** 畫面上的敵人架勢與氣；規則會先算完整回合，演出要慢慢跟上。 */
   intent: Intent
   qi: number
+  phase = 0
   finished = false
   guarding = false
   onPopup: (popup: Popup) => void = () => {}
@@ -64,6 +67,7 @@ export class BattleScene {
     if (e?.kind === 'qi') return `氣增加了 ${e.amount}`
     if (e?.kind === 'heal') return `體力回復了 ${e.amount}`
     if (e?.kind === 'broken') return `${enemy}的架勢被打斷了！`
+    if (e?.kind === 'phase') return `${enemy}${e.line}`
     if (e?.kind === 'end') return e.result === 'win' ? `擊退了${enemy}` : e.result === 'fled' ? '拔腿就跑！' : '眼前一黑……'
     if (this.battle.intent === 'heavy') return '重擊要來了！防禦可以看破它'
     if (this.battle.intent === 'brace') return `${enemy}要架盾了，貿然攻擊會被反擊`
@@ -117,6 +121,9 @@ export class BattleScene {
     } else if (e.kind === 'qi') {
       this.qi += e.amount
       this.onPopup({ side: 'hero', text: `氣 +${e.amount}`, tone: 'insight' })
+    } else if (e.kind === 'phase') {
+      this.intent = 'strike'
+      this.phase = e.index
     } else if (e.kind === 'broken') {
       this.intent = 'strike'
       this.onPopup({ side: 'enemy', text: '打斷', tone: 'insight' })
@@ -149,7 +156,13 @@ export class BattleScene {
       pose.scaleX = 1 + k * 0.18
       pose.scaleY = 1 + k * 0.22
     } else if (e.kind === 'broken' && side === 'enemy') pose.x = -0.4 * (1 - after) + Math.sin(this.t * 45) * 0.08 * (1 - after)
-    else if (e.kind === 'end' && e.result === 'fled') {
+    else if (e.kind === 'phase' && side === 'enemy') {
+      const k = this.t < impact ? this.t / impact : 1 - after
+      pose.x = Math.sin(this.t * 50) * 0.07 * k
+      pose.scaleX = 1 + k * 0.16
+      pose.scaleY = 1 + k * 0.16
+      pose.flash = k
+    } else if (e.kind === 'end' && e.result === 'fled') {
       if (side === 'hero') pose.x = -4 * Math.min(1, this.t / length)
     } else if ((e.kind === 'insight' || e.kind === 'skill' || e.kind === 'heal' || e.kind === 'qi') && side === 'hero') pose.flash = (1 - after) * 0.6
     else if (e.kind === 'end' && (e.result === 'win' ? 'enemy' : 'hero') === side) {

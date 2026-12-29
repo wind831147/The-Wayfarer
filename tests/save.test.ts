@@ -21,7 +21,7 @@ class Blocked implements KeyValue {
 const save: SaveData = {
   version: SAVE_VERSION, savedAt: 1000, chapter: 'ch1', at: [21, 18], level: 3, exp: 7, hp: 42,
   gear: ['traveler-staff', 'spring-moss-mail'], equipped: { weapon: 'traveler-staff', body: 'spring-moss-mail' },
-  bag: { 'spring-nectar': 2 }, seen: ['ch1-enter'], visited: ['櫻川木橋'], defeated: ['stairs'],
+  bag: { 'spring-nectar': 2 }, seen: ['ch1-enter'], visited: ['櫻川木橋'], defeated: ['stairs'], cleared: ['ch1'],
 }
 const parse = (patch: Record<string, unknown>) => parseSave(JSON.stringify({ ...save, ...patch }))
 
@@ -51,6 +51,10 @@ describe('存檔', () => {
     expect(data.bag).toEqual({ 'spring-tea': 1 })
     expect(data.visited).toEqual(['櫻川木橋'])
     expect(data.defeated).toEqual([])
+  })
+
+  it('讀得懂還沒有頭目紀錄的舊存檔', () => {
+    expect(parse({ cleared: undefined })?.cleared).toEqual([])
   })
 
   it('數值異常時退回合理範圍', () => {

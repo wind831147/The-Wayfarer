@@ -8,6 +8,7 @@ import { CharacterView } from '../render/character-view.ts'
 import type { Stage } from '../render/stage.ts'
 import { findPath } from '../world/pathfinding.ts'
 import { WorldView } from '../render/world-view.ts'
+import type { Pt } from '../world/types.ts'
 import { BattleScene, type Popup } from './battle-scene.ts'
 import { Battle, type Command, type Side } from './battle.ts'
 import { buildChapterMap, cellBeside, enemyTouched, npcInRange } from './chapter-map.ts'
@@ -45,6 +46,9 @@ export class Game {
   private enemyViews = new Map<string, CharacterView>()
   /** 本章還在場上的敵人。 */
   private enemies: EnemyPlacement[] = []
+  /** 頭目已被擊退的章節。 */
+  private readonly cleared = new Set<string>()
+  private exitHinted = false
   /** 剛逃離的敵人，走遠之前不會再次開戰。 */
   private escaped: EnemyPlacement | null = null
   readonly progress = new Progress(HERO)
@@ -155,6 +159,8 @@ export class Game {
     this.progress.restore(data ?? undefined)
     this.story.seen.clear()
     for (const id of data?.seen ?? []) this.story.seen.add(id)
+    this.cleared.clear()
+    for (const id of data?.cleared ?? []) this.cleared.add(id)
     this.load(data ? CHAPTERS.findIndex((c) => c.id === data.chapter) : 0, data)
   }
 
@@ -169,6 +175,7 @@ export class Game {
       seen: [...this.story.seen],
       visited: tour.map.recipe.waypoints.filter((_, i) => tour.visited.has(i)).map((w) => w.name),
       defeated: chapter.enemies.filter((e) => !this.enemies.includes(e)).map((e) => e.id),
+      cleared: [...this.cleared],
     }
   }
 
@@ -200,7 +207,8 @@ export class Game {
       this.npcViews.set(character, npc)
       this.view.scene.add(npc.object)
     }
-    this.enemies = chapter.enemies.filter((e) => !from?.defeated.includes(e.id))
+    this.enemies = chapter.enemies.filter((e) => !from?.defeated.includes(e.id) && !(e.id === chapter.boss && this.cleared.has(chapter.id)))
+    this.exitHinted = false
     this.enemyViews.clear()
     for (const { id, character, at } of this.enemies) {
       const enemy = new CharacterView(CHARACTERS[character])
@@ -226,7 +234,35 @@ export class Game {
     this.place(1)
     this.stage.follow(this.focus, 0, true)
     this.hud.showChapter(CHAPTERS[index])
-    this.hud.setProgress(this.tour.visited.size, this.tour.total)
+    this.refreshGoal()
+  }
+
+  /** 仍擋住出口的頭目。 */
+  private get guard(): EnemyPlacement | null {
+    return this.enemies.find((e) => e.id === CHAPTERS[this.chapter].boss) ?? null
+  }
+
+  private refreshGoal(): void {
+    const { guard, tour } = this
+    this.view.setPortal(!guard)
+    this.hud.setProgress(tour.visited.size, tour.total, guard && CHARACTERS[guard.character].name)
+  }
+
+  /** 自動行走的下一站：景點 → 其餘敵人 → 頭目 → 出口；受傷時先去休息。 */
+  private autoTarget(): Pt {
+    const { tour, guard, progress } = this
+    if (tour.visited.size < tour.total) return tour.target
+    const foe = guard && (this.enemies.find((e) => e !== guard) ?? guard)
+    if (!foe) return tour.target
+    return progress.hp < progress.stats.hp * 0.8 ? this.restNear(foe.at) : foe.at
+  }
+
+  /** 離 at 最近的休息處；還沒造訪任何景點時為起點。 */
+  private restNear([x, z]: Pt): Pt {
+    const { recipe } = this.tour.map
+    const dist = (p: Pt) => Math.hypot(p[0] - x, p[1] - z)
+    const spots = recipe.waypoints.filter((_, i) => this.tour.visited.has(i)).map((w) => w.at)
+    return spots.sort((a, b) => dist(a) - dist(b))[0] ?? recipe.spawn
   }
 
   /** 淡出 → 換地圖 → 淡入。 */
@@ -284,6 +320,11 @@ export class Game {
         const { levels, learned } = this.progress.gain(foe.exp ?? 0)
         if (levels) messages.push(`升到 ${this.progress.level} 級！體力全滿`)
         for (const id of learned) messages.push(`學會了「${SKILLS[id].name}」：${SKILLS[id].description}`)
+        const chapter = CHAPTERS[this.chapter]
+        if (enemy.id === chapter.boss) {
+          this.cleared.add(chapter.id)
+          messages.push('光柱亮了起來')
+        }
         this.enemies = this.enemies.filter((e) => e !== enemy)
         this.enemyViews.delete(enemy.id)
         this.view.scene.remove(view.object)
@@ -294,16 +335,25 @@ export class Game {
         view.object.position.set(enemy.at[0] + 0.5, map.heightAt(enemy.at[0] + 0.5, enemy.at[1] + 0.5), enemy.at[1] + 0.5)
         if (result === 'fled') {
           this.escaped = enemy
+          view.setColor(foe.appearance.color)
           messages.push('總算逃掉了')
         } else {
-          this.walker = new Walker(map, map.recipe.spawn)
+          this.walker = new Walker(map, this.restNear(enemy.at))
           this.progress.rest()
-          messages.push('醒來時，已經回到了入口')
+          view.setColor(foe.appearance.color)
+          messages.push('醒來時，已經回到了休息的地方')
+          // 自動行走打輸頭目就停手，不要無限重試
+          if (this.auto && enemy === this.guard) {
+            this.setAuto(false)
+            messages.push('先練練功或換上更好的裝備吧')
+          }
         }
       }
       this.place(1)
       this.stage.follow(this.focus, 0, true)
+      this.refreshGoal()
       this.hud.toast(...messages)
+      if (result === 'win') this.play({ on: 'win', enemy: enemy.id })
     })
   }
 
@@ -325,9 +375,13 @@ export class Game {
     return new THREE.Vector3(x + 0.5 + (side === 'hero' ? -2.2 : 2.2), map.heightAt(x + 0.5, z + 0.5), z + 0.5)
   }
 
+  private fighterHeight(side: Side): number {
+    return this.fight!.scene.battle[side].def.appearance.size[1]
+  }
+
   private popup(p: Popup): void {
     const at = this.battleSpot(p.side)
-    at.y += 1.25
+    at.y += this.fighterHeight(p.side) + 0.35
     const { x, y } = this.toScreen(at)
     this.hud.popup(p, x, y)
   }
@@ -356,13 +410,13 @@ export class Game {
     const dir = this.input.direction()
     if (dir && this.auto) this.setAuto(false)
     if (dir) this.pendingTalk = null
-    if (this.auto && !walker.following) walker.goTo(tour.target)
+    if (this.auto && !walker.following) walker.goTo(this.autoTarget())
     walker.update(dt, dir, this.input.running || this.auto ? HERO.move.run : HERO.move.walk)
 
     const reached = tour.visit(walker.x, walker.z)
     if (reached) {
       this.view.markVisited(walker.map.recipe.waypoints.indexOf(reached))
-      this.hud.setProgress(tour.visited.size, tour.total)
+      this.refreshGoal()
       this.hud.toast(reached.name, ...(this.progress.rest() ? ['稍作休息，體力恢復了'] : []))
       this.save()
       if (this.play({ on: 'waypoint', name: reached.name })) return
@@ -373,7 +427,7 @@ export class Game {
     }
     const foe = enemyTouched(walker, this.enemies.filter((e) => e !== this.escaped))
     if (foe) {
-      this.startBattle(foe)
+      if (!this.play({ on: 'battle', enemy: foe.id }, () => this.startBattle(foe))) this.startBattle(foe)
       return
     }
     this.nearby = npcInRange(walker, CHAPTERS[this.chapter].npcs)
@@ -382,7 +436,16 @@ export class Game {
       this.pendingTalk = null
       if (this.nearby === target && this.play({ on: 'talk', npc: target.character })) return
     }
-    if (tour.atExit(walker.x, walker.z) && !this.play({ on: 'exit' }, () => this.leave())) this.leave()
+    if (!tour.atExit(walker.x, walker.z)) {
+      this.exitHinted = false
+      return
+    }
+    if (this.guard) {
+      if (!this.exitHinted) this.hud.toast(`${CHARACTERS[this.guard.character].name}還在，光柱沒有反應`)
+      this.exitHinted = true
+      return
+    }
+    if (!this.play({ on: 'exit' }, () => this.leave())) this.leave()
   }
 
   private leave(): void {
@@ -449,7 +512,7 @@ export class Game {
   private drawBattle(): void {
     if (!this.fight) return
     const at = this.battleSpot('enemy')
-    at.y += 1.75
+    at.y += this.fighterHeight('enemy') + 0.95
     this.hud.setBattle(this.fight.scene, this.toScreen(at), this.auto)
   }
 
@@ -458,6 +521,8 @@ export class Game {
       const { scene, enemy } = this.fight
       for (const [side, view] of [['hero', this.player], ['enemy', this.enemyViews.get(enemy.id)!]] as const) {
         const pose = scene.pose(side)
+        const color = side === 'enemy' && CHARACTERS[enemy.character].phases?.[scene.phase]?.color
+        if (color) view.setColor(color)
         view.object.position.copy(this.battleSpot(side))
         view.object.position.x += side === 'hero' ? pose.x : -pose.x
         view.pose(pose.scaleX, pose.scaleY, pose.flash)

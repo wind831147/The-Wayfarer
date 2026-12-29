@@ -1,9 +1,9 @@
 import { CHARACTERS } from '../content/characters.ts'
 import { ITEMS } from '../content/items.ts'
 import { CHAPTERS } from '../content/story.ts'
-import type { ChapterDef } from '../content/types.ts'
+import type { ChapterDef, Intent } from '../content/types.ts'
 import type { BattleScene, Popup } from './battle-scene.ts'
-import { BALANCE, type Battle, type Command, type Intent } from './battle.ts'
+import { BALANCE, type Battle, type Command } from './battle.ts'
 import { expToNext, type Progress } from './progress.ts'
 import type { Dialogue } from './dialogue.ts'
 
@@ -79,8 +79,9 @@ export class Hud {
     card.classList.add('show')
   }
 
-  setProgress(done: number, total: number): void {
-    el('progress').textContent = done === total ? '景點全數造訪，前往光柱' : `景點 ${done} / ${total}`
+  /** guard 為擋住出口的頭目名稱。 */
+  setProgress(done: number, total: number, guard: string | null): void {
+    el('progress').textContent = done === total ? (guard ? `景點全數造訪，${guard}擋住了出口` : '景點全數造訪，前往光柱') : `景點 ${done} / ${total}`
   }
 
   setAuto(on: boolean): void {

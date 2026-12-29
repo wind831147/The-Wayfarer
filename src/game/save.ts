@@ -29,6 +29,8 @@ export interface SaveData {
   visited: string[]
   /** 本章已擊退的敵人配置 id。 */
   defeated: string[]
+  /** 頭目已被擊退的章節 id；第一版存檔可能沒有。 */
+  cleared: string[]
 }
 
 type Raw = Record<string, unknown>
@@ -89,6 +91,7 @@ export function parseSave(text: string): SaveData | null {
     seen: strings(data.seen),
     visited: strings(data.visited).filter((name) => map.waypoints.some((w) => w.name === name)),
     defeated: strings(data.defeated).filter((id) => chapter.enemies.some((e) => e.id === id)),
+    cleared: strings(data.cleared).filter((id) => CHAPTERS.some((c) => c.id === id)),
   }
 }
 

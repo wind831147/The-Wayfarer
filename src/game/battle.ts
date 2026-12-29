@@ -1,13 +1,11 @@
 import { EQUIPMENT } from '../content/equipment.ts'
 import { ITEMS, type ItemDef } from '../content/items.ts'
 import { SKILLS, type SkillDef } from '../content/skills.ts'
-import type { CharacterDef, Stats } from '../content/types.ts'
+import type { CharacterDef, Intent, Stats } from '../content/types.ts'
 import { takeFrom, type Bag } from './inventory.ts'
 
 /** attack、defend、flee、技能 id，或 item:<道具 id>。 */
 export type Command = string
-/** 敵人這回合會做的事，行動前就會讓玩家看到。 */
-export type Intent = 'strike' | 'charge' | 'heavy' | 'brace'
 export type Side = 'hero' | 'enemy'
 export type Result = 'win' | 'lose' | 'fled'
 
@@ -24,6 +22,8 @@ export type BattleEvent =
   | { kind: 'heal'; amount: number; hp: number }
   /** 敵人的行動被打斷。 */
   | { kind: 'broken' }
+  /** 頭目變招，該回合不行動。 */
+  | { kind: 'phase'; index: number; line: string }
   | { kind: 'end'; result: Result }
 
 /** 平衡用的數值都集中在這裡。 */
@@ -64,7 +64,10 @@ export class Battle {
   readonly skills: SkillDef[]
   /** 攜帶的道具；使用時直接扣除傳入的背包。 */
   readonly bag: Bag
-  intent: Intent = 'strike' // 第一回合固定普攻，讓玩家先看懂
+  intent: Intent
+  /** 頭目目前的階段與招式位置。 */
+  phase = 0
+  private step = 0
   /** 看破：下一次攻擊加倍。 */
   insight = false
   qi = BALANCE.qiStart
@@ -77,6 +80,7 @@ export class Battle {
     this.hero = { def: hero, stats, hp: state?.hp ?? stats.hp }
     const enemyStats = effectiveStats(enemy)
     this.enemy = { def: enemy, stats: enemyStats, hp: enemyStats.hp }
+    this.intent = enemy.phases?.[0].pattern[0] ?? 'strike' // 一般敵人第一回合固定普攻，讓玩家先看懂
     this.bag = state?.bag ?? {}
     this.skills = (state?.skills ?? (hero.skills ?? []).filter((s) => s.level === 1).map((s) => s.id)).map((id) => SKILLS[id])
   }
@@ -114,18 +118,20 @@ export class Battle {
     if (item) this.useItem(item, events)
     if (command === 'attack') {
       // 架盾在整個回合都有效，與速度無關
-      if (this.intent === 'brace') this.enemyAct(false, events)
-      const heroFirst = this.intent === 'brace' || this.hero.stats.spd >= this.enemy.stats.spd
-      const intent = this.intent
+      const bracing = this.intent === 'brace'
+      const { phase } = this
+      if (bracing) this.enemyAct(false, events)
+      const heroFirst = bracing || this.hero.stats.spd >= this.enemy.stats.spd
       if (heroFirst) this.heroAttack(events)
-      if (!this.result && intent !== 'brace') this.enemyAct(false, events)
+      if (!this.result && !bracing) this.enemyAct(false, events)
       if (!heroFirst && !this.result) this.heroAttack(events)
-      if (intent === 'brace') this.chooseNext('brace')
+      if (bracing && this.phase === phase) this.chooseNext('brace')
     } else if (!this.result) {
-      const intent = this.intent
+      const bracing = this.intent === 'brace' && !this.stunned
       this.enemyAct(guarding, events)
-      if (intent === 'brace') this.chooseNext('brace')
+      if (bracing) this.chooseNext('brace')
     }
+    this.stunned = false // 打斷與變招只影響當回合
     if (this.result) events.push({ kind: 'end', result: this.result })
     return events
   }
@@ -144,10 +150,10 @@ export class Battle {
     }
     const interrupted = this.intent !== 'strike'
     this.hit('hero', effect.power * this.spendInsight(), true, false, events)
-    if (this.result || !interrupted) return
+    if (this.result || this.changePhase(events) || !interrupted) return
     events.push({ kind: 'broken' })
-    this.intent = 'strike'
     this.stunned = true
+    this.chooseNext(this.intent, true)
   }
 
   private useItem(item: ItemDef, events: BattleEvent[]): void {
@@ -167,7 +173,22 @@ export class Battle {
     events.push({ kind: 'heal', amount: healed, hp: this.hero.hp })
   }
 
-  /** 被打斷的回合不行動。 */
+  /** 體力降到門檻時變招；一擊跨過多個門檻會直接進入最後一個。 */
+  private changePhase(events: BattleEvent[]): boolean {
+    const { phases } = this.enemy.def
+    if (!phases) return false
+    const ratio = this.enemy.hp / this.enemy.stats.hp
+    const next = phases.findLastIndex((p) => ratio <= p.from)
+    if (next <= this.phase) return false
+    this.phase = next
+    this.step = 0
+    this.intent = phases[next].pattern[0]
+    this.stunned = true
+    events.push({ kind: 'phase', index: next, line: phases[next].line ?? '' })
+    return true
+  }
+
+  /** 被打斷或變招的回合不行動。 */
   private stunned = false
 
   private spendInsight(): number {
@@ -181,14 +202,12 @@ export class Battle {
     const braced = this.intent === 'brace'
     this.hit('hero', power, power > 1, braced, events)
     this.addQi(BALANCE.qiAttack)
-    if (braced && !this.result) this.hit('enemy', BALANCE.counterPower, false, false, events, true)
+    if (this.result || this.changePhase(events)) return
+    if (braced) this.hit('enemy', BALANCE.counterPower, false, false, events, true)
   }
 
   private enemyAct(guarding: boolean, events: BattleEvent[]): void {
-    if (this.stunned) {
-      this.stunned = false
-      return
-    }
+    if (this.stunned) return
     const intent = this.intent
     if (intent === 'brace') {
       events.push({ kind: 'brace' })
@@ -196,7 +215,7 @@ export class Battle {
     }
     if (intent === 'charge') {
       events.push({ kind: 'charge' })
-      this.intent = 'heavy'
+      this.chooseNext('charge')
       return
     }
     const heavy = intent === 'heavy'
@@ -209,8 +228,22 @@ export class Battle {
     this.chooseNext(intent)
   }
 
-  /** 依敵人的習性決定下一步；不會連續蓄力或連續架盾。 */
-  private chooseNext(previous: Intent): void {
+  /** 決定下一步。頭目照招式表；一般敵人依習性隨機，但不會連續蓄力或連續架盾。 */
+  private chooseNext(previous: Intent, broken = false): void {
+    const { phases } = this.enemy.def
+    if (phases) {
+      const { pattern } = phases[this.phase]
+      const from = this.step
+      do this.step = (this.step + 1) % pattern.length
+      // 蓄力被打斷，後面接的重擊也一併取消
+      while (broken && previous === 'charge' && pattern[this.step] === 'heavy' && this.step !== from)
+      this.intent = pattern[this.step]
+      return
+    }
+    if (broken || previous === 'charge') {
+      this.intent = broken ? 'strike' : 'heavy'
+      return
+    }
     const ai = this.enemy.def.ai ?? { charge: 0, brace: 0 }
     const charge = previous === 'heavy' ? 0 : ai.charge
     const brace = previous === 'brace' ? 0 : ai.brace

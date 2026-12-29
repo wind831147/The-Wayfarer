@@ -28,6 +28,23 @@ export const CHARACTERS: Record<string, CharacterDef> = {
     exp: 12,
     drops: [{ id: 'spring-nectar', chance: 0.7 }, { id: 'spring-thorn-whip', chance: 0.4 }, { id: 'spring-silk-knot', chance: 0.4 }, { id: 'spring-petal-robe', chance: 0.4 }],
   },
+  // 暫定的第一章頭目，身分等劇情定案後再決定
+  'bloom-armor': {
+    id: 'bloom-armor',
+    name: '櫻鎧',
+    role: 'enemy',
+    silhouette: '櫻樹根纏住的高大空鎧甲，變招後肩頭整片開花',
+    appearance: { kind: 'block', color: '#6b3f63', size: [1.2, 1.7] },
+    move: { walk: 1.5, run: 2 },
+    stats: { hp: 180, atk: 18, def: 8, spd: 8 },
+    equipment: {},
+    phases: [
+      { from: 1, pattern: ['strike', 'charge', 'heavy', 'strike', 'brace'] },
+      { from: 0.5, pattern: ['charge', 'heavy', 'heavy', 'brace', 'strike'], line: '滿身的花苞一口氣綻開了！', color: '#f08bb4' },
+    ],
+    exp: 40,
+    drops: [{ id: 'spring-bloom-heart', chance: 1 }],
+  },
   mossback: {
     id: 'mossback',
     name: '苔石',
