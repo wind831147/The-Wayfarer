@@ -10,6 +10,7 @@ export const CHAPTERS: ChapterDef[] = [
     ],
     enemies: [
       { id: 'stairs', character: 'thornling', at: [37, 8] },
+      { id: 'road', character: 'mossback', at: [37, 19] },
       { id: 'meadow', character: 'thornling', at: [29, 24] },
     ],
     beats: [

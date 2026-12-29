@@ -9,6 +9,8 @@ import { WorldView } from '../render/world-view.ts'
 import { BattleScene, type Popup } from './battle-scene.ts'
 import { Battle, type Command, type Side } from './battle.ts'
 import { buildChapterMap, cellBeside, enemyTouched, npcInRange } from './chapter-map.ts'
+import { Progress } from './progress.ts'
+import { SKILLS } from '../content/skills.ts'
 import { Dialogue } from './dialogue.ts'
 import type { Hud } from './hud.ts'
 import { StoryDirector } from './story-director.ts'
@@ -36,6 +38,9 @@ export class Game {
   private enemyViews = new Map<string, CharacterView>()
   /** 本章還在場上的敵人。 */
   private enemies: EnemyPlacement[] = []
+  /** 剛逃離的敵人，走遠之前不會再次開戰。 */
+  private escaped: EnemyPlacement | null = null
+  readonly progress = new Progress(HERO)
   private view!: WorldView
   private readonly stage: Stage
   private readonly input: Input
@@ -52,9 +57,11 @@ export class Game {
     this.hud = hud
     input.onPress('KeyP', () => this.setAuto(!this.auto))
     for (const code of ['KeyE', 'Space', 'Enter']) input.onPress(code, () => this.interact())
-    for (const code of ['KeyW', 'ArrowUp', 'KeyA', 'ArrowLeft', 'KeyS', 'ArrowDown', 'KeyD', 'ArrowRight']) {
-      input.onPress(code, () => { if (this.fight) hud.switchCommand() })
+    const move = (codes: string[], step: number) => {
+      for (const code of codes) input.onPress(code, () => { if (this.fight) hud.moveCommand(this.fight.scene, step) })
     }
+    move(['KeyA', 'ArrowLeft', 'KeyW', 'ArrowUp'], -1)
+    move(['KeyD', 'ArrowRight', 'KeyS', 'ArrowDown'], 1)
     hud.onInteract = () => this.interact()
     hud.onCommand = (c) => this.command(c)
     CHAPTERS.forEach((_, i) => input.onPress(`Digit${i + 1}`, () => void this.travel(i)))
@@ -89,6 +96,7 @@ export class Game {
       this.view.scene.add(npc.object)
     }
     this.enemies = [...chapter.enemies]
+    this.escaped = null
     this.enemyViews.clear()
     for (const { id, character, at } of chapter.enemies) {
       const enemy = new CharacterView(CHARACTERS[character])
@@ -128,7 +136,7 @@ export class Game {
     this.walker.stop()
     this.pendingTalk = this.nearby = null
     void this.cut(() => {
-      const scene = new BattleScene(new Battle(HERO, CHARACTERS[enemy.character]))
+      const scene = new BattleScene(new Battle(HERO, CHARACTERS[enemy.character], Math.random, this.progress))
       scene.onPopup = (p) => this.popup(p)
       this.fight = { scene, enemy }
       this.stage.setShot('battle')
@@ -140,8 +148,8 @@ export class Game {
 
   private endBattle(): void {
     const { scene, enemy } = this.fight!
-    const won = scene.battle.result === 'win'
-    const name = CHARACTERS[enemy.character].name
+    const { result } = scene.battle
+    const foe = CHARACTERS[enemy.character]
     void this.cut(() => {
       this.fight = null
       this.hud.setBattle(null)
@@ -149,7 +157,13 @@ export class Game {
       this.setBystanders(true)
       this.player.pose()
       const view = this.enemyViews.get(enemy.id)!
-      if (won) {
+      const messages: string[] = []
+      this.progress.hp = scene.battle.hero.hp
+      if (result === 'win') {
+        messages.push(`擊退了${foe.name}　經驗 +${foe.exp ?? 0}`)
+        const { levels, learned } = this.progress.gain(foe.exp ?? 0)
+        if (levels) messages.push(`升到 ${this.progress.level} 級！體力全滿`)
+        for (const id of learned) messages.push(`學會了「${SKILLS[id].name}」：${SKILLS[id].description}`)
         this.enemies = this.enemies.filter((e) => e !== enemy)
         this.enemyViews.delete(enemy.id)
         this.view.scene.remove(view.object)
@@ -158,11 +172,18 @@ export class Game {
         view.pose()
         const { map } = this.walker
         view.object.position.set(enemy.at[0] + 0.5, map.heightAt(enemy.at[0] + 0.5, enemy.at[1] + 0.5), enemy.at[1] + 0.5)
-        this.walker = new Walker(map, map.recipe.spawn)
+        if (result === 'fled') {
+          this.escaped = enemy
+          messages.push('總算逃掉了')
+        } else {
+          this.walker = new Walker(map, map.recipe.spawn)
+          this.progress.rest()
+          messages.push('醒來時，已經回到了入口')
+        }
       }
       this.place(1)
       this.stage.follow(this.focus, 0, true)
-      this.hud.toast(won ? `擊退了${name}` : '醒來時，已經回到了入口')
+      this.hud.toast(...messages)
     })
   }
 
@@ -220,12 +241,16 @@ export class Game {
 
     const reached = tour.visit(walker.x, walker.z)
     if (reached) {
-      this.view.hideMarker(walker.map.recipe.waypoints.indexOf(reached))
+      this.view.markVisited(walker.map.recipe.waypoints.indexOf(reached))
       this.hud.setProgress(tour.visited.size, tour.total)
-      this.hud.toast(reached.name)
+      this.hud.toast(reached.name, ...(this.progress.rest() ? ['稍作休息，體力恢復了'] : []))
       if (this.play({ on: 'waypoint', name: reached.name })) return
+    } else if (tour.atRest(walker.x, walker.z) && this.progress.rest()) this.hud.toast('稍作休息，體力恢復了')
+    if (this.escaped) {
+      const [x, z] = this.escaped.at
+      if (Math.hypot(x + 0.5 - walker.x, z + 0.5 - walker.z) > 2.2) this.escaped = null
     }
-    const foe = enemyTouched(walker, this.enemies)
+    const foe = enemyTouched(walker, this.enemies.filter((e) => e !== this.escaped))
     if (foe) {
       this.startBattle(foe)
       return
@@ -288,6 +313,7 @@ export class Game {
     for (const enemy of this.enemyViews.values()) enemy.idle(this.time, false)
     this.view.update(this.time, this.focus)
     this.hud.setDialogue(this.dialogue)
+    this.hud.setVital(this.progress)
     this.placePrompt()
     this.drawBattle()
     this.stage.render(dt)

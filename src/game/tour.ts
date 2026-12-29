@@ -29,6 +29,11 @@ export class Tour {
     return null
   }
 
+  /** 是否站在已造訪的景點旁；景點造訪後就是休息處。 */
+  atRest(x: number, z: number): boolean {
+    return this.map.recipe.waypoints.some((w, i) => this.visited.has(i) && Math.hypot(w.at[0] + 0.5 - x, w.at[1] + 0.5 - z) <= 1.5)
+  }
+
   atExit(x: number, z: number): boolean {
     const [ex, ez] = this.map.recipe.exit
     return Math.hypot(ex + 0.5 - x, ez + 0.5 - z) < 0.7

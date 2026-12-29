@@ -10,6 +10,7 @@ export const CHARACTERS: Record<string, CharacterDef> = {
     move: { walk: 4.2, run: 7 },
     stats: { hp: 100, atk: 10, def: 8, spd: 10 },
     equipment: { weapon: 'traveler-staff' },
+    skills: [{ id: 'disrupt', level: 1 }, { id: 'renew', level: 2 }],
   },
   // 以下 NPC 為暫定，劇情定案後再調整
   elder: npc('elder', '村長', '駝背、長鬍子、拄拐杖', '#6a5acd', [0.62, 0.8]),
@@ -23,6 +24,20 @@ export const CHARACTERS: Record<string, CharacterDef> = {
     move: { walk: 2, run: 3 },
     stats: { hp: 75, atk: 16, def: 6, spd: 6 },
     equipment: {},
+    ai: { charge: 0.45, brace: 0 },
+    exp: 12,
+  },
+  mossback: {
+    id: 'mossback',
+    name: '苔石',
+    role: 'enemy',
+    silhouette: '矮胖石塊頂著一叢苔，架盾時縮成扁平一片',
+    appearance: { kind: 'block', color: '#5a6472', size: [1, 0.75] },
+    move: { walk: 1, run: 1.5 },
+    stats: { hp: 60, atk: 17, def: 10, spd: 3 },
+    equipment: {},
+    ai: { charge: 0.25, brace: 0.4 },
+    exp: 16,
   },
   peddler: npc('peddler', '行商', '比人還高的背架', '#2fa39a', [0.66, 1.05]),
 }

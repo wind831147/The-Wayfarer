@@ -23,7 +23,7 @@ export class WorldView {
   private readonly kit: StructureKit
   private readonly lights: THREE.PointLight[] = []
   private readonly textures: Record<GroundKey, THREE.Texture>
-  private readonly markers: THREE.Object3D[] = []
+  private readonly markers: THREE.Mesh<THREE.OctahedronGeometry, THREE.MeshBasicMaterial>[] = []
   /** 景點標記與出口光柱，戰鬥時隱藏。 */
   readonly guides = new THREE.Group()
   private readonly particles: ReturnType<typeof createParticles>
@@ -203,8 +203,11 @@ export class WorldView {
     this.kit.tickers.push((t) => { outer.scale.setScalar(1 + Math.sin(t * 2.5) * 0.08) })
   }
 
-  hideMarker(index: number): void {
-    this.markers[index].visible = false
+  /** 造訪過的景點改成較小的綠色標記，代表可以休息。 */
+  markVisited(index: number): void {
+    const m = this.markers[index]
+    m.material.color.set('#8fe08a')
+    m.scale.set(0.65, 1, 0.65)
   }
 
   update(time: number, focus: THREE.Vector3): void {

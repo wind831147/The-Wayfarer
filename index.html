@@ -12,6 +12,7 @@
       <p id="chapter-name"></p>
       <h1 id="map-name"></h1>
       <p id="progress"></p>
+      <p id="vital-line"></p>
     </header>
     <nav id="chapters" aria-label="切換章節"></nav>
     <footer id="controls">
@@ -33,13 +34,12 @@
       </div>
       <div id="battle-panel">
         <p id="battle-message" aria-live="polite"></p>
-        <div id="commands">
-          <button id="cmd-attack">攻擊</button>
-          <button id="cmd-defend">防禦</button>
-        </div>
+        <div id="commands"></div>
+        <p id="command-hint"></p>
         <div id="hero-vital">
           <p class="vital"><span id="hero-name"></span><span id="hero-hp-text"></span></p>
           <div class="bar"><i id="hero-hp"></i></div>
+          <p id="qi"></p>
         </div>
       </div>
     </section>

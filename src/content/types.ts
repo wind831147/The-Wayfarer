@@ -13,6 +13,12 @@ export interface CharacterDef {
   move: { walk: number; run: number }
   stats: Stats
   equipment: Partial<Record<EquipSlot, string>>
+  /** 學會技能的等級。 */
+  skills?: { id: string; level: number }[]
+  /** 敵人專用：選擇蓄力與架盾的機率，其餘為普通攻擊。 */
+  ai?: { charge: number; brace: number }
+  /** 敵人專用：擊退後獲得的經驗。 */
+  exp?: number
 }
 
 export interface EquipmentDef {

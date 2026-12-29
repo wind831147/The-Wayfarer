@@ -2,11 +2,17 @@ import { CHARACTERS } from '../content/characters.ts'
 import { CHAPTERS } from '../content/story.ts'
 import type { ChapterDef } from '../content/types.ts'
 import type { BattleScene, Popup } from './battle-scene.ts'
-import type { Command, Intent } from './battle.ts'
+import { BALANCE, type Command, type Intent } from './battle.ts'
+import { expToNext, type Progress } from './progress.ts'
 import type { Dialogue } from './dialogue.ts'
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
-const INTENTS: Record<Intent, string> = { strike: '攻擊', charge: '蓄力', heavy: '重擊' }
+const INTENTS: Record<Intent, string> = { strike: '攻擊', charge: '蓄力', heavy: '重擊', brace: '架盾' }
+const BASIC: Record<string, { name: string; description: string }> = {
+  attack: { name: '攻擊', description: `造成傷害，氣 +${BALANCE.qiAttack}` },
+  defend: { name: '防禦', description: `減輕傷害，氣 +${BALANCE.qiGuard}；防住重擊可看破` },
+  flee: { name: '逃跑', description: '離開戰鬥，敵人會留在原地' },
+}
 const NUMERALS = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十']
 
 export class Hud {
@@ -16,6 +22,7 @@ export class Hud {
   onCommand: (c: Command) => void = () => {}
   /** 戰鬥指令目前的游標。 */
   selected: Command = 'attack'
+  private commandButtons: { id: Command; b: HTMLButtonElement; description: string }[] = []
   private toastTimer = 0
   private lineKey = ''
   private readonly buttons: HTMLButtonElement[]
@@ -27,13 +34,6 @@ export class Hud {
     })
     el('prompt').addEventListener('click', () => this.onInteract())
     el('dialogue').addEventListener('click', () => this.onInteract())
-    for (const c of ['attack', 'defend'] as const) {
-      el(`cmd-${c}`).addEventListener('click', (e) => {
-        ;(e.currentTarget as HTMLElement).blur()
-        this.selected = c
-        this.onCommand(c)
-      })
-    }
     this.buttons = CHAPTERS.map((ch, i) => {
       const b = document.createElement('button')
       b.textContent = ch.title
@@ -96,12 +96,41 @@ export class Hud {
     el('next').classList.toggle('ready', d.complete)
   }
 
-  switchCommand(): void {
-    this.selected = this.selected === 'attack' ? 'defend' : 'attack'
+  /** 移動指令游標，跳過目前不能用的指令。 */
+  moveCommand(scene: BattleScene, step: number): void {
+    const { battle } = scene
+    const list = battle.commands
+    let i = list.indexOf(this.selected)
+    do i = (i + step + list.length) % list.length
+    while (!battle.can(list[i]))
+    this.selected = list[i]
+  }
+
+  /** 每場戰鬥依可用技能重建指令按鈕。 */
+  private buildCommands(scene: BattleScene): void {
+    this.selected = 'attack'
+    this.commandButtons = scene.battle.commands.map((id) => {
+      const skill = scene.battle.skills.find((s) => s.id === id)
+      const b = document.createElement('button')
+      b.textContent = skill?.name ?? BASIC[id].name
+      if (skill) {
+        const cost = document.createElement('small')
+        cost.textContent = `氣 ${skill.cost}`
+        b.append(cost)
+      }
+      b.addEventListener('click', () => {
+        b.blur()
+        this.selected = id
+        this.onCommand(id)
+      })
+      b.addEventListener('pointerenter', () => { if (!b.disabled) this.selected = id })
+      return { id, b, description: skill?.description ?? BASIC[id].description }
+    })
+    el('commands').replaceChildren(...this.commandButtons.map((c) => c.b))
   }
 
   setBattle(scene: BattleScene | null, foe = { x: 0, y: 0 }, auto = false): void {
-    if (scene && el('battle').hidden) this.selected = 'attack'
+    if (scene && el('battle').hidden) this.buildCommands(scene)
     document.body.classList.toggle('fighting', scene !== null)
     el('battle').hidden = !scene
     if (!scene) return
@@ -119,18 +148,28 @@ export class Hud {
     text('hero-hp-text', `${scene.shown.hero} / ${hero.stats.hp}`)
     bar('hero-hp', scene.shown.hero, hero.stats.hp)
     text('battle-message', scene.message)
-    text('intent', `下一步：${INTENTS[scene.battle.intent]}`)
-    el('intent').dataset.intent = scene.battle.intent
+    text('intent', `下一步：${INTENTS[scene.intent]}`)
+    el('intent').dataset.intent = scene.intent
     el('intent').style.visibility = scene.awaiting ? 'visible' : 'hidden'
     // 窄螢幕上不讓血條超出畫面
     const half = el('foe').offsetWidth / 2 + 12
     const x = Math.min(document.documentElement.clientWidth - half, Math.max(half, foe.x))
     el('foe').style.transform = `translate(${Math.round(x)}px, ${Math.round(foe.y)}px) translate(-50%, -100%)`
-    for (const c of ['attack', 'defend'] as const) {
-      const b = el<HTMLButtonElement>(`cmd-${c}`)
-      b.disabled = !scene.awaiting || auto
-      b.classList.toggle('selected', c === this.selected && !auto)
+    text('qi', `氣 ${'●'.repeat(scene.qi)}${'○'.repeat(BALANCE.qiMax - scene.qi)}`)
+    // 氣用掉後原本選的技能可能不能用，游標退回攻擊
+    if (scene.awaiting && !scene.battle.can(this.selected)) this.selected = 'attack'
+    for (const { id, b, description } of this.commandButtons) {
+      b.disabled = !scene.awaiting || auto || !scene.battle.can(id)
+      const on = id === this.selected && !auto
+      b.classList.toggle('selected', on)
+      if (on) text('command-hint', scene.awaiting ? description : '')
     }
+    if (auto) text('command-hint', '自動戰鬥中')
+  }
+
+  setVital(p: Progress): void {
+    const value = `${p.level} 級　體力 ${p.hp} / ${p.stats.hp}　經驗 ${p.exp} / ${expToNext(p.level)}`
+    if (el('vital-line').textContent !== value) el('vital-line').textContent = value
   }
 
   popup({ text, tone }: Popup, x: number, y: number): void {
@@ -143,12 +182,18 @@ export class Hud {
     document.body.append(p)
   }
 
-  toast(text: string): void {
+  /** 依序顯示一則或多則訊息；新的呼叫會取代還沒播完的。 */
+  toast(...texts: string[]): void {
+    clearTimeout(this.toastTimer)
     const t = el('toast')
+    const [text, ...rest] = texts
+    if (text === undefined) {
+      t.classList.remove('show')
+      return
+    }
     t.textContent = text
     t.classList.add('show')
-    clearTimeout(this.toastTimer)
-    this.toastTimer = window.setTimeout(() => t.classList.remove('show'), 1800)
+    this.toastTimer = window.setTimeout(() => this.toast(...rest), 1400 + text.length * 55)
   }
 
   fade(out: boolean): Promise<void> {
