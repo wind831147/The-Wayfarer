@@ -1,6 +1,7 @@
 import type { StoryBeat } from '../content/types.ts'
 
-const CHARS_PER_SECOND = 32
+/** 各文字速度每秒顯示的字數。 */
+export const TEXT_SPEED = { normal: 32, fast: 70, instant: 1e6 }
 /** 自動行走時，每句打完字後停留的秒數。 */
 const AUTO_HOLD = 1.4
 
@@ -44,10 +45,10 @@ export class Dialogue {
     this.held = 0
   }
 
-  update(dt: number, auto: boolean): void {
+  update(dt: number, auto: boolean, speed = TEXT_SPEED.normal): void {
     if (this.done) return
     if (!this.complete) {
-      this.shown = Math.min(this.line.text.length, this.shown + dt * CHARS_PER_SECOND)
+      this.shown = Math.min(this.line.text.length, this.shown + dt * speed)
       return
     }
     this.held += dt

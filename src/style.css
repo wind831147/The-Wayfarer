@@ -27,7 +27,7 @@ button[aria-pressed='true'] { background: var(--gold); border-color: var(--gold)
 #chapters button { width: 44px; height: 44px; font-size: 19px; }
 
 #controls { position: fixed; left: 28px; right: 28px; bottom: 24px; display: flex; align-items: center; gap: 18px; pointer-events: none; }
-#auto, #open-menu, #menu-close { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px; pointer-events: auto; }
+#auto, #open-menu, #open-system, #menu-close { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px; pointer-events: auto; }
 .hint { font-size: 14px; text-shadow: 0 1px 4px rgb(0 0 0 / 0.85); }
 kbd { font: 600 12px ui-monospace, monospace; padding: 2px 6px; border: 1px solid currentColor; border-radius: 3px; }
 
@@ -57,7 +57,8 @@ kbd { font: 600 12px ui-monospace, monospace; padding: 2px 6px; border: 1px soli
 
 #battle[hidden] { display: none; }
 .fighting #status, .fighting #chapters, .fighting .hint, .fighting #toast { visibility: hidden; }
-.fighting #open-menu { display: none; }
+.fighting #open-menu, .fighting #open-system { display: none; }
+.at-title :is(#status, #chapters, #controls, #toast, #title-card, #prompt) { visibility: hidden; }
 .fighting #controls { bottom: auto; top: 24px; }
 #foe { position: fixed; top: 0; left: 0; width: 190px; text-shadow: 0 1px 4px rgb(0 0 0 / 0.9); pointer-events: none; }
 #intent { width: fit-content; margin: 0 auto 8px; padding: 3px 12px; font-size: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 3px; text-shadow: none; }
@@ -89,6 +90,23 @@ kbd { font: 600 12px ui-monospace, monospace; padding: 2px 6px; border: 1px soli
 .popup.heal { color: #a5ec86; }
 .popup.insight { font-family: inherit; font-size: 32px; color: #8fe9ff; }
 @keyframes popup { 0% { transform: translate(-50%, 0) scale(0.6); opacity: 0; } 20% { transform: translate(-50%, -22px) scale(1.1); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(-50%, -44px); opacity: 0; } }
+
+#title { position: fixed; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px; padding: 24px; background: linear-gradient(rgb(20 18 28 / 0.25), rgb(20 18 28 / 0.72)); }
+#title[hidden] { display: none; }
+#title h1 { font-size: clamp(56px, 11vw, 112px); line-height: 1.15; text-shadow: 0 3px 22px rgb(0 0 0 / 0.65); }
+#title-buttons { display: grid; gap: 10px; width: 250px; }
+#title-buttons button { min-height: 50px; font-size: 19px; }
+#title-warning { font-size: 16px; line-height: 1.6; text-align: center; }
+#title-note { min-height: 1.6em; font-size: 16px; text-align: center; text-shadow: 0 1px 5px rgb(0 0 0 / 0.9); }
+[hidden] { display: none !important; }
+
+#system { margin: auto; width: min(430px, calc(100vw - 28px)); padding: 24px 28px 28px; color: var(--ink); background: rgb(24 21 33 / 0.97); border: 1px solid var(--line); border-radius: 3px; }
+#system::backdrop { background: rgb(10 8 16 / 0.55); }
+#system h2 { font-size: 26px; margin-bottom: 16px; }
+#system > button { width: 100%; min-height: 50px; font-size: 18px; }
+#settings { margin: 22px 0; }
+.setting { display: grid; grid-template-columns: 84px repeat(3, 1fr); gap: 7px; align-items: center; margin-bottom: 10px; font-size: 17px; }
+.setting button { min-height: 44px; }
 
 #menu {
   margin: auto; width: min(860px, calc(100vw - 28px)); height: min(600px, calc(100dvh - 28px)); padding: 20px 26px; flex-direction: column; gap: 14px;
@@ -144,7 +162,8 @@ kbd { font: 600 12px ui-monospace, monospace; padding: 2px 6px; border: 1px soli
   #chapters { top: 14px; right: 14px; gap: 4px; }
   #chapters button { width: 40px; height: 40px; }
   #controls { left: 14px; right: 14px; bottom: 16px; }
-  .hint { display: none; }
+  .hint, #controls kbd, #menu-close kbd { display: none; }
+  #controls { gap: 8px; }
   #dialogue { bottom: 14px; padding: 16px 18px; }
   #line { font-size: 18px; }
   #battle-panel { bottom: 14px; padding: 14px 16px 16px; grid-template-columns: 1fr; }

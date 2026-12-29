@@ -30,6 +30,7 @@ export class Hud {
   onChapter: (index: number) => void = () => {}
   onInteract: () => void = () => {}
   onMenu: () => void = () => {}
+  onSystem: () => void = () => {}
   onCommand: (c: Command) => void = () => {}
   /** 戰鬥指令目前的游標。 */
   selected: Command = 'attack'
@@ -47,6 +48,10 @@ export class Hud {
     el('open-menu').addEventListener('click', (e) => {
       ;(e.currentTarget as HTMLElement).blur()
       this.onMenu()
+    })
+    el('open-system').addEventListener('click', (e) => {
+      ;(e.currentTarget as HTMLElement).blur()
+      this.onSystem()
     })
     el('prompt').addEventListener('click', () => this.onInteract())
     el('dialogue').addEventListener('click', () => this.onInteract())

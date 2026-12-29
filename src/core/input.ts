@@ -7,7 +7,7 @@ const KEYS: Record<string, [number, number]> = {
 
 export class Input {
   private held = new Set<string>()
-  private listeners = new Map<string, () => void>()
+  private listeners = new Map<string, (e: KeyboardEvent) => void>()
 
   constructor() {
     window.addEventListener('keydown', (e) => {
@@ -16,14 +16,14 @@ export class Input {
       if ((e.code === 'Space' || e.code === 'Enter') && e.target instanceof HTMLButtonElement) return
       if (KEYS[e.code]) e.preventDefault()
       this.held.add(e.code)
-      if (!e.repeat) this.listeners.get(e.code)?.()
+      if (!e.repeat) this.listeners.get(e.code)?.(e)
     })
     window.addEventListener('keyup', (e) => this.held.delete(e.code))
     // 切換視窗時不會收到 keyup，必須清空以免角色自己一直走
     window.addEventListener('blur', () => this.held.clear())
   }
 
-  onPress(code: string, fn: () => void): void {
+  onPress(code: string, fn: (e: KeyboardEvent) => void): void {
     this.listeners.set(code, fn)
   }
 

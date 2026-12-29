@@ -4,6 +4,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
+import type { Settings } from '../core/settings.ts'
 import type { WorldView } from './world-view.ts'
 
 /** 鏡頭：field 為探索，battle 壓低並拉近。 */
@@ -46,6 +47,13 @@ const Grade = {
     }`,
 }
 
+/** 後製成本隨像素數上升，各畫質限制解析度倍率。 */
+const QUALITY = {
+  high: { pixelRatio: 1.5, samples: 4, bloom: true, shadows: true },
+  medium: { pixelRatio: 1, samples: 4, bloom: true, shadows: true },
+  low: { pixelRatio: 0.75, samples: 0, bloom: false, shadows: false },
+}
+
 /** 渲染器、鏡頭與後製鏈。 */
 export class Stage {
   readonly renderer: THREE.WebGLRenderer
@@ -53,6 +61,9 @@ export class Stage {
   /** 畫面的 CSS 尺寸。不用 window.innerWidth：手機上它會被過寬的內容撐大。 */
   width = 1
   height = 1
+  private readonly container: HTMLElement
+  private view: WorldView | null = null
+  private quality: Settings['quality'] = 'high'
   private readonly composer: EffectComposer
   private readonly scenePass: RenderPass
   private readonly bloom: UnrealBloomPass
@@ -66,8 +77,6 @@ export class Stage {
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' })
     this.renderer.shadowMap.enabled = true
     this.renderer.toneMapping = THREE.NeutralToneMapping
-    // 後製成本隨像素數上升，Retina 螢幕限制在 1.5 倍
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5))
     container.append(this.renderer.domElement)
 
     const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 })
@@ -75,11 +84,28 @@ export class Stage {
     this.scenePass = new RenderPass(new THREE.Scene(), this.camera)
     this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.3, 0.5, 0.85)
     for (const pass of [this.scenePass, this.bloom, this.blurH, this.blurV, new OutputPass(), this.grade]) this.composer.addPass(pass)
-    new ResizeObserver(() => this.resize(container)).observe(container)
-    this.resize(container)
+    this.container = container
+    new ResizeObserver(() => this.resize()).observe(container)
+    this.resize()
   }
 
-  private resize(container: HTMLElement): void {
+  apply(settings: Settings): void {
+    this.quality = settings.quality
+    const q = QUALITY[settings.quality]
+    this.bloom.enabled = q.bloom
+    this.blurH.enabled = this.blurV.enabled = settings.blur === 'on'
+    for (const target of [this.composer.renderTarget1, this.composer.renderTarget2]) {
+      if (target.samples === q.samples) continue
+      target.samples = q.samples
+      target.dispose() // 下次繪製時以新的取樣數重建
+    }
+    this.view?.setShadows(q.shadows)
+    this.resize()
+  }
+
+  private resize(): void {
+    const { container } = this
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, QUALITY[this.quality].pixelRatio))
     const w = (this.width = Math.max(1, container.clientWidth))
     const h = (this.height = Math.max(1, container.clientHeight))
     this.renderer.setSize(w, h)
@@ -95,6 +121,8 @@ export class Stage {
   }
 
   setView(view: WorldView): void {
+    this.view = view
+    view.setShadows(QUALITY[this.quality].shadows)
     const { grade, bloom } = view.theme
     this.scenePass.scene = view.scene
     this.bloom.strength = bloom.strength

@@ -2,6 +2,7 @@ import type { CharacterDef, Stats } from '../content/types.ts'
 import { ITEMS } from '../content/items.ts'
 import { effectiveStats } from './battle.ts'
 import { Inventory } from './inventory.ts'
+import type { SaveData } from './save.ts'
 
 /** 每升一級增加的能力。 */
 const GROWTH: Stats = { hp: 12, atk: 2, def: 1, spd: 1 }
@@ -10,7 +11,7 @@ export function expToNext(level: number): number {
   return 20 + (level - 1) * 15
 }
 
-/** 主角跨戰鬥保留的狀態；日後存檔存 level、exp、hp 與 inventory。 */
+/** 主角跨戰鬥保留的狀態；存檔格式見 save.ts。 */
 export class Progress {
   readonly def: CharacterDef
   readonly inventory: Inventory
@@ -32,6 +33,17 @@ export class Progress {
 
   get skills(): string[] {
     return (this.def.skills ?? []).filter((s) => s.level <= this.level).map((s) => s.id)
+  }
+
+  /** 套用存檔；不給資料則回到初始狀態。 */
+  restore(data?: Pick<SaveData, 'level' | 'exp' | 'hp' | 'gear' | 'equipped' | 'bag'>): void {
+    const { inventory } = this
+    this.level = data?.level ?? 1
+    this.exp = data?.exp ?? 0
+    inventory.equipped = { ...(data?.equipped ?? this.def.equipment) }
+    inventory.gear = data ? [...data.gear] : Object.values(this.def.equipment)
+    inventory.bag = { ...data?.bag }
+    this.hp = Math.min(data?.hp ?? Infinity, this.stats.hp)
   }
 
   /** 穿脫裝備；體力上限降低時，目前體力跟著壓低。 */

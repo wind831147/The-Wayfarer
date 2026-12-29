@@ -1,6 +1,7 @@
 import { EQUIPMENT } from '../content/equipment.ts'
 import { ITEMS } from '../content/items.ts'
 import type { EquipmentDef, EquipSlot, Stats } from '../content/types.ts'
+import { arrowFocus } from './focus.ts'
 import { iconFor } from '../render/icons.ts'
 import { SLOTS } from './inventory.ts'
 import { expToNext, type Progress } from './progress.ts'
@@ -25,6 +26,7 @@ function modifiers(mods: Partial<Stats>): string {
 
 /** 背包視窗：左側能力與裝備欄，右側持有的裝備與道具。 */
 export class Menu {
+  onClose: () => void = () => {}
   private readonly dialog = el<HTMLDialogElement>('menu')
   private readonly progress: Progress
 
@@ -32,7 +34,8 @@ export class Menu {
     this.progress = progress
     el('menu-close').addEventListener('click', () => this.dialog.close())
     this.dialog.addEventListener('click', (e) => { if (e.target === this.dialog) this.dialog.close() })
-    this.dialog.addEventListener('keydown', (e) => this.navigate(e))
+    arrowFocus(this.dialog, '.entry')
+    this.dialog.addEventListener('close', () => this.onClose())
   }
 
   get open(): boolean {
@@ -51,16 +54,6 @@ export class Menu {
 
   private entries(): HTMLButtonElement[] {
     return [...this.dialog.querySelectorAll<HTMLButtonElement>('.entry')]
-  }
-
-  /** 方向鍵在清單中移動；Enter、空白鍵與 Tab 沿用瀏覽器行為。 */
-  private navigate(e: KeyboardEvent): void {
-    const step = ['ArrowDown', 'KeyS'].includes(e.code) ? 1 : ['ArrowUp', 'KeyW'].includes(e.code) ? -1 : 0
-    if (!step) return
-    e.preventDefault()
-    const list = this.entries()
-    const at = list.indexOf(document.activeElement as HTMLButtonElement)
-    list[(at + step + list.length) % list.length]?.focus()
   }
 
   private draw(focusId?: string): void {

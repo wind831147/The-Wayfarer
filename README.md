@@ -7,9 +7,9 @@ npm install
 npm run dev
 ```
 
-操作：WASD／方向鍵移動、Shift 奔跑、E 與人對話、點擊地面或人物前往、P 自動走完全程、1～4 切換章節。I 開啟背包；戰鬥中以方向鍵選指令、E 確認。
+操作：WASD／方向鍵移動、Shift 奔跑、E 與人對話、點擊地面或人物前往、P 自動走完全程、1～4 切換章節。I 開啟背包、Esc 開啟選單；戰鬥中以方向鍵選指令、E 確認。
 
-開發網址參數：`?map=spring|summer|autumn|winter`、`&auto=1`。
+進度會自動存在瀏覽器。開發網址參數：`?map=spring|summer|autumn|winter`、`&auto=1`；帶 `?map=` 時跳過標題，不讀寫存檔。
 
 | 指令 | 用途 |
 |---|---|

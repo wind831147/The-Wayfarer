@@ -7,8 +7,8 @@ export type Bag = Record<string, number>
 
 /** 擁有的裝備、身上穿的裝備與消耗道具；三者都可直接存檔。 */
 export class Inventory {
-  readonly gear: string[]
-  readonly equipped: Partial<Record<EquipSlot, string>>
+  gear: string[]
+  equipped: Partial<Record<EquipSlot, string>>
   bag: Bag = {}
 
   constructor(equipment: Partial<Record<EquipSlot, string>> = {}) {

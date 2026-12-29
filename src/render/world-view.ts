@@ -203,6 +203,10 @@ export class WorldView {
     this.kit.tickers.push((t) => { outer.scale.setScalar(1 + Math.sin(t * 2.5) * 0.08) })
   }
 
+  setShadows(on: boolean): void {
+    this.sun.castShadow = on
+  }
+
   /** 造訪過的景點改成較小的綠色標記，代表可以休息。 */
   markVisited(index: number): void {
     const m = this.markers[index]

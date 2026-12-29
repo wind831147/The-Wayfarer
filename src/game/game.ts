@@ -6,6 +6,7 @@ import type { EnemyPlacement, NpcPlacement, StoryBeat, StoryTrigger } from '../c
 import type { Input } from '../core/input.ts'
 import { CharacterView } from '../render/character-view.ts'
 import type { Stage } from '../render/stage.ts'
+import { findPath } from '../world/pathfinding.ts'
 import { WorldView } from '../render/world-view.ts'
 import { BattleScene, type Popup } from './battle-scene.ts'
 import { Battle, type Command, type Side } from './battle.ts'
@@ -14,7 +15,10 @@ import { lootName, rollDrops } from './inventory.ts'
 import { Menu } from './menu.ts'
 import { Progress } from './progress.ts'
 import { SKILLS } from '../content/skills.ts'
-import { Dialogue } from './dialogue.ts'
+import { SAVE_VERSION, type SaveData, type SaveStore } from './save.ts'
+import type { SystemMenu } from './system-menu.ts'
+import { TitleScreen } from './title-screen.ts'
+import { Dialogue, TEXT_SPEED } from './dialogue.ts'
 import type { Hud } from './hud.ts'
 import { StoryDirector } from './story-director.ts'
 import { Tour } from './tour.ts'
@@ -55,7 +59,28 @@ export class Game {
   private busy = false
   private readonly raycaster = new THREE.Raycaster()
 
-  constructor(stage: Stage, input: Input, hud: Hud) {
+  /** 停在標題畫面時，背後的世界照常繪製，但不接受操作。 */
+  private atTitle = false
+  private readonly title = new TitleScreen()
+  private readonly system: SystemMenu
+  /** null 代表不存檔（開發用網址）。 */
+  private readonly saves: SaveStore | null
+  private saveFailed = false
+
+  constructor(stage: Stage, input: Input, hud: Hud, system: SystemMenu, saves: SaveStore | null) {
+    this.system = system
+    this.saves = saves
+    stage.apply(system.settings)
+    system.onChange = (s) => stage.apply(s)
+    system.onTitle = () => void this.toTitle()
+    this.menu.onClose = () => this.save()
+    this.title.onSettings = () => system.show(true)
+    this.title.onContinue = () => void this.begin(true)
+    this.title.onNew = () => void this.begin(false)
+    hud.onSystem = () => this.openSystem()
+    // 關閉分頁或手機切走 App 時補存一次位置
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.save() })
+    window.addEventListener('pagehide', () => this.save())
     this.stage = stage
     this.input = input
     this.hud = hud
@@ -67,7 +92,14 @@ export class Game {
     move(['KeyA', 'ArrowLeft', 'KeyW', 'ArrowUp'], -1)
     move(['KeyD', 'ArrowRight', 'KeyS', 'ArrowDown'], 1)
     for (const code of ['KeyI', 'KeyB']) input.onPress(code, () => this.toggleMenu())
-    input.onPress('Escape', () => hud.closeItems())
+    input.onPress('Escape', (e) => {
+      if (this.fight) hud.closeItems()
+      else if (!this.paused) {
+        // 否則瀏覽器會用同一次按鍵把剛打開的視窗關掉
+        e.preventDefault()
+        this.openSystem()
+      }
+    })
     hud.onMenu = () => this.toggleMenu()
     hud.onInteract = () => this.interact()
     hud.onCommand = (c) => this.command(c)
@@ -78,14 +110,79 @@ export class Game {
   }
 
   setAuto(on: boolean): void {
-    if (this.menu.open) return
+    if (this.paused) return
     this.auto = on
     this.pendingTalk = null
     this.walker.stop()
     this.hud.setAuto(on)
   }
 
-  load(index: number): void {
+  /** 視窗或標題畫面開著，世界暫停。 */
+  private get paused(): boolean {
+    return this.atTitle || this.menu.open || this.system.open
+  }
+
+  private openSystem(): void {
+    if (!this.paused && !this.busy && !this.fight) this.system.show(false)
+  }
+
+  /** 進入標題畫面，背景是存檔所在的章節。 */
+  showTitle(): void {
+    const save = this.saves?.load() ?? { status: 'empty' as const }
+    this.restore(save.status === 'ok' ? save.data : null)
+    this.setAuto(false)
+    this.atTitle = true
+    this.hud.toast()
+    this.title.show(save)
+  }
+
+  private async toTitle(): Promise<void> {
+    this.save()
+    await this.cut(() => this.showTitle())
+  }
+
+  private async begin(resume: boolean): Promise<void> {
+    if (this.busy) return
+    await this.cut(() => {
+      this.atTitle = false
+      this.title.hide()
+      if (!resume) this.restore(null)
+      this.hud.showChapter(CHAPTERS[this.chapter])
+    })
+  }
+
+  private restore(data: SaveData | null): void {
+    this.progress.restore(data ?? undefined)
+    this.story.seen.clear()
+    for (const id of data?.seen ?? []) this.story.seen.add(id)
+    this.load(data ? CHAPTERS.findIndex((c) => c.id === data.chapter) : 0, data)
+  }
+
+  private snapshot(): SaveData {
+    const { progress, walker, tour } = this
+    const { inventory } = progress
+    const chapter = CHAPTERS[this.chapter]
+    return {
+      version: SAVE_VERSION, savedAt: Date.now(), chapter: chapter.id, at: walker.cell,
+      level: progress.level, exp: progress.exp, hp: progress.hp,
+      gear: inventory.gear, equipped: inventory.equipped, bag: inventory.bag,
+      seen: [...this.story.seen],
+      visited: tour.map.recipe.waypoints.filter((_, i) => tour.visited.has(i)).map((w) => w.name),
+      defeated: chapter.enemies.filter((e) => !this.enemies.includes(e)).map((e) => e.id),
+    }
+  }
+
+  /** 自動存檔。戰鬥與轉場途中不存，重開會回到開戰前。 */
+  private save(): void {
+    if (!this.saves || this.atTitle || this.busy || this.fight) return
+    if (this.saves.write(this.snapshot())) this.saveFailed = false
+    else if (!this.saveFailed) {
+      this.saveFailed = true
+      this.hud.toast('無法存檔：瀏覽器不允許儲存資料，關閉後進度會消失')
+    }
+  }
+
+  load(index: number, from: SaveData | null = null): void {
     const chapter = CHAPTERS[index]
     const map = buildChapterMap(chapter)
     const old = this.view
@@ -103,10 +200,9 @@ export class Game {
       this.npcViews.set(character, npc)
       this.view.scene.add(npc.object)
     }
-    this.enemies = [...chapter.enemies]
-    this.escaped = null
+    this.enemies = chapter.enemies.filter((e) => !from?.defeated.includes(e.id))
     this.enemyViews.clear()
-    for (const { id, character, at } of chapter.enemies) {
+    for (const { id, character, at } of this.enemies) {
       const enemy = new CharacterView(CHARACTERS[character])
       enemy.object.position.set(at[0] + 0.5, map.heightAt(at[0] + 0.5, at[1] + 0.5), at[1] + 0.5)
       this.enemyViews.set(id, enemy)
@@ -115,18 +211,27 @@ export class Game {
     this.dialogue = this.afterDialogue = this.pendingTalk = this.nearby = null
     this.enterDelay = ENTER_DELAY
     this.hud.setDialogue(null)
-    this.walker = new Walker(map, map.recipe.spawn)
+    // 地圖改版後，存檔位置可能變成牆或孤島，這時回到起點
+    const at = from && findPath(map, map.recipe.spawn, from.at) ? from.at : map.recipe.spawn
+    this.walker = new Walker(map, at)
+    // 存檔時若正站在敵人身邊（例如剛逃跑），讀檔後不要立刻開戰
+    this.escaped = enemyTouched(this.walker, this.enemies)
     this.tour = new Tour(map)
+    map.recipe.waypoints.forEach((w, i) => {
+      if (!from?.visited.includes(w.name)) return
+      this.tour.visited.add(i)
+      this.view.markVisited(i)
+    })
     this.stage.setView(this.view)
     this.place(1)
     this.stage.follow(this.focus, 0, true)
     this.hud.showChapter(CHAPTERS[index])
-    this.hud.setProgress(0, this.tour.total)
+    this.hud.setProgress(this.tour.visited.size, this.tour.total)
   }
 
   /** 淡出 → 換地圖 → 淡入。 */
   async travel(index: number): Promise<void> {
-    if (this.fight || this.menu.open) return
+    if (this.fight || this.paused) return
     await this.cut(() => this.load(index))
   }
 
@@ -137,6 +242,7 @@ export class Game {
     await this.hud.fade(true)
     change()
     this.busy = false
+    this.save()
     await this.hud.fade(false)
   }
 
@@ -233,9 +339,9 @@ export class Game {
   }
 
   update(dt: number): void {
-    if (this.busy || this.dialogue || this.fight || this.menu.open) {
+    if (this.busy || this.dialogue || this.fight || this.paused) {
       this.walker.hold()
-      if (this.busy || this.menu.open) return
+      if (this.busy || this.paused) return
       if (this.fight) {
         this.fight.scene.update(dt, this.auto)
         if (this.fight.scene.finished) this.endBattle()
@@ -258,6 +364,7 @@ export class Game {
       this.view.markVisited(walker.map.recipe.waypoints.indexOf(reached))
       this.hud.setProgress(tour.visited.size, tour.total)
       this.hud.toast(reached.name, ...(this.progress.rest() ? ['稍作休息，體力恢復了'] : []))
+      this.save()
       if (this.play({ on: 'waypoint', name: reached.name })) return
     } else if (tour.atRest(walker.x, walker.z) && this.progress.rest()) this.hud.toast('稍作休息，體力恢復了')
     if (this.escaped) {
@@ -287,13 +394,13 @@ export class Game {
   }
 
   private toggleMenu(): void {
-    if (!this.menu.open && (this.busy || this.dialogue || this.fight)) return
+    if (!this.menu.open && (this.busy || this.dialogue || this.fight || this.paused)) return
     this.menu.toggle()
   }
 
   /** 互動鍵：對話中為下一句，否則跟身旁的人說話。 */
   private interact(): void {
-    if (this.busy || this.menu.open) return
+    if (this.busy || this.paused) return
     if (this.fight) this.hud.confirm()
     else if (this.dialogue) this.dialogue.advance()
     else if (this.nearby) this.play({ on: 'talk', npc: this.nearby.character })
@@ -313,12 +420,13 @@ export class Game {
   private updateDialogue(dt: number): void {
     const d = this.dialogue
     if (!d) return
-    d.update(dt, this.auto)
+    d.update(dt, this.auto, TEXT_SPEED[this.system.settings.text])
     if (!d.done) return
     this.story.finish(d.beat)
     const then = this.afterDialogue
     this.dialogue = this.afterDialogue = null
     then?.()
+    this.save()
   }
 
   render(alpha: number, dt: number): void {
@@ -380,7 +488,7 @@ export class Game {
   }
 
   private clickMove(e: PointerEvent): void {
-    if (this.busy || this.fight) return
+    if (this.busy || this.fight || this.paused) return
     if (this.dialogue) {
       this.dialogue.advance()
       return
