@@ -1,11 +1,12 @@
 import { expect, it } from 'vitest'
 import { CHARACTERS } from '../src/content/characters.ts'
 import { EQUIPMENT } from '../src/content/equipment.ts'
+import { ITEMS } from '../src/content/items.ts'
 import { MAPS } from '../src/content/maps/index.ts'
 import { CHAPTERS } from '../src/content/story.ts'
 
 it('索引鍵與 id 一致', () => {
-  for (const table of [CHARACTERS, EQUIPMENT, MAPS]) for (const [key, def] of Object.entries(table)) expect(def.id).toBe(key)
+  for (const table of [CHARACTERS, EQUIPMENT, ITEMS, MAPS]) for (const [key, def] of Object.entries(table)) expect(def.id).toBe(key)
 })
 
 it('角色身上的裝備存在且欄位正確', () => {

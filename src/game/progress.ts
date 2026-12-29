@@ -1,5 +1,7 @@
 import type { CharacterDef, Stats } from '../content/types.ts'
+import { ITEMS } from '../content/items.ts'
 import { effectiveStats } from './battle.ts'
+import { Inventory } from './inventory.ts'
 
 /** 每升一級增加的能力。 */
 const GROWTH: Stats = { hp: 12, atk: 2, def: 1, spd: 1 }
@@ -8,26 +10,45 @@ export function expToNext(level: number): number {
   return 20 + (level - 1) * 15
 }
 
-/** 主角跨戰鬥保留的狀態；日後存檔存 level、exp、hp。 */
+/** 主角跨戰鬥保留的狀態；日後存檔存 level、exp、hp 與 inventory。 */
 export class Progress {
   readonly def: CharacterDef
+  readonly inventory: Inventory
   level = 1
   exp = 0
   hp: number
 
   constructor(def: CharacterDef) {
     this.def = def
+    this.inventory = new Inventory(def.equipment)
     this.hp = this.stats.hp
   }
 
   get stats(): Stats {
-    const s = effectiveStats(this.def)
+    const s = effectiveStats({ ...this.def, equipment: this.inventory.equipped })
     for (const key of Object.keys(GROWTH) as (keyof Stats)[]) s[key] += GROWTH[key] * (this.level - 1)
     return s
   }
 
   get skills(): string[] {
     return (this.def.skills ?? []).filter((s) => s.level <= this.level).map((s) => s.id)
+  }
+
+  /** 穿脫裝備；體力上限降低時，目前體力跟著壓低。 */
+  toggleGear(id: string): void {
+    this.inventory.toggle(id)
+    this.hp = Math.min(this.hp, this.stats.hp)
+  }
+
+  /** 戰鬥外能否使用道具。 */
+  canUse(id: string): boolean {
+    return !!this.inventory.bag[id] && ITEMS[id].effect.kind === 'heal' && this.hp < this.stats.hp
+  }
+
+  useItem(id: string): boolean {
+    if (!this.canUse(id) || !this.inventory.take(id)) return false
+    this.hp = Math.min(this.stats.hp, this.hp + ITEMS[id].effect.amount)
+    return true
   }
 
   /** 完全恢復；本來就滿的話回傳 false。 */

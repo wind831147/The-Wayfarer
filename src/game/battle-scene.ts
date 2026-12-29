@@ -7,7 +7,9 @@ const TIMING: Record<BattleEvent['kind'], { length: number; impact: number }> = 
   brace: { length: 0.6, impact: 0.2 },
   insight: { length: 0.75, impact: 0.1 },
   skill: { length: 0.55, impact: 0.1 },
+  item: { length: 0.55, impact: 0.1 },
   heal: { length: 0.8, impact: 0.15 },
+  qi: { length: 0.7, impact: 0.15 },
   broken: { length: 0.75, impact: 0.1 },
   end: { length: 0.9, impact: 0.1 },
 }
@@ -58,6 +60,8 @@ export class BattleScene {
     if (e?.kind === 'insight') return '看破！下一次攻擊威力加倍'
     if (e?.kind === 'brace') return `${enemy}架起了盾`
     if (e?.kind === 'skill') return `使出${e.name}！`
+    if (e?.kind === 'item') return `使用了${e.name}`
+    if (e?.kind === 'qi') return `氣增加了 ${e.amount}`
     if (e?.kind === 'heal') return `體力回復了 ${e.amount}`
     if (e?.kind === 'broken') return `${enemy}的架勢被打斷了！`
     if (e?.kind === 'end') return e.result === 'win' ? `擊退了${enemy}` : e.result === 'fled' ? '拔腿就跑！' : '眼前一黑……'
@@ -110,6 +114,9 @@ export class BattleScene {
     } else if (e.kind === 'heal') {
       this.shown.hero = e.hp
       this.onPopup({ side: 'hero', text: `+${e.amount}`, tone: 'heal' })
+    } else if (e.kind === 'qi') {
+      this.qi += e.amount
+      this.onPopup({ side: 'hero', text: `氣 +${e.amount}`, tone: 'insight' })
     } else if (e.kind === 'broken') {
       this.intent = 'strike'
       this.onPopup({ side: 'enemy', text: '打斷', tone: 'insight' })
@@ -144,7 +151,7 @@ export class BattleScene {
     } else if (e.kind === 'broken' && side === 'enemy') pose.x = -0.4 * (1 - after) + Math.sin(this.t * 45) * 0.08 * (1 - after)
     else if (e.kind === 'end' && e.result === 'fled') {
       if (side === 'hero') pose.x = -4 * Math.min(1, this.t / length)
-    } else if ((e.kind === 'insight' || e.kind === 'skill' || e.kind === 'heal') && side === 'hero') pose.flash = (1 - after) * 0.6
+    } else if ((e.kind === 'insight' || e.kind === 'skill' || e.kind === 'heal' || e.kind === 'qi') && side === 'hero') pose.flash = (1 - after) * 0.6
     else if (e.kind === 'end' && (e.result === 'win' ? 'enemy' : 'hero') === side) {
       const k = Math.min(1, this.t / 0.6)
       pose.scaleX = 1 + k * 0.4

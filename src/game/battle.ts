@@ -1,8 +1,10 @@
 import { EQUIPMENT } from '../content/equipment.ts'
+import { ITEMS, type ItemDef } from '../content/items.ts'
 import { SKILLS, type SkillDef } from '../content/skills.ts'
 import type { CharacterDef, Stats } from '../content/types.ts'
+import { takeFrom, type Bag } from './inventory.ts'
 
-/** attack、defend、flee，或技能 id。 */
+/** attack、defend、flee、技能 id，或 item:<道具 id>。 */
 export type Command = string
 /** 敵人這回合會做的事，行動前就會讓玩家看到。 */
 export type Intent = 'strike' | 'charge' | 'heavy' | 'brace'
@@ -17,6 +19,8 @@ export type BattleEvent =
   /** 防住重擊，下一次攻擊加倍。 */
   | { kind: 'insight' }
   | { kind: 'skill'; name: string }
+  | { kind: 'item'; name: string }
+  | { kind: 'qi'; amount: number }
   | { kind: 'heal'; amount: number; hp: number }
   /** 敵人的行動被打斷。 */
   | { kind: 'broken' }
@@ -27,9 +31,9 @@ export const BALANCE = {
   heavyPower: 3.1,
   insightPower: 2,
   guardTaken: 0.25,
-  /** 攻擊架盾的敵人：傷害比例與反擊威力。 */
+  /** 攻擊架盾的敵人：傷害比例與反擊威力。反擊不能太輕，否則裝備好了就能無視架盾。 */
   braceTaken: 0.25,
-  counterPower: 1.3,
+  counterPower: 1.8,
   variance: 0.1,
   qiMax: 5,
   qiStart: 1,
@@ -41,7 +45,7 @@ export const BALANCE = {
 export interface Fighter { def: CharacterDef; stats: Stats; hp: number }
 
 /** 開戰時主角的狀態；不給則以滿血的初始能力開戰。 */
-export interface HeroState { stats: Stats; hp: number; skills: string[] }
+export interface HeroState { stats: Stats; hp: number; skills: string[]; bag?: Bag }
 
 /** 基礎能力加上身上裝備。 */
 export function effectiveStats(def: CharacterDef): Stats {
@@ -58,6 +62,8 @@ export class Battle {
   readonly hero: Fighter
   readonly enemy: Fighter
   readonly skills: SkillDef[]
+  /** 攜帶的道具；使用時直接扣除傳入的背包。 */
+  readonly bag: Bag
   intent: Intent = 'strike' // 第一回合固定普攻，讓玩家先看懂
   /** 看破：下一次攻擊加倍。 */
   insight = false
@@ -71,15 +77,19 @@ export class Battle {
     this.hero = { def: hero, stats, hp: state?.hp ?? stats.hp }
     const enemyStats = effectiveStats(enemy)
     this.enemy = { def: enemy, stats: enemyStats, hp: enemyStats.hp }
+    this.bag = state?.bag ?? {}
     this.skills = (state?.skills ?? (hero.skills ?? []).filter((s) => s.level === 1).map((s) => s.id)).map((id) => SKILLS[id])
   }
 
   get commands(): Command[] {
-    return ['attack', 'defend', ...this.skills.map((s) => s.id), 'flee']
+    return ['attack', 'defend', ...this.skills.map((s) => s.id), ...Object.keys(this.bag).map((id) => `item:${id}`), 'flee']
   }
 
   can(command: Command): boolean {
     if (this.result || !this.commands.includes(command)) return false
+    const item = itemOf(command)
+    // 用了也沒效果的道具不讓玩家浪費
+    if (item) return item.effect.kind === 'heal' ? this.hero.hp < this.hero.stats.hp : this.qi < BALANCE.qiMax
     const skill = this.skills.find((s) => s.id === command)
     return !skill || this.qi >= skill.cost
   }
@@ -100,6 +110,8 @@ export class Battle {
       this.addQi(BALANCE.qiGuard)
     }
     if (skill) this.useSkill(skill, events)
+    const item = itemOf(command)
+    if (item) this.useItem(item, events)
     if (command === 'attack') {
       // 架盾在整個回合都有效，與速度無關
       if (this.intent === 'brace') this.enemyAct(false, events)
@@ -127,9 +139,7 @@ export class Battle {
     events.push({ kind: 'skill', name: skill.name })
     const { effect } = skill
     if (effect.kind === 'heal') {
-      const amount = Math.min(this.hero.stats.hp - this.hero.hp, Math.round(this.hero.stats.hp * effect.ratio))
-      this.hero.hp += amount
-      events.push({ kind: 'heal', amount, hp: this.hero.hp })
+      this.heal(Math.round(this.hero.stats.hp * effect.ratio), events)
       return
     }
     const interrupted = this.intent !== 'strike'
@@ -138,6 +148,23 @@ export class Battle {
     events.push({ kind: 'broken' })
     this.intent = 'strike'
     this.stunned = true
+  }
+
+  private useItem(item: ItemDef, events: BattleEvent[]): void {
+    takeFrom(this.bag, item.id)
+    events.push({ kind: 'item', name: item.name })
+    if (item.effect.kind === 'heal') this.heal(item.effect.amount, events)
+    else {
+      const before = this.qi
+      this.addQi(item.effect.amount)
+      events.push({ kind: 'qi', amount: this.qi - before })
+    }
+  }
+
+  private heal(amount: number, events: BattleEvent[]): void {
+    const healed = Math.min(this.hero.stats.hp - this.hero.hp, amount)
+    this.hero.hp += healed
+    events.push({ kind: 'heal', amount: healed, hp: this.hero.hp })
   }
 
   /** 被打斷的回合不行動。 */
@@ -195,7 +222,9 @@ export class Battle {
     const from = by === 'hero' ? this.hero : this.enemy
     const to = by === 'hero' ? this.enemy : this.hero
     const spread = 1 + (this.rng() * 2 - 1) * BALANCE.variance
-    const raw = from.stats.atk * power * spread - to.stats.def / 2
+    // 看錯預告的代價不能靠堆防禦抵銷：敵人的重擊與反擊無視防禦
+    const armor = by === 'enemy' && (strong || counter) ? 0 : to.stats.def / 2
+    const raw = from.stats.atk * power * spread - armor
     const taken = !guarded ? 1 : by === 'hero' ? BALANCE.braceTaken : BALANCE.guardTaken
     const damage = Math.max(1, Math.round(raw * taken))
     to.hp = Math.max(0, to.hp - damage)
@@ -204,7 +233,11 @@ export class Battle {
   }
 }
 
-/** 自動行走時的打法，也是平衡測試中「看懂預告的玩家」。 */
+function itemOf(command: Command): ItemDef | undefined {
+  return command.startsWith('item:') ? ITEMS[command.slice(5)] : undefined
+}
+
+/** 自動行走時的打法，也是平衡測試中「看懂預告的玩家」。不會擅自用掉玩家的道具。 */
 export function readTheEnemy(battle: Battle): Command {
   const { intent, hero } = battle
   const danger = hero.hp / hero.stats.hp

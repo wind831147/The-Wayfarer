@@ -19,6 +19,8 @@ export interface CharacterDef {
   ai?: { charge: number; brace: number }
   /** 敵人專用：擊退後獲得的經驗。 */
   exp?: number
+  /** 敵人專用：各自獨立判定的掉落物（裝備或道具 id）。 */
+  drops?: { id: string; chance: number }[]
 }
 
 export interface EquipmentDef {
@@ -28,6 +30,10 @@ export interface EquipmentDef {
   rarity: 'common' | 'rare' | 'epic' | 'legendary'
   modifiers: Partial<Stats>
   description: string
+  /** 取得的章節，決定數值預算。 */
+  chapter: 1 | 2 | 3 | 4
+  /** 圖示主色。 */
+  tint: string
 }
 
 /** talk 的 npc 為角色 id。 */

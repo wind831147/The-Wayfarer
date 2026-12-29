@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { CHARACTERS } from '../content/characters.ts'
+import { EQUIPMENT } from '../content/equipment.ts'
 import { CHAPTERS } from '../content/story.ts'
 import type { EnemyPlacement, NpcPlacement, StoryBeat, StoryTrigger } from '../content/types.ts'
 import type { Input } from '../core/input.ts'
@@ -9,6 +10,8 @@ import { WorldView } from '../render/world-view.ts'
 import { BattleScene, type Popup } from './battle-scene.ts'
 import { Battle, type Command, type Side } from './battle.ts'
 import { buildChapterMap, cellBeside, enemyTouched, npcInRange } from './chapter-map.ts'
+import { lootName, rollDrops } from './inventory.ts'
+import { Menu } from './menu.ts'
 import { Progress } from './progress.ts'
 import { SKILLS } from '../content/skills.ts'
 import { Dialogue } from './dialogue.ts'
@@ -41,6 +44,7 @@ export class Game {
   /** 剛逃離的敵人，走遠之前不會再次開戰。 */
   private escaped: EnemyPlacement | null = null
   readonly progress = new Progress(HERO)
+  private readonly menu = new Menu(this.progress)
   private view!: WorldView
   private readonly stage: Stage
   private readonly input: Input
@@ -62,6 +66,9 @@ export class Game {
     }
     move(['KeyA', 'ArrowLeft', 'KeyW', 'ArrowUp'], -1)
     move(['KeyD', 'ArrowRight', 'KeyS', 'ArrowDown'], 1)
+    for (const code of ['KeyI', 'KeyB']) input.onPress(code, () => this.toggleMenu())
+    input.onPress('Escape', () => hud.closeItems())
+    hud.onMenu = () => this.toggleMenu()
     hud.onInteract = () => this.interact()
     hud.onCommand = (c) => this.command(c)
     CHAPTERS.forEach((_, i) => input.onPress(`Digit${i + 1}`, () => void this.travel(i)))
@@ -71,6 +78,7 @@ export class Game {
   }
 
   setAuto(on: boolean): void {
+    if (this.menu.open) return
     this.auto = on
     this.pendingTalk = null
     this.walker.stop()
@@ -118,7 +126,7 @@ export class Game {
 
   /** 淡出 → 換地圖 → 淡入。 */
   async travel(index: number): Promise<void> {
-    if (this.fight) return
+    if (this.fight || this.menu.open) return
     await this.cut(() => this.load(index))
   }
 
@@ -136,7 +144,9 @@ export class Game {
     this.walker.stop()
     this.pendingTalk = this.nearby = null
     void this.cut(() => {
-      const scene = new BattleScene(new Battle(HERO, CHARACTERS[enemy.character], Math.random, this.progress))
+      const scene = new BattleScene(new Battle(HERO, CHARACTERS[enemy.character], Math.random, {
+        stats: this.progress.stats, hp: this.progress.hp, skills: this.progress.skills, bag: this.progress.inventory.bag,
+      }))
       scene.onPopup = (p) => this.popup(p)
       this.fight = { scene, enemy }
       this.stage.setShot('battle')
@@ -161,6 +171,10 @@ export class Game {
       this.progress.hp = scene.battle.hero.hp
       if (result === 'win') {
         messages.push(`擊退了${foe.name}　經驗 +${foe.exp ?? 0}`)
+        for (const id of rollDrops(foe, this.progress.inventory)) {
+          this.progress.inventory.add(id)
+          messages.push(`獲得「${lootName(id)}」${id in EQUIPMENT ? '，可在背包換上' : ''}`)
+        }
         const { levels, learned } = this.progress.gain(foe.exp ?? 0)
         if (levels) messages.push(`升到 ${this.progress.level} 級！體力全滿`)
         for (const id of learned) messages.push(`學會了「${SKILLS[id].name}」：${SKILLS[id].description}`)
@@ -219,9 +233,9 @@ export class Game {
   }
 
   update(dt: number): void {
-    if (this.busy || this.dialogue || this.fight) {
+    if (this.busy || this.dialogue || this.fight || this.menu.open) {
       this.walker.hold()
-      if (this.busy) return
+      if (this.busy || this.menu.open) return
       if (this.fight) {
         this.fight.scene.update(dt, this.auto)
         if (this.fight.scene.finished) this.endBattle()
@@ -272,10 +286,15 @@ export class Game {
     void this.travel((this.chapter + 1) % CHAPTERS.length)
   }
 
+  private toggleMenu(): void {
+    if (!this.menu.open && (this.busy || this.dialogue || this.fight)) return
+    this.menu.toggle()
+  }
+
   /** 互動鍵：對話中為下一句，否則跟身旁的人說話。 */
   private interact(): void {
-    if (this.busy) return
-    if (this.fight) this.command(this.hud.selected)
+    if (this.busy || this.menu.open) return
+    if (this.fight) this.hud.confirm()
     else if (this.dialogue) this.dialogue.advance()
     else if (this.nearby) this.play({ on: 'talk', npc: this.nearby.character })
   }

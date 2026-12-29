@@ -1,8 +1,9 @@
 import { CHARACTERS } from '../content/characters.ts'
+import { ITEMS } from '../content/items.ts'
 import { CHAPTERS } from '../content/story.ts'
 import type { ChapterDef } from '../content/types.ts'
 import type { BattleScene, Popup } from './battle-scene.ts'
-import { BALANCE, type Command, type Intent } from './battle.ts'
+import { BALANCE, type Battle, type Command, type Intent } from './battle.ts'
 import { expToNext, type Progress } from './progress.ts'
 import type { Dialogue } from './dialogue.ts'
 
@@ -11,18 +12,29 @@ const INTENTS: Record<Intent, string> = { strike: '攻擊', charge: '蓄力', he
 const BASIC: Record<string, { name: string; description: string }> = {
   attack: { name: '攻擊', description: `造成傷害，氣 +${BALANCE.qiAttack}` },
   defend: { name: '防禦', description: `減輕傷害，氣 +${BALANCE.qiGuard}；防住重擊可看破` },
+  items: { name: '道具', description: '使用攜帶的道具' },
+  back: { name: '返回', description: '回到指令' },
   flee: { name: '逃跑', description: '離開戰鬥，敵人會留在原地' },
 }
 const NUMERALS = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十']
+
+/** 介面層的指令是否可按；items 與 back 只存在於選單。 */
+function usable(battle: Battle, c: Command): boolean {
+  if (c === 'back') return true
+  if (c === 'items') return Object.keys(battle.bag).length > 0
+  return battle.can(c)
+}
 
 export class Hud {
   onAuto: () => void = () => {}
   onChapter: (index: number) => void = () => {}
   onInteract: () => void = () => {}
+  onMenu: () => void = () => {}
   onCommand: (c: Command) => void = () => {}
   /** 戰鬥指令目前的游標。 */
   selected: Command = 'attack'
   private commandButtons: { id: Command; b: HTMLButtonElement; description: string }[] = []
+  private battle: Battle | null = null
   private toastTimer = 0
   private lineKey = ''
   private readonly buttons: HTMLButtonElement[]
@@ -31,6 +43,10 @@ export class Hud {
     el('auto').addEventListener('click', (e) => {
       ;(e.currentTarget as HTMLElement).blur()
       this.onAuto()
+    })
+    el('open-menu').addEventListener('click', (e) => {
+      ;(e.currentTarget as HTMLElement).blur()
+      this.onMenu()
     })
     el('prompt').addEventListener('click', () => this.onInteract())
     el('dialogue').addEventListener('click', () => this.onInteract())
@@ -98,39 +114,64 @@ export class Hud {
 
   /** 移動指令游標，跳過目前不能用的指令。 */
   moveCommand(scene: BattleScene, step: number): void {
-    const { battle } = scene
-    const list = battle.commands
+    const list = this.commandButtons.map((c) => c.id)
     let i = list.indexOf(this.selected)
     do i = (i + step + list.length) % list.length
-    while (!battle.can(list[i]))
+    while (!usable(scene.battle, list[i]))
     this.selected = list[i]
   }
 
-  /** 每場戰鬥依可用技能重建指令按鈕。 */
-  private buildCommands(scene: BattleScene): void {
-    this.selected = 'attack'
-    this.commandButtons = scene.battle.commands.map((id) => {
-      const skill = scene.battle.skills.find((s) => s.id === id)
+  /** 執行游標所在的指令；道具會先展開清單。 */
+  confirm(): void {
+    if (!this.battle) return
+    if (this.selected === 'items') this.buildCommands(this.battle, true)
+    else if (this.selected === 'back') this.closeItems()
+    else {
+      const c = this.selected
+      if (c.startsWith('item:')) this.buildCommands(this.battle, false)
+      this.onCommand(c)
+    }
+  }
+
+  closeItems(): void {
+    if (!this.battle || !this.commandButtons.some((c) => c.id === 'back')) return
+    this.buildCommands(this.battle, false)
+    this.selected = 'items'
+  }
+
+  private buildCommands(battle: Battle, items: boolean): void {
+    this.battle = battle
+    const all = battle.commands
+    const list = items
+      ? [...all.filter((c) => c.startsWith('item:')), 'back']
+      : [...all.filter((c) => !c.startsWith('item:') && c !== 'flee'), 'items', 'flee']
+    this.selected = list.find((c) => usable(battle, c)) ?? list[0]
+    this.commandButtons = list.map((id) => {
+      const skill = battle.skills.find((s) => s.id === id)
+      const item = id.startsWith('item:') ? ITEMS[id.slice(5)] : undefined
+      const def = skill ?? item ?? BASIC[id]
       const b = document.createElement('button')
-      b.textContent = skill?.name ?? BASIC[id].name
-      if (skill) {
-        const cost = document.createElement('small')
-        cost.textContent = `氣 ${skill.cost}`
-        b.append(cost)
+      b.textContent = def.name
+      const note = skill ? `氣 ${skill.cost}` : item ? `×${battle.bag[item.id]}` : ''
+      if (note) {
+        const small = document.createElement('small')
+        small.textContent = note
+        b.append(small)
       }
       b.addEventListener('click', () => {
         b.blur()
         this.selected = id
-        this.onCommand(id)
+        this.confirm()
       })
       b.addEventListener('pointerenter', () => { if (!b.disabled) this.selected = id })
-      return { id, b, description: skill?.description ?? BASIC[id].description }
+      return { id, b, description: def.description }
     })
     el('commands').replaceChildren(...this.commandButtons.map((c) => c.b))
   }
 
   setBattle(scene: BattleScene | null, foe = { x: 0, y: 0 }, auto = false): void {
-    if (scene && el('battle').hidden) this.buildCommands(scene)
+    if (scene && scene.battle !== this.battle) this.buildCommands(scene.battle, false)
+    if (!scene) this.battle = null
     document.body.classList.toggle('fighting', scene !== null)
     el('battle').hidden = !scene
     if (!scene) return
@@ -157,9 +198,9 @@ export class Hud {
     el('foe').style.transform = `translate(${Math.round(x)}px, ${Math.round(foe.y)}px) translate(-50%, -100%)`
     text('qi', `氣 ${'●'.repeat(scene.qi)}${'○'.repeat(BALANCE.qiMax - scene.qi)}`)
     // 氣用掉後原本選的技能可能不能用，游標退回攻擊
-    if (scene.awaiting && !scene.battle.can(this.selected)) this.selected = 'attack'
+    if (scene.awaiting && !usable(scene.battle, this.selected)) this.selected = 'attack'
     for (const { id, b, description } of this.commandButtons) {
-      b.disabled = !scene.awaiting || auto || !scene.battle.can(id)
+      b.disabled = !scene.awaiting || auto || !usable(scene.battle, id)
       const on = id === this.selected && !auto
       b.classList.toggle('selected', on)
       if (on) text('command-hint', scene.awaiting ? description : '')

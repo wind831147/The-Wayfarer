@@ -26,6 +26,7 @@ export const CHARACTERS: Record<string, CharacterDef> = {
     equipment: {},
     ai: { charge: 0.45, brace: 0 },
     exp: 12,
+    drops: [{ id: 'spring-nectar', chance: 0.7 }, { id: 'spring-thorn-whip', chance: 0.4 }, { id: 'spring-silk-knot', chance: 0.4 }, { id: 'spring-petal-robe', chance: 0.4 }],
   },
   mossback: {
     id: 'mossback',
@@ -38,6 +39,7 @@ export const CHARACTERS: Record<string, CharacterDef> = {
     equipment: {},
     ai: { charge: 0.25, brace: 0.4 },
     exp: 16,
+    drops: [{ id: 'spring-tea', chance: 0.7 }, { id: 'spring-moss-mail', chance: 0.4 }, { id: 'spring-straw-hat', chance: 0.4 }],
   },
   peddler: npc('peddler', '行商', '比人還高的背架', '#2fa39a', [0.66, 1.05]),
 }

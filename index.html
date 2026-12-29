@@ -17,6 +17,7 @@
     <nav id="chapters" aria-label="切換章節"></nav>
     <footer id="controls">
       <button id="auto" aria-pressed="false"><kbd>P</kbd><span id="auto-label">自動走完全程</span></button>
+      <button id="open-menu"><kbd>I</kbd><span>背包</span></button>
       <p class="hint"><kbd>WASD</kbd> 移動　<kbd>Shift</kbd> 奔跑　<kbd>E</kbd> 對話　點擊地面前往</p>
     </footer>
     <button id="prompt" tabindex="-1" hidden><kbd>E</kbd><span id="prompt-name"></span></button>
@@ -43,6 +44,23 @@
         </div>
       </div>
     </section>
+    <dialog id="menu" aria-labelledby="menu-title">
+      <header><h2 id="menu-title">背包</h2><button id="menu-close" aria-label="關閉背包"><kbd>Esc</kbd><span>關閉</span></button></header>
+      <div id="menu-columns">
+        <section>
+          <p id="menu-level"></p>
+          <ul id="menu-stats"></ul>
+          <ul id="menu-slots"></ul>
+        </section>
+        <section id="menu-lists">
+          <h3>裝備</h3>
+          <div id="menu-gear"></div>
+          <h3>道具</h3>
+          <div id="menu-items"></div>
+        </section>
+      </div>
+      <p id="menu-description" aria-live="polite"></p>
+    </dialog>
     <div id="toast" role="status"></div>
     <div id="title-card" aria-hidden="true"><p id="card-number"></p><p id="card-season"></p><p id="card-name"></p></div>
     <div id="fade"></div>
