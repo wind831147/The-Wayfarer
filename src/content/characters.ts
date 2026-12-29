@@ -11,4 +11,18 @@ export const CHARACTERS: Record<string, CharacterDef> = {
     stats: { hp: 100, atk: 10, def: 8, spd: 10 },
     equipment: { weapon: 'traveler-staff' },
   },
+  // 以下 NPC 為暫定，劇情定案後再調整
+  elder: npc('elder', '村長', '駝背、長鬍子、拄拐杖', '#6a5acd', [0.62, 0.8]),
+  'flower-child': npc('flower-child', '花童', '大草帽、抱著比臉還大的花束', '#ffd23f', [0.46, 0.6]),
+  peddler: npc('peddler', '行商', '比人還高的背架', '#2fa39a', [0.66, 1.05]),
+}
+
+function npc(id: string, name: string, silhouette: string, color: string, size: [number, number]): CharacterDef {
+  return {
+    id, name, silhouette, role: 'npc',
+    appearance: { kind: 'block', color, size },
+    move: { walk: 2.5, run: 4 },
+    stats: { hp: 1, atk: 0, def: 0, spd: 1 },
+    equipment: {},
+  }
 }

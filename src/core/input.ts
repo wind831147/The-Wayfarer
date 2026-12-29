@@ -12,6 +12,8 @@ export class Input {
   constructor() {
     window.addEventListener('keydown', (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return
+      // 焦點在按鈕上時，空白鍵與 Enter 留給按鈕
+      if ((e.code === 'Space' || e.code === 'Enter') && e.target instanceof HTMLButtonElement) return
       if (KEYS[e.code]) e.preventDefault()
       this.held.add(e.code)
       if (!e.repeat) this.listeners.get(e.code)?.()

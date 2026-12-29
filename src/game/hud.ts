@@ -1,5 +1,7 @@
+import { CHARACTERS } from '../content/characters.ts'
 import { CHAPTERS } from '../content/story.ts'
 import type { ChapterDef } from '../content/types.ts'
+import type { Dialogue } from './dialogue.ts'
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const NUMERALS = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十']
@@ -7,7 +9,9 @@ const NUMERALS = ['一', '二', '三', '四', '五', '六', '七', '八', '九',
 export class Hud {
   onAuto: () => void = () => {}
   onChapter: (index: number) => void = () => {}
+  onInteract: () => void = () => {}
   private toastTimer = 0
+  private lineKey = ''
   private readonly buttons: HTMLButtonElement[]
 
   constructor() {
@@ -15,6 +19,8 @@ export class Hud {
       ;(e.currentTarget as HTMLElement).blur()
       this.onAuto()
     })
+    el('prompt').addEventListener('click', () => this.onInteract())
+    el('dialogue').addEventListener('click', () => this.onInteract())
     this.buttons = CHAPTERS.map((ch, i) => {
       const b = document.createElement('button')
       b.textContent = ch.title
@@ -46,6 +52,35 @@ export class Hud {
   setAuto(on: boolean): void {
     el('auto').setAttribute('aria-pressed', String(on))
     el('auto-label').textContent = on ? '停止自動行走' : '自動走完全程'
+  }
+
+  setPrompt(prompt: { name: string; x: number; y: number } | null): void {
+    const p = el('prompt')
+    p.hidden = !prompt
+    if (!prompt) return
+    el('prompt-name').textContent = prompt.name
+    p.style.transform = `translate(${Math.round(prompt.x)}px, ${Math.round(prompt.y)}px) translate(-50%, -100%)`
+  }
+
+  setDialogue(d: Dialogue | null): void {
+    document.body.classList.toggle('talking', d !== null)
+    el('dialogue').hidden = d === null
+    if (!d) {
+      this.lineKey = ''
+      return
+    }
+    const key = `${d.beat.id}:${d.index}`
+    if (key !== this.lineKey) {
+      this.lineKey = key
+      const who = d.line.speaker ? CHARACTERS[d.line.speaker] : null
+      el('dialogue').classList.toggle('narration', !who)
+      el('speaker').textContent = who?.name ?? ''
+      el('speaker').style.setProperty('--who', who?.appearance.color ?? 'transparent')
+      // 螢幕報讀器一次讀整句，不跟著逐字更新
+      el('line-full').textContent = who ? `${who.name}：${d.line.text}` : d.line.text
+    }
+    el('line').textContent = d.visible
+    el('next').classList.toggle('ready', d.complete)
   }
 
   toast(text: string): void {

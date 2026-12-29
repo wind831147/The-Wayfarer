@@ -5,6 +5,13 @@ import type { Dir, MapOp, MapRecipe, PlacedProp, PropKind, Pt, TerrainId } from 
 export const DIRS: Record<Dir, Pt> = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] }
 const OPPOSITE: Record<Dir, Dir> = { n: 's', s: 'n', e: 'w', w: 'e' }
 
+const TALL: PropKind[] = ['tree', 'pine', 'palm']
+
+/** 鏡頭由南往北俯視：南方 1～5 格、左右 2 格內的高大植物會遮住 at。 */
+export function blocksView(kind: PropKind, x: number, z: number, at: Pt): boolean {
+  return TALL.includes(kind) && Math.abs(x - at[0]) <= 2 && z > at[1] && z - at[1] <= 5
+}
+
 /** 地圖的純資料與規則（不依賴 Three.js，可直接在 Node 測試）。 */
 export class GameMap {
   readonly recipe: MapRecipe
@@ -18,8 +25,12 @@ export class GameMap {
   /** 建置時發現的配方錯誤，測試會要求必須為空。 */
   readonly issues: string[] = []
 
-  constructor(recipe: MapRecipe) {
+  /** 必須看得清楚的位置（景點與 NPC），散佈植物時會讓出視線。 */
+  private readonly focal: Pt[]
+
+  constructor(recipe: MapRecipe, focal: Pt[] = []) {
     this.recipe = recipe
+    this.focal = [...focal, ...recipe.waypoints.map((w) => w.at)]
     ;[this.w, this.d] = recipe.size
     const n = this.w * this.d
     this.terrain = new Array<TerrainId>(n).fill(recipe.base)
@@ -42,6 +53,15 @@ export class GameMap {
     if (!this.inside(x, z)) return false
     const i = this.idx(x, z)
     return !this.solid[i] && this.terrain[i] !== 'water'
+  }
+
+  /** 讓角色等動態物件佔住一格。 */
+  occupy(at: Pt, label: string): void {
+    const { spawn, exit, waypoints } = this.recipe
+    if (!this.walkable(...at)) this.issues.push(`${label} @ (${at}) 位置無法站立`)
+    else if (this.stairsUp[this.idx(...at)]) this.issues.push(`${label} @ (${at}) 不能站在樓梯上`)
+    if ([spawn, exit, ...waypoints.map((w) => w.at)].some((p) => p[0] === at[0] && p[1] === at[1])) this.issues.push(`${label} @ (${at}) 擋住起點、出口或景點`)
+    if (this.inside(...at)) this.solid[this.idx(...at)] = true
   }
 
   /** 相鄰格 a → 方向 dir 是否能走過去；高度不同時只能經由樓梯。 */
@@ -153,6 +173,7 @@ export class GameMap {
       if (roll > op.density || !on.includes(this.terrain[i]) || this.solid[i] || taken.has(i)) return
       if (reserved.some(([rx, rz]) => Math.abs(rx - x) <= 1 && Math.abs(rz - z) <= 1)) return
       const kind = op.kinds[Math.floor(pick * op.kinds.length)]
+      if (this.focal.some((at) => blocksView(kind, x, z, at))) return
       const isSolid = PROP_DEFS[kind].solid.length > 0
       // 緊貼樓梯放障礙物會堵住出入口
       if (isSolid && Object.values(DIRS).some(([dx, dz]) => this.inside(x + dx, z + dz) && this.terrain[this.idx(x + dx, z + dz)] === 'stairs')) return

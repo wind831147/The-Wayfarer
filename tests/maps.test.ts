@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { CHARACTERS } from '../src/content/characters.ts'
 import { MAPS } from '../src/content/maps/index.ts'
+import { CHAPTERS } from '../src/content/story.ts'
+import { buildChapterMap } from '../src/game/chapter-map.ts'
 import { FIXED_DT } from '../src/core/loop.ts'
 import { Tour } from '../src/game/tour.ts'
 import { Walker } from '../src/game/walker.ts'
@@ -9,7 +11,9 @@ import { findPath, reachable } from '../src/world/pathfinding.ts'
 import type { Dir, MapRecipe } from '../src/world/types.ts'
 
 describe.each(Object.entries(MAPS))('地圖 %s', (id, recipe) => {
-  const map = new GameMap(recipe)
+  // 有章節使用的地圖要連同 NPC 一起驗證，避免 NPC 堵住路
+  const chapter = CHAPTERS.find((c) => c.mapId === id)
+  const map = chapter ? buildChapterMap(chapter) : new GameMap(recipe)
 
   it('配方沒有錯誤', () => {
     expect(recipe.id).toBe(id)

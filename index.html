@@ -16,8 +16,15 @@
     <nav id="chapters" aria-label="切換章節"></nav>
     <footer id="controls">
       <button id="auto" aria-pressed="false"><kbd>P</kbd><span id="auto-label">自動走完全程</span></button>
-      <p class="hint"><kbd>WASD</kbd> 移動　<kbd>Shift</kbd> 奔跑　點擊地面前往</p>
+      <p class="hint"><kbd>WASD</kbd> 移動　<kbd>Shift</kbd> 奔跑　<kbd>E</kbd> 對話　點擊地面前往</p>
     </footer>
+    <button id="prompt" tabindex="-1" hidden><kbd>E</kbd><span id="prompt-name"></span></button>
+    <section id="dialogue" aria-label="對話" hidden>
+      <p id="speaker" aria-hidden="true"></p>
+      <p id="line" aria-hidden="true"></p>
+      <span id="next" aria-hidden="true"></span>
+      <p id="line-full" class="sr-only" aria-live="polite"></p>
+    </section>
     <div id="toast" role="status"></div>
     <div id="title-card" aria-hidden="true"><p id="card-number"></p><p id="card-season"></p><p id="card-name"></p></div>
     <div id="fade"></div>

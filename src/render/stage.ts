@@ -47,6 +47,9 @@ const Grade = {
 export class Stage {
   readonly renderer: THREE.WebGLRenderer
   readonly camera = new THREE.PerspectiveCamera(28, 1, 1, 90)
+  /** 畫面的 CSS 尺寸。不用 window.innerWidth：手機上它會被過寬的內容撐大。 */
+  width = 1
+  height = 1
   private readonly composer: EffectComposer
   private readonly scenePass: RenderPass
   private readonly bloom: UnrealBloomPass
@@ -68,13 +71,13 @@ export class Stage {
     this.scenePass = new RenderPass(new THREE.Scene(), this.camera)
     this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.3, 0.5, 0.85)
     for (const pass of [this.scenePass, this.bloom, this.blurH, this.blurV, new OutputPass(), this.grade]) this.composer.addPass(pass)
-    window.addEventListener('resize', () => this.resize())
-    this.resize()
+    new ResizeObserver(() => this.resize(container)).observe(container)
+    this.resize(container)
   }
 
-  private resize(): void {
-    const w = window.innerWidth
-    const h = window.innerHeight
+  private resize(container: HTMLElement): void {
+    const w = (this.width = Math.max(1, container.clientWidth))
+    const h = (this.height = Math.max(1, container.clientHeight))
     this.renderer.setSize(w, h)
     this.composer.setPixelRatio(this.renderer.getPixelRatio())
     this.composer.setSize(w, h)

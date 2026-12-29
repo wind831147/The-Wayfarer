@@ -7,6 +7,7 @@
 }
 * { box-sizing: border-box; margin: 0; }
 body { overflow: hidden; background: #14121c; color: var(--ink); user-select: none; -webkit-user-select: none; }
+#game { position: fixed; inset: 0; overflow: hidden; }
 #game canvas { display: block; touch-action: none; }
 
 #status { position: fixed; top: 24px; left: 28px; text-shadow: 0 1px 4px rgb(0 0 0 / 0.75); pointer-events: none; }
@@ -36,6 +37,24 @@ kbd { font: 600 12px ui-monospace, monospace; padding: 2px 6px; border: 1px soli
 }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+#prompt { position: fixed; top: 0; left: 0; display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; white-space: nowrap; }
+#prompt[hidden], #dialogue[hidden] { display: none; }
+
+#dialogue {
+  position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); width: min(760px, calc(100vw - 28px)); min-height: 132px;
+  padding: 20px 28px; cursor: pointer; background: rgb(20 18 28 / 0.86); border: 1px solid var(--line); border-radius: 3px; z-index: 1;
+}
+#speaker { display: flex; align-items: center; gap: 9px; margin-bottom: 8px; font-size: 17px; font-weight: 700; color: var(--gold); }
+#speaker::before { content: ''; width: 11px; height: 15px; background: var(--who); }
+#line { font-size: 21px; line-height: 1.6; min-height: 1.6em; }
+.narration #speaker { display: none; }
+.narration #line { text-align: center; padding-top: 24px; }
+#next { position: absolute; right: 22px; bottom: 16px; width: 10px; height: 10px; background: var(--gold); transform: rotate(45deg); opacity: 0; }
+#next.ready { animation: nudge 1s ease-in-out infinite; opacity: 1; }
+@keyframes nudge { 50% { transform: translateY(4px) rotate(45deg); } }
+.talking #controls { visibility: hidden; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
 #title-card { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; opacity: 0; pointer-events: none; text-shadow: 0 2px 16px rgb(0 0 0 / 0.7); z-index: 3; }
 #title-card.show { animation: card 3.2s ease both; }
 #card-number { font-size: 20px; color: var(--gold); }
@@ -55,8 +74,11 @@ kbd { font: 600 12px ui-monospace, monospace; padding: 2px 6px; border: 1px soli
   #chapters button { width: 40px; height: 40px; }
   #controls { left: 14px; right: 14px; bottom: 16px; }
   .hint { display: none; }
+  #dialogue { bottom: 14px; padding: 16px 18px; }
+  #line { font-size: 18px; }
   #card-season { font-size: 88px; }
 }
 @media (prefers-reduced-motion: reduce) {
   #toast, #fade { transition: none; }
+  #next.ready { animation: none; }
 }

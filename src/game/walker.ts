@@ -32,6 +32,13 @@ export class Walker {
     this.route = []
   }
 
+  /** 原地停住但保留路線，對話結束後可接著走。 */
+  hold(): void {
+    this.prevX = this.x
+    this.prevZ = this.z
+    this.moving = false
+  }
+
   goTo(target: Pt): boolean {
     const path = findPath(this.map, this.cell, target)
     // 先回到目前格心，之後每一段都走在格心連線上，不會卡牆角

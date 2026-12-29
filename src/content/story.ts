@@ -1,9 +1,49 @@
 import type { ChapterDef } from './types.ts'
 
-/** 暫定四章，以季節為骨架；beats 等劇情定案後再填。陣列順序即遊玩順序。 */
+/** 暫定四章，以季節為骨架；只有春天放了暫定對白，用來驗證系統，劇情定案後會重寫。陣列順序即遊玩順序。 */
 export const CHAPTERS: ChapterDef[] = [
-  { id: 'ch1', number: 1, title: '春', subtitle: '櫻霞之里', mapId: 'spring', mood: '啟程、相遇、好奇', beats: [] },
-  { id: 'ch2', number: 2, title: '夏', subtitle: '蒼浪海岸', mapId: 'summer', mood: '熱情、冒險、羈絆', beats: [] },
-  { id: 'ch3', number: 3, title: '秋', subtitle: '楓金梯田', mapId: 'autumn', mood: '收穫、離別、真相', beats: [] },
-  { id: 'ch4', number: 4, title: '冬', subtitle: '白夜雪峰', mapId: 'winter', mood: '孤獨、抉擇、希望', beats: [] },
+  { id: 'ch1', number: 1, title: '春', subtitle: '櫻霞之里', mapId: 'spring', mood: '啟程、相遇、好奇',
+    npcs: [
+      { character: 'elder', at: [12, 16] },
+      { character: 'flower-child', at: [24, 20] },
+      { character: 'peddler', at: [34, 16] },
+    ],
+    beats: [
+      { id: 'ch1-enter', trigger: { on: 'enter' }, lines: [
+        { speaker: null, text: '風裡有櫻花的味道。' },
+        { speaker: 'hero', text: '前面好像有個村子。' },
+      ] },
+      { id: 'ch1-elder', trigger: { on: 'talk', npc: 'elder' }, lines: [
+        { speaker: 'elder', text: '外地人？難得難得。' },
+        { speaker: 'elder', text: '過了橋往北走，山丘上有棵千年櫻。' },
+        { speaker: 'elder', text: '看完了，回來跟我說說它開得如何。' },
+      ] },
+      { id: 'ch1-elder-after', trigger: { on: 'talk', npc: 'elder' }, requires: ['ch1-elder', 'ch1-sakura'], lines: [
+        { speaker: 'hero', text: '花開得很好，整座山丘都是粉紅色的。' },
+        { speaker: 'elder', text: '那就好。我這雙腿，已經爬不上去了。' },
+        { speaker: 'elder', text: '謝謝你替我看了一眼。' },
+      ] },
+      { id: 'ch1-child', trigger: { on: 'talk', npc: 'flower-child' }, lines: [
+        { speaker: 'flower-child', text: '噓！我在數花瓣。' },
+        { speaker: 'flower-child', text: '……啊，數到哪裡了？都是你啦！' },
+      ] },
+      { id: 'ch1-child-again', trigger: { on: 'talk', npc: 'flower-child' }, requires: ['ch1-child'], lines: [
+        { speaker: 'flower-child', text: '一、二、三……不要跟我說話！' },
+      ] },
+      { id: 'ch1-peddler', trigger: { on: 'talk', npc: 'peddler' }, lines: [
+        { speaker: 'peddler', text: '客人，我的貨還卡在半路上呢。' },
+        { speaker: 'peddler', text: '東邊那道光柱？走進去就到海邊了。' },
+      ] },
+      { id: 'ch1-sakura', trigger: { on: 'waypoint', name: '千年櫻丘' }, lines: [
+        { speaker: null, text: '花瓣落在肩上，沒有重量。' },
+        { speaker: 'hero', text: '……原來真的有這麼大的樹。' },
+      ] },
+      { id: 'ch1-exit', trigger: { on: 'exit' }, lines: [
+        { speaker: 'hero', text: '聞到海的味道了。走吧。' },
+      ] },
+    ],
+  },
+  { id: 'ch2', number: 2, title: '夏', subtitle: '蒼浪海岸', mapId: 'summer', mood: '熱情、冒險、羈絆', npcs: [], beats: [] },
+  { id: 'ch3', number: 3, title: '秋', subtitle: '楓金梯田', mapId: 'autumn', mood: '收穫、離別、真相', npcs: [], beats: [] },
+  { id: 'ch4', number: 4, title: '冬', subtitle: '白夜雪峰', mapId: 'winter', mood: '孤獨、抉擇、希望', npcs: [], beats: [] },
 ]
