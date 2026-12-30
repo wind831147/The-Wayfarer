@@ -1,17 +1,14 @@
-import { Battle, BattleScene, type Command, type Popup } from '../battle/index.ts'
-import { CHARACTERS } from '../characters/index.ts'
-import { Dialogue, TEXT_SPEED } from '../content/dialogue/index.ts'
-import { cellBeside, CHAPTERS, type EnemyPlacement, enemyTouched, npcInRange, type NpcPlacement, type StoryTrigger } from '../content/story/index.ts'
-import type { Input } from '../core/index.ts'
-import { EQUIPMENT, lootName } from '../items/index.ts'
+import { CHAPTERS, type EnemyPlacement, type StoryTrigger } from '../content/story/index.ts'
+import type { Input, Settings } from '../core/index.ts'
 import type { SaveData, SaveStore } from '../save/index.ts'
-import { SKILLS } from '../skills/index.ts'
 import type { Hud, Menu, SystemMenu, TitleScreen } from '../ui/index.ts'
 import type { Field } from './field.ts'
-import { HERO, type Session } from './session.ts'
-
-/** 等章節標題淡出後才播開場對話。 */
-const ENTER_DELAY = 3
+import { BattleMode } from './modes/battle.ts'
+import { DialogueMode } from './modes/dialogue.ts'
+import { ExploreMode } from './modes/explore.ts'
+import type { Action, Director, Mode } from './modes/mode.ts'
+import { TitleMode } from './modes/title.ts'
+import type { Session } from './session.ts'
 
 /** 組成遊戲的零件，由 main.ts 建好傳入。 */
 export interface Parts {
@@ -26,114 +23,101 @@ export interface Parts {
   saves: SaveStore | null
 }
 
-export class Game {
+/** 現在是哪個場面、怎麼換場面、輸入轉給誰、何時存檔。各場面的內容在 modes/。 */
+export class Game implements Director {
   readonly session: Session
   readonly field: Field
+  readonly hud: Hud
+  readonly settings: Settings
   auto = false
-  dialogue: Dialogue | null = null
-  private afterDialogue: (() => void) | null = null
-  /** 點擊 NPC 後走過去，抵達時自動開口。 */
-  private pendingTalk: NpcPlacement | null = null
-  private nearby: NpcPlacement | null = null
-  private enterDelay = 0
-  fight: { scene: BattleScene; enemy: EnemyPlacement } | null = null
-  private exitHinted = false
+  busy = false
   private readonly menu: Menu
-  private readonly input: Input
-  private readonly hud: Hud
-  private busy = false
-
-  /** 停在標題畫面時，背後的世界照常繪製，但不接受操作。 */
-  private atTitle = false
-  private readonly title: TitleScreen
   private readonly system: SystemMenu
   private readonly saves: SaveStore | null
   private saveFailed = false
+  private readonly title: TitleMode
+  private readonly explore: ExploreMode
+  private readonly dialogue = new DialogueMode(this)
+  private readonly battle = new BattleMode(this)
+  private mode: Mode
 
   constructor({ session, field, hud, input, menu, system, title, saves }: Parts) {
     this.session = session
     this.field = field
     this.hud = hud
-    this.input = input
+    this.settings = system.settings
     this.menu = menu
     this.system = system
-    this.title = title
     this.saves = saves
-    system.onTitle = () => void this.toTitle()
-    menu.onClose = () => this.save()
-    title.onSettings = () => system.show(true)
+    this.title = new TitleMode(title)
+    this.mode = this.explore = new ExploreMode(this, input)
+    this.bind(input, title)
+  }
+
+  /** 按鍵與介面按鈕各做什麼。 */
+  private bind(input: Input, title: TitleScreen): void {
+    const { hud, menu, system } = this
+    const press = (codes: string[], fn: (e: KeyboardEvent) => void) => { for (const code of codes) input.onPress(code, fn) }
     title.onContinue = () => void this.begin(true)
     title.onNew = () => void this.begin(false)
-    hud.onSystem = () => this.openSystem()
-    input.onPress('KeyP', () => this.setAuto(!this.auto))
-    for (const code of ['KeyE', 'Space', 'Enter']) input.onPress(code, () => this.interact())
-    const move = (codes: string[], step: number) => {
-      for (const code of codes) input.onPress(code, () => { if (this.fight) hud.moveCommand(this.fight.scene, step) })
-    }
-    move(['KeyA', 'ArrowLeft', 'KeyW', 'ArrowUp'], -1)
-    move(['KeyD', 'ArrowRight', 'KeyS', 'ArrowDown'], 1)
-    for (const code of ['KeyI', 'KeyB']) input.onPress(code, () => this.toggleMenu())
-    input.onPress('Escape', (e) => {
-      if (this.fight) hud.closeItems()
-      else if (!this.paused) {
+    title.onSettings = () => system.show(true)
+    system.onTitle = () => void this.toTitle()
+    menu.onClose = () => this.save()
+
+    press(['KeyE', 'Space', 'Enter'], hud.onInteract = () => this.interact())
+    press(['KeyP'], hud.onAuto = () => this.setAuto(!this.auto))
+    press(['KeyI', 'KeyB'], hud.onMenu = () => this.toggleBag())
+    press(['KeyA', 'ArrowLeft', 'KeyW', 'ArrowUp'], () => this.mode.moveCursor?.(-1))
+    press(['KeyD', 'ArrowRight', 'KeyS', 'ArrowDown'], () => this.mode.moveCursor?.(1))
+    press(['Escape'], (e) => {
+      if (this.mode.cancel) this.mode.cancel()
+      else if (this.can('system')) {
         // 否則瀏覽器會用同一次按鍵把剛打開的視窗關掉
         e.preventDefault()
         this.openSystem()
       }
     })
-    hud.onMenu = () => this.toggleMenu()
-    hud.onInteract = () => this.interact()
-    hud.onCommand = (c) => this.command(c)
-    CHAPTERS.forEach((_, i) => input.onPress(`Digit${i + 1}`, () => void this.travel(i)))
-    hud.onAuto = () => this.setAuto(!this.auto)
-    hud.onChapter = (i) => void this.travel(i)
+    hud.onSystem = () => this.openSystem()
+    hud.onChapter = (i) => this.travel(i)
+    CHAPTERS.forEach((_, i) => press([`Digit${i + 1}`], () => this.travel(i)))
+  }
+
+  /** 背包或系統選單開著，世界暫停。 */
+  private get paused(): boolean {
+    return this.menu.open || this.system.open
+  }
+
+  /** 現在的場面允不允許這個操作。黑幕中另外看 busy。 */
+  private can(action: Action): boolean {
+    return !this.paused && this.mode.allows.includes(action)
   }
 
   setAuto(on: boolean): void {
-    if (this.paused) return
+    if (!this.can('auto')) return
     this.auto = on
-    this.pendingTalk = null
-    this.session.walker.stop()
+    this.explore.halt()
     this.hud.setAuto(on)
   }
 
-  /** 視窗或標題畫面開著，世界暫停。 */
-  private get paused(): boolean {
-    return this.atTitle || this.menu.open || this.system.open
-  }
-
   private openSystem(): void {
-    if (!this.paused && !this.busy && !this.fight) this.system.show(false)
+    if (this.can('system') && !this.busy) this.system.show(false)
   }
 
-  /** 進入標題畫面，背景是存檔所在的章節。 */
-  showTitle(): void {
-    const save = this.saves?.load() ?? { status: 'empty' as const }
-    this.restore(save.status === 'ok' ? save.data : null)
-    this.setAuto(false)
-    this.atTitle = true
-    this.hud.toast()
-    this.title.show(save)
+  private toggleBag(): void {
+    if (this.menu.open || (this.can('bag') && !this.busy)) this.menu.toggle()
   }
 
-  private async toTitle(): Promise<void> {
-    this.save()
-    await this.cut(() => this.showTitle())
+  private interact(): void {
+    if (!this.busy && !this.paused) this.mode.interact?.()
   }
 
-  private async begin(resume: boolean): Promise<void> {
-    if (this.busy) return
-    await this.cut(() => {
-      this.atTitle = false
-      this.title.hide()
-      if (!resume) this.restore(null)
-      this.hud.showChapter(this.session.chapter)
-    })
+  click(x: number, y: number): void {
+    if (!this.busy && !this.paused) this.mode.click?.(x, y)
   }
 
   /** 自動存檔。戰鬥與轉場途中不存，重開會回到開戰前。 */
   save(): void {
-    if (!this.saves || this.atTitle || this.busy || this.fight) return
+    if (!this.saves || this.busy || !this.mode.allows.includes('save')) return
     if (this.saves.write(this.session.snapshot())) this.saveFailed = false
     else if (!this.saveFailed) {
       this.saveFailed = true
@@ -141,47 +125,14 @@ export class Game {
     }
   }
 
-  private restore(data: SaveData | null): void {
-    this.session.restore(data)
-    this.stageChapter()
+  // ── 換場面 ──
+
+  private to(mode: Mode): void {
+    this.mode.exit?.()
+    this.mode = mode
   }
 
-  load(index: number): void {
-    this.session.enter(index)
-    this.stageChapter()
-  }
-
-  /** 依 session 目前的章節搭好整個場面。 */
-  private stageChapter(): void {
-    this.field.load(this.session)
-    this.dialogue = this.afterDialogue = this.pendingTalk = this.nearby = null
-    this.exitHinted = false
-    this.enterDelay = ENTER_DELAY
-    this.hud.setDialogue(null)
-    this.settle()
-    this.hud.showChapter(this.session.chapter)
-    this.refreshGoal()
-  }
-
-  /** 場面換好後，人物與鏡頭馬上就位。 */
-  private settle(): void {
-    this.place(1)
-    this.field.snap()
-  }
-
-  private refreshGoal(): void {
-    const { guard, tour } = this.session
-    this.field.setPortal(!guard)
-    this.hud.setProgress(tour.visited.size, tour.total, guard && CHARACTERS[guard.character].name)
-  }
-
-  /** 淡出 → 換地圖 → 淡入。 */
-  async travel(index: number): Promise<void> {
-    if (this.fight || this.paused) return
-    await this.cut(() => this.load(index))
-  }
-
-  /** 在黑幕後切換畫面；期間不接受操作。 */
+  /** 在黑幕後切換場面；期間不接受操作，換好才存檔。 */
   private async cut(change: () => void): Promise<void> {
     if (this.busy) return
     this.busy = true
@@ -192,207 +143,112 @@ export class Game {
     await this.hud.fade(false)
   }
 
-  private startBattle(enemy: EnemyPlacement): void {
-    this.session.walker.stop()
-    this.pendingTalk = this.nearby = null
-    void this.cut(() => {
-      const scene = new BattleScene(new Battle(HERO, CHARACTERS[enemy.character], Math.random, this.session.heroState))
-      scene.onPopup = (p) => this.popup(p)
-      this.fight = { scene, enemy }
-      this.field.enterBattle(enemy)
-      this.settle()
+  /** 場面換好後，人物與鏡頭馬上就位。 */
+  private settle(): void {
+    this.place(1)
+    this.field.snap()
+  }
+
+  /** 進入標題畫面，背景是存檔所在的章節。 */
+  showTitle(): void {
+    const save = this.saves?.load() ?? { status: 'empty' as const }
+    this.restore(save.status === 'ok' ? save.data : null)
+    // 標題畫面不能切換自動行走，要先關掉
+    this.setAuto(false)
+    this.to(this.title)
+    this.hud.toast()
+    this.title.show(save)
+  }
+
+  private async toTitle(): Promise<void> {
+    this.save()
+    await this.cut(() => this.showTitle())
+  }
+
+  private async begin(resume: boolean): Promise<void> {
+    await this.cut(() => {
+      this.walk()
+      if (!resume) this.restore(null)
+      this.hud.showChapter(this.session.chapter)
     })
   }
 
-  private endBattle(): void {
-    const { session } = this
-    const { scene, enemy } = this.fight!
-    const { result, hero: { hp } } = scene.battle
-    const foe = CHARACTERS[enemy.character]
+  private restore(data: SaveData | null): void {
+    this.session.restore(data)
+    this.stageChapter()
+  }
+
+  /** 直接進入第 index 章，沒有黑幕。 */
+  load(index: number): void {
+    this.session.enter(index)
+    this.stageChapter()
+  }
+
+  /** 依 session 目前的章節搭好整個場面，從走路開始。 */
+  private stageChapter(): void {
+    this.field.load(this.session)
+    this.walk()
+    this.explore.reset()
+    this.settle()
+    this.hud.showChapter(this.session.chapter)
+  }
+
+  travel(index: number): void {
+    if (this.can('travel')) void this.cut(() => this.load(index))
+  }
+
+  walk(): void {
+    this.to(this.explore)
+  }
+
+  cutToWalk(change: () => void): void {
     void this.cut(() => {
-      this.fight = null
-      this.hud.setBattle(null)
-      this.field.leaveBattle()
-      const messages: string[] = []
-      if (result === 'win') {
-        const { exp, loot, levels, learned, opened } = session.win(enemy, hp)
-        messages.push(`擊退了${foe.name}　經驗 +${exp}`)
-        for (const id of loot) messages.push(`獲得「${lootName(id)}」${id in EQUIPMENT ? '，可在背包換上' : ''}`)
-        if (levels) messages.push(`升到 ${session.progress.level} 級！體力全滿`)
-        for (const id of learned) messages.push(`學會了「${SKILLS[id].name}」：${SKILLS[id].description}`)
-        if (opened) messages.push('光柱亮了起來')
-        this.field.removeEnemy(enemy.id)
-      } else {
-        this.field.resetEnemy(enemy)
-        if (result === 'fled') {
-          session.flee(enemy, hp)
-          messages.push('總算逃掉了')
-        } else {
-          session.lose(enemy)
-          messages.push('醒來時，已經回到了休息的地方')
-          // 自動行走打輸頭目就停手，不要無限重試
-          if (this.auto && enemy === session.guard) {
-            this.setAuto(false)
-            messages.push('先練練功或換上更好的裝備吧')
-          }
-        }
-      }
+      this.walk()
+      change()
       this.settle()
-      this.refreshGoal()
-      this.hud.toast(...messages)
-      if (result === 'win') this.play({ on: 'win', enemy: enemy.id })
+      this.explore.showGoal()
     })
   }
 
-  private command(c: Command): void {
-    if (!this.busy) this.fight?.scene.command(c)
-  }
-
-  private popup(p: Popup): void {
-    const { x, y } = this.field.aboveFighter(p.side, 0.35)
-    this.hud.popup(p, x, y)
-  }
-
-  update(dt: number): void {
-    if (this.busy || this.dialogue || this.fight || this.paused) {
-      this.session.walker.hold()
-      if (this.busy || this.paused) return
-      if (this.fight) {
-        this.fight.scene.update(dt, this.auto)
-        if (this.fight.scene.finished) this.endBattle()
-      } else this.updateDialogue(dt)
-      return
-    }
+  play(trigger: StoryTrigger, then?: () => void): boolean {
     const { session } = this
-    const { walker, tour } = session
-    if (this.enterDelay > 0) {
-      this.enterDelay -= dt
-      if (this.enterDelay <= 0 && this.play({ on: 'enter' })) return
-    }
-    const dir = this.input.direction()
-    if (dir && this.auto) this.setAuto(false)
-    if (dir) this.pendingTalk = null
-    if (this.auto && !walker.following) walker.goTo(this.session.autoTarget())
-    walker.update(dt, dir, this.input.running || this.auto ? HERO.move.run : HERO.move.walk)
-
-    const reached = tour.visit(walker.x, walker.z)
-    if (reached) {
-      this.field.markVisited(walker.map.recipe.waypoints.indexOf(reached))
-      this.refreshGoal()
-      this.hud.toast(reached.name, ...(this.session.progress.rest() ? ['稍作休息，體力恢復了'] : []))
-      this.save()
-      if (this.play({ on: 'waypoint', name: reached.name })) return
-    } else if (tour.atRest(walker.x, walker.z) && this.session.progress.rest()) this.hud.toast('稍作休息，體力恢復了')
-    if (this.session.escaped) {
-      const [x, z] = this.session.escaped.at
-      if (Math.hypot(x + 0.5 - walker.x, z + 0.5 - walker.z) > 2.2) this.session.escaped = null
-    }
-    const foe = enemyTouched(walker, this.session.enemies.filter((e) => e !== this.session.escaped))
-    if (foe) {
-      if (!this.play({ on: 'battle', enemy: foe.id }, () => this.startBattle(foe))) this.startBattle(foe)
-      return
-    }
-    this.nearby = npcInRange(walker, this.session.chapter.npcs)
-    if (this.pendingTalk && !walker.following) {
-      const target = this.pendingTalk
-      this.pendingTalk = null
-      if (this.nearby === target && this.play({ on: 'talk', npc: target.character })) return
-    }
-    if (!tour.atExit(walker.x, walker.z)) {
-      this.exitHinted = false
-      return
-    }
-    if (this.session.guard) {
-      if (!this.exitHinted) this.hud.toast(`${CHARACTERS[this.session.guard.character].name}還在，光柱沒有反應`)
-      this.exitHinted = true
-      return
-    }
-    if (!this.play({ on: 'exit' }, () => this.leave())) this.leave()
-  }
-
-  private leave(): void {
-    if (this.session.index === CHAPTERS.length - 1) {
-      this.setAuto(false)
-      this.hud.toast('四季走完，春天又要來了')
-    }
-    void this.travel((this.session.index + 1) % CHAPTERS.length)
-  }
-
-  private toggleMenu(): void {
-    if (!this.menu.open && (this.busy || this.dialogue || this.fight || this.paused)) return
-    this.menu.toggle()
-  }
-
-  /** 互動鍵：對話中為下一句，否則跟身旁的人說話。 */
-  private interact(): void {
-    if (this.busy || this.paused) return
-    if (this.fight) this.hud.confirm()
-    else if (this.dialogue) this.dialogue.advance()
-    else if (this.nearby) this.play({ on: 'talk', npc: this.nearby.character })
-  }
-
-  /** 播放符合事件的劇情；沒有劇情可播時回傳 false。 */
-  private play(trigger: StoryTrigger, then: (() => void) | null = null): boolean {
-    const beat = this.session.story.pick(this.session.chapter, trigger)
+    const beat = session.story.pick(session.chapter, trigger)
     if (!beat) return false
-    if (!this.auto) this.session.walker.stop()
-    this.pendingTalk = null
-    this.dialogue = new Dialogue(beat)
-    this.afterDialogue = then
+    if (!this.auto) session.walker.stop()
+    this.dialogue.begin(beat, then)
+    this.to(this.dialogue)
     return true
   }
 
-  private updateDialogue(dt: number): void {
-    const d = this.dialogue
-    if (!d) return
-    d.update(dt, this.auto, TEXT_SPEED[this.system.settings.text])
-    if (!d.done) return
-    this.session.story.finish(d.beat)
-    const then = this.afterDialogue
-    this.dialogue = this.afterDialogue = null
-    then?.()
-    this.save()
+  fight(enemy: EnemyPlacement): void {
+    void this.cut(() => {
+      this.battle.begin(enemy)
+      this.to(this.battle)
+      this.settle()
+    })
   }
 
+  // ── 每一格 ──
+
+  update(dt: number): void {
+    const still = this.busy || this.paused
+    if (still || this.mode !== this.explore) this.session.walker.hold()
+    if (!still) this.mode.update(dt)
+  }
+
+  /** alpha 是兩次 update 之間走了幾成。 */
   render(alpha: number, dt: number): void {
     const { walker, progress } = this.session
     const speed = walker.moving && !this.busy ? Math.hypot(walker.x - walker.prevX, walker.z - walker.prevZ) * 60 : 0
-    const d = this.dialogue
     this.place(alpha)
-    this.field.update(dt, speed, d && !d.complete ? d.line.speaker : null)
-    this.hud.setDialogue(d)
+    this.field.update(dt, speed, this.mode.talking ?? null)
     this.hud.setVital(progress)
-    this.placePrompt()
-    if (this.fight) this.hud.setBattle(this.fight.scene, this.field.aboveFighter('enemy', 0.95), this.auto)
+    this.mode.draw?.()
     this.field.render(dt)
   }
 
   private place(alpha: number): void {
-    if (this.fight) this.field.placeFight(this.fight.scene)
+    if (this.mode.place) this.mode.place()
     else this.field.placeWalker(this.session.walker, alpha)
-  }
-
-  /** 把互動提示放在 NPC 頭上。 */
-  private placePrompt(): void {
-    const npc = this.dialogue || this.busy ? null : this.nearby
-    this.hud.setPrompt(npc && { name: CHARACTERS[npc.character].name, ...this.field.aboveNpc(npc.character, 0.35) })
-  }
-
-  click(x: number, y: number): void {
-    if (this.busy || this.fight || this.paused) return
-    if (this.dialogue) {
-      this.dialogue.advance()
-      return
-    }
-    const hit = this.field.pick(x, y)
-    if (!hit) return
-    if (this.auto) this.setAuto(false)
-    this.pendingTalk = null
-    const { walker, chapter } = this.session
-    const npc = chapter.npcs.find((n) => n.character === hit.npc)
-    if (npc) {
-      const beside = npcInRange(walker, [npc]) ? walker.cell : cellBeside(walker, npc)
-      if (beside && walker.goTo(beside)) this.pendingTalk = npc
-    } else if (!walker.goTo(hit.at)) this.hud.toast('那裡過不去')
   }
 }

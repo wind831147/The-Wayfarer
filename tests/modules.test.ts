@@ -26,7 +26,7 @@ const moduleOf = (file: string) => Object.keys(MAY_USE).find((m) => file.startsW
 const imports = files.flatMap((file) =>
   [...readFileSync(join(SRC, file), 'utf8').matchAll(/^\s*(?:import|export)\b[^'\n]*?from\s*'([^']+)'|^\s*import\s*'([^']+)'|\bimport\(\s*'([^']+)'/gm)].map((m) => {
     const path = m[1] ?? m[2] ?? m[3]
-    return { file, path, target: path.startsWith('.') ? relative(SRC, resolve(SRC, dirname(file), path)).replaceAll('\\', '/') : null }
+    return { file, path, typeOnly: /^\s*(?:import|export) type\b/.test(m[0]), target: path.startsWith('.') ? relative(SRC, resolve(SRC, dirname(file), path)).replaceAll('\\', '/') : null }
   }))
 
 describe('模組規則', () => {
@@ -65,6 +65,13 @@ describe('模組規則', () => {
     }
     expect(cycle((m) => MAY_USE[m], Object.keys(MAY_USE))).toBeNull()
     expect(cycle((f) => imports.filter((i) => i.file === f && i.target?.endsWith('.ts')).map((i) => i.target!), files)).toBeNull()
+  })
+
+  it('app 只有 main.ts 與 field.ts 真的載入畫面與介面，其餘只引用型別', () => {
+    // 這樣整個遊戲流程才能用空的畫面在 Node 測試，見 tests/flow.test.ts
+    const wrong = imports.filter(({ file, path, target, typeOnly }) =>
+      moduleOf(file) === 'app' && !['app/main.ts', 'app/field.ts'].includes(file) && !typeOnly && (!target || ['render', 'ui'].includes(moduleOf(target)!) || path.startsWith('three')))
+    expect(wrong.map((i) => `${i.file} 對 ${i.path} 只能用 import type`)).toEqual([])
   })
 
   it('規則與資料不碰 Three.js、套件與瀏覽器', () => {
