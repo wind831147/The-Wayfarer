@@ -1,8 +1,7 @@
 import * as THREE from 'three'
-import { noise2 } from '../core/random.ts'
-import type { GameMap } from '../world/game-map.ts'
-import type { TerrainId } from '../world/types.ts'
-import { TILE_SPAN, type GroundKey } from './textures.ts'
+import type { GameMap, TerrainId } from '../content/maps/index.ts'
+import { noise2 } from '../core/index.ts'
+import { type GroundKey, TILE_SPAN } from './textures.ts'
 
 /** 地圖外圍延伸的裝飾格數，避免看到世界邊緣。 */
 export const SKIRT = 16

@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { CHARACTERS } from '../src/content/characters.ts'
-import { CHAPTERS } from '../src/content/story.ts'
-import { createRng } from '../src/core/random.ts'
-import { Battle, readTheEnemy, type Command } from '../src/game/battle.ts'
-import { Progress } from '../src/game/progress.ts'
-import type { CharacterDef } from '../src/content/types.ts'
+import { Battle, type Command, readTheEnemy } from '../src/battle/index.ts'
+import { type CharacterDef, CHARACTERS, Progress } from '../src/characters/index.ts'
+import { CHAPTERS } from '../src/content/story/index.ts'
+import { createRng } from '../src/core/index.ts'
 
 const { hero } = CHARACTERS
 const boss = CHARACTERS['bloom-armor']

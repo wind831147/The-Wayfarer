@@ -4,7 +4,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
-import type { Settings } from '../core/settings.ts'
+import type { Settings } from '../core/index.ts'
 import type { WorldView } from './world-view.ts'
 
 /** 鏡頭：field 為探索，battle 壓低並拉近。 */

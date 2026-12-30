@@ -1,14 +1,13 @@
 import * as THREE from 'three'
-import { hash2 } from '../core/random.ts'
-import type { GameMap } from '../world/game-map.ts'
-import type { PlacedProp, PropKind } from '../world/types.ts'
-import { PPU, toTexture } from './pixel.ts'
+import type { GameMap, PlacedProp, PropKind } from '../content/maps/index.ts'
+import { hash2 } from '../core/index.ts'
 import { createParticles } from './particles.ts'
+import { PPU, toTexture } from './pixel.ts'
 import { SPRITES } from './sprites.ts'
-import { STRUCTURES, type StructureKit } from './structures.ts'
+import { type StructureKit, STRUCTURES } from './structures.ts'
 import { buildTerrain, SKIRT } from './terrain.ts'
 import { createGroundTextures, type GroundKey } from './textures.ts'
-import { THEMES, type SeasonTheme } from './theme.ts'
+import { type SeasonTheme, THEMES } from './theme.ts'
 
 const MAX_LIGHTS = 6
 

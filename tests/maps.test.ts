@@ -1,14 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { CHARACTERS } from '../src/content/characters.ts'
-import { MAPS } from '../src/content/maps/index.ts'
-import { CHAPTERS } from '../src/content/story.ts'
-import { buildChapterMap } from '../src/game/chapter-map.ts'
-import { FIXED_DT } from '../src/core/loop.ts'
-import { Tour } from '../src/game/tour.ts'
-import { Walker } from '../src/game/walker.ts'
-import { DIRS, GameMap } from '../src/world/game-map.ts'
-import { findPath, reachable } from '../src/world/pathfinding.ts'
-import type { Dir, MapRecipe } from '../src/world/types.ts'
+import { CHARACTERS } from '../src/characters/index.ts'
+import { type Dir, DIRS, findPath, GameMap, type MapRecipe, MAPS, reachable, Walker } from '../src/content/maps/index.ts'
+import { buildChapterMap, CHAPTERS, Tour } from '../src/content/story/index.ts'
+import { FIXED_DT } from '../src/core/index.ts'
 
 describe.each(Object.entries(MAPS))('地圖 %s', (id, recipe) => {
   // 有章節使用的地圖要連同 NPC 一起驗證，避免 NPC 堵住路

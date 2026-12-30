@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import type { CharacterDef } from '../content/types.ts'
+import type { CharacterDef } from '../characters/index.ts'
 
 const WHITE = new THREE.Color('#ffffff')
 

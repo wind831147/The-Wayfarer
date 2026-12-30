@@ -1,7 +1,6 @@
-import type { MapRecipe } from '../../world/types.ts'
-import { autumn } from './autumn.ts'
-import { spring } from './spring.ts'
-import { summer } from './summer.ts'
-import { winter } from './winter.ts'
-
-export const MAPS: Record<string, MapRecipe> = { spring, summer, autumn, winter }
+export type { Dir, MapOp, MapRecipe, PlacedProp, PropKind, Pt, Season, TerrainId, Waypoint } from './types.ts'
+export { MAPS } from './recipes/index.ts'
+export { PROP_DEFS } from './props.ts'
+export { blocksView, DIRS, GameMap } from './game-map.ts'
+export { findPath, reachable } from './pathfinding.ts'
+export { Walker } from './walker.ts'

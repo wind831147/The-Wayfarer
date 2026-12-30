@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { createRng } from '../core/random.ts'
+import { createRng } from '../core/index.ts'
 import type { SeasonTheme } from './theme.ts'
 
 const BOX = new THREE.Vector3(30, 13, 26)

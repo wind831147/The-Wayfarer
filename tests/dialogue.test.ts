@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { CHAPTERS } from '../src/content/story.ts'
-import type { ChapterDef, StoryBeat, StoryTrigger } from '../src/content/types.ts'
-import { buildChapterMap, cellBeside, npcInRange } from '../src/game/chapter-map.ts'
-import { Dialogue } from '../src/game/dialogue.ts'
-import { StoryDirector } from '../src/game/story-director.ts'
-import { blocksView } from '../src/world/game-map.ts'
-import { Walker } from '../src/game/walker.ts'
+import { Dialogue } from '../src/content/dialogue/index.ts'
+import { blocksView, Walker } from '../src/content/maps/index.ts'
+import { buildChapterMap, cellBeside, type ChapterDef, CHAPTERS, npcInRange, type StoryBeat, StoryDirector, type StoryTrigger } from '../src/content/story/index.ts'
 
 const beat = (id: string, trigger: StoryTrigger, requires?: string[]): StoryBeat => ({ id, trigger, requires, lines: [{ speaker: null, text: '一二三四' }] })
 const chapter = (beats: StoryBeat[]): ChapterDef => ({ id: 'c', number: 1, title: '', subtitle: '', mapId: 'spring', mood: '', npcs: [], enemies: [], beats })

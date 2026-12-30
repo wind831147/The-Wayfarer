@@ -1,14 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { CHARACTERS } from '../src/content/characters.ts'
-import { SKILLS } from '../src/content/skills.ts'
-import { CHAPTERS } from '../src/content/story.ts'
-import { createRng } from '../src/core/random.ts'
-import { BattleScene } from '../src/game/battle-scene.ts'
-import { Battle, effectiveStats, readTheEnemy, type Command } from '../src/game/battle.ts'
-import { expToNext, Progress } from '../src/game/progress.ts'
-import { buildChapterMap, enemyTouched } from '../src/game/chapter-map.ts'
-import { Walker } from '../src/game/walker.ts'
-import { reachable } from '../src/world/pathfinding.ts'
+import { Battle, BattleScene, type Command, readTheEnemy } from '../src/battle/index.ts'
+import { CHARACTERS, effectiveStats, expToNext, Progress } from '../src/characters/index.ts'
+import { reachable, Walker } from '../src/content/maps/index.ts'
+import { buildChapterMap, CHAPTERS, enemyTouched } from '../src/content/story/index.ts'
+import { createRng } from '../src/core/index.ts'
+import { SKILLS } from '../src/skills/index.ts'
 
 const { hero } = CHARACTERS
 /** 頭目另有 boss.test.ts */

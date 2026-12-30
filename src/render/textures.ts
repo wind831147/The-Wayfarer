@@ -1,7 +1,7 @@
-import { createRng, noise2 } from '../core/random.ts'
+import * as THREE from 'three'
+import { createRng, noise2 } from '../core/index.ts'
 import { makeCanvas, PPU, toTexture } from './pixel.ts'
 import type { Ramp, SeasonTheme } from './theme.ts'
-import * as THREE from 'three'
 
 /** 地面貼圖覆蓋 4x4 格後重複。 */
 export const TILE_SPAN = 4

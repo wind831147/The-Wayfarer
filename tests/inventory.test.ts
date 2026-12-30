@@ -1,11 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { CHARACTERS } from '../src/content/characters.ts'
-import { EQUIPMENT } from '../src/content/equipment.ts'
-import { ITEMS } from '../src/content/items.ts'
-import { createRng } from '../src/core/random.ts'
-import { Battle } from '../src/game/battle.ts'
-import { Inventory, rollDrops } from '../src/game/inventory.ts'
-import { Progress } from '../src/game/progress.ts'
+import { Battle } from '../src/battle/index.ts'
+import { CHARACTERS, Progress } from '../src/characters/index.ts'
+import { createRng } from '../src/core/index.ts'
+import { EQUIPMENT, Inventory, ITEMS, rollDrops } from '../src/items/index.ts'
 
 const { hero, thornling } = CHARACTERS
 

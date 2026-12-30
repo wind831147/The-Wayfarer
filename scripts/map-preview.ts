@@ -1,10 +1,6 @@
 // 在終端機以 ASCII 預覽地圖：npm run map:preview -- spring
-import { MAPS } from '../src/content/maps/index.ts'
-import { CHAPTERS } from '../src/content/story.ts'
-import { buildChapterMap } from '../src/game/chapter-map.ts'
-import { GameMap } from '../src/world/game-map.ts'
-import { PROP_DEFS } from '../src/world/props.ts'
-import type { TerrainId } from '../src/world/types.ts'
+import { GameMap, MAPS, PROP_DEFS, type TerrainId } from '../src/content/maps/index.ts'
+import { buildChapterMap, CHAPTERS } from '../src/content/story/index.ts'
 
 const GLYPH: Record<TerrainId, string> = {
   grass: '.', path: ':', soil: ';', sand: ',', stone: '=', water: '~', ice: '-', bridge: '#', stairs: '^',

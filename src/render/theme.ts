@@ -1,4 +1,4 @@
-import type { Season } from '../world/types.ts'
+import type { Season } from '../content/maps/index.ts'
 
 /** 色階一律由暗到亮 5 階。 */
 export type Ramp = [string, string, string, string, string]

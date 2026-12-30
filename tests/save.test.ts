@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { CHARACTERS } from '../src/content/characters.ts'
+import { CHARACTERS, Progress } from '../src/characters/index.ts'
 import { MAPS } from '../src/content/maps/index.ts'
-import { defaultSettings, loadSettings, saveSettings } from '../src/core/settings.ts'
-import type { KeyValue } from '../src/core/storage.ts'
-import { Progress } from '../src/game/progress.ts'
-import { parseSave, SAVE_VERSION, SaveStore, type SaveData } from '../src/game/save.ts'
+import { defaultSettings, type KeyValue, loadSettings, saveSettings } from '../src/core/index.ts'
+import { parseSave, SAVE_VERSION, type SaveData, SaveStore } from '../src/save/index.ts'
 
 class Memory implements KeyValue {
   data = new Map<string, string>()

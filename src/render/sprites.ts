@@ -1,5 +1,5 @@
-import { createRng, hash2, noise2 } from '../core/random.ts'
-import type { PropKind } from '../world/types.ts'
+import type { PropKind } from '../content/maps/index.ts'
+import { createRng, hash2, noise2 } from '../core/index.ts'
 import { makeCanvas } from './pixel.ts'
 import type { Ramp, SeasonTheme } from './theme.ts'
 

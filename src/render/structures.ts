@@ -1,9 +1,9 @@
 import * as THREE from 'three'
-import type { PropKind } from '../world/types.ts'
-import { createRng } from '../core/random.ts'
+import type { PropKind } from '../content/maps/index.ts'
+import { createRng } from '../core/index.ts'
 import { makeCanvas, PPU, toTexture } from './pixel.ts'
+import { type GroundKey, TILE_SPAN } from './textures.ts'
 import type { SeasonTheme } from './theme.ts'
-import { TILE_SPAN, type GroundKey } from './textures.ts'
 
 export interface StructureKit {
   theme: SeasonTheme

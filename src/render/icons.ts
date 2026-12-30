@@ -1,6 +1,5 @@
 import * as THREE from 'three'
-import { EQUIPMENT } from '../content/equipment.ts'
-import { ITEMS } from '../content/items.ts'
+import { EQUIPMENT, ITEMS } from '../items/index.ts'
 import { makeCanvas } from './pixel.ts'
 
 const SIZE = 24

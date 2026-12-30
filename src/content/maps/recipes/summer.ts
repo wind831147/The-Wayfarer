@@ -1,0 +1,41 @@
+import type { MapRecipe } from '../types.ts'
+
+/** 夏：沿海沙灘 → 棧橋與小島 → 岬角燈塔。 */
+export const summer: MapRecipe = {
+  id: 'summer', name: '蒼浪海岸', season: 'summer', size: [48, 30], seed: 202, base: 'grass',
+  spawn: [2, 14], exit: [45, 14],
+  waypoints: [
+    { name: '向日葵田', at: [9, 14] },
+    { name: '漁人棧橋', at: [14, 26] },
+    { name: '蟬鳴小島', at: [29, 26] },
+    { name: '岬角燈塔', at: [40, 5] },
+  ],
+  ops: [
+    { op: 'rect', at: [0, 18], size: [48, 12], t: 'sand' },
+    { op: 'rect', at: [0, 22], size: [48, 8], t: 'water' },
+    { op: 'blob', at: [6, 22], r: 3, t: 'sand' },
+    { op: 'blob', at: [42, 22], r: 3.4, t: 'sand' },
+    { op: 'blob', at: [29, 26], r: 3.2, t: 'sand' },
+    { op: 'rect', at: [24, 0], size: [24, 9], h: 1 },
+    { op: 'rect', at: [0, 0], size: [14, 5], h: 1 },
+    { op: 'rect', at: [34, 0], size: [14, 6], h: 2 },
+    { op: 'stairs', at: [30, 9], size: [3, 1], h: 0.5 },
+    { op: 'stairs', at: [39, 6], size: [3, 1], h: 1.5 },
+    { op: 'path', points: [[0, 14], [47, 14]], width: 2.2 },
+    { op: 'path', points: [[14, 14], [14, 27]], width: 2.2 },
+    { op: 'path', points: [[14, 20], [29, 20], [29, 25]], width: 2.2, t: 'sand' },
+    { op: 'path', points: [[31, 14], [31, 7], [40, 7], [40, 5]], width: 2.2 },
+    { op: 'rect', at: [4, 8], size: [11, 4], t: 'soil' },
+    { op: 'prop', kind: 'house', at: [18, 9] },
+    { op: 'prop', kind: 'lighthouse', at: [42, 2] },
+    { op: 'prop', kind: 'palm', at: [30, 28], scale: 1.1 },
+    { op: 'prop', kind: 'palm', at: [27, 25] },
+    { op: 'prop', kind: 'lantern', at: [12, 21] },
+    { op: 'prop', kind: 'lantern', at: [16, 21] },
+    { op: 'scatter', kinds: ['sunflower'], density: 0.75, area: { at: [4, 8], size: [11, 4] }, on: ['soil'] },
+    { op: 'scatter', kinds: ['palm', 'palm', 'rock'], density: 0.07, on: ['sand'] },
+    { op: 'scatter', kinds: ['tree'], density: 0.28, area: { at: [0, 0], size: [32, 5] } },
+    { op: 'scatter', kinds: ['tree', 'bush'], density: 0.05 },
+    { op: 'scatter', kinds: ['tuft', 'tuft', 'flower'], density: 0.32 },
+  ],
+}
