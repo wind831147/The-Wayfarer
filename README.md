@@ -17,6 +17,7 @@ npm run dev
 | `npm run map:preview -- winter` | 在終端機預覽地圖 |
 | `npm run build` | 輸出正式版到 `dist/` |
 
-- [技術選型與架構](docs/tech-stack.md)
+- [架構、模組與開發規則](CLAUDE.md)（每個模組資料夾裡另有一份）
+- [技術選型](docs/tech-stack.md)
 - [補充清單與路線圖](docs/roadmap.md)
 - Skill 在 `.claude/skills/`：`hd2d-art-style`、`map-design`、`character-design`、`equipment-design`、`story-design`
