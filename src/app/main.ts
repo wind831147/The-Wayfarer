@@ -3,17 +3,34 @@ import { CHAPTERS } from '../content/story/index.ts'
 import { browserStorage, Input, loadSettings, startLoop } from '../core/index.ts'
 import { Stage } from '../render/index.ts'
 import { SaveStore } from '../save/index.ts'
-import { Hud, SystemMenu } from '../ui/index.ts'
+import { Hud, Menu, SystemMenu, TitleScreen } from '../ui/index.ts'
+import { Field } from './field.ts'
 import { Game } from './game.ts'
+import { Session } from './session.ts'
 
+/** 建好所有零件、接上網頁事件、開始跑。遊戲怎麼進行看 game.ts。 */
 function boot(): void {
   const params = new URLSearchParams(location.search)
   const storage = browserStorage()
   const settings = loadSettings(storage, matchMedia('(pointer: coarse)').matches)
   // 開發用：?map=winter 跳過標題直接進入地圖，&auto=1 自動行走；這時不讀也不寫存檔
   const map = params.get('map')
-  const saves = map ? null : new SaveStore(storage)
-  const game = new Game(new Stage(document.getElementById('game')!), new Input(), new Hud(), new SystemMenu(settings, storage), saves)
+
+  const stage = new Stage(document.getElementById('game')!)
+  const system = new SystemMenu(settings, storage)
+  stage.apply(settings)
+  system.onChange = (s) => stage.apply(s)
+
+  const session = new Session()
+  const game = new Game({
+    session, system, field: new Field(stage), input: new Input(), hud: new Hud(), menu: new Menu(session.progress), title: new TitleScreen(),
+    saves: map ? null : new SaveStore(storage),
+  })
+  stage.renderer.domElement.addEventListener('pointerdown', (e) => game.click(e.clientX, e.clientY))
+  // 關閉分頁或手機切走 App 時補存一次位置
+  document.addEventListener('visibilitychange', () => { if (document.hidden) game.save() })
+  window.addEventListener('pagehide', () => game.save())
+
   if (map) {
     game.load(Math.max(0, CHAPTERS.findIndex((c) => c.mapId === map)))
     if (params.get('auto') === '1') game.setAuto(true)
