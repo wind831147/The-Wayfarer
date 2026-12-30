@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -82,5 +82,27 @@ describe('模組規則', () => {
       return [...code.matchAll(/\b(document|window|navigator|localStorage|requestAnimationFrame|HTML\w*Element)\b/g)].map((m) => `${f} 用到 ${m[1]}`)
     })
     expect(dom).toEqual([])
+  })
+})
+
+describe('給 AI 的說明', () => {
+  const root = resolve(SRC, '..')
+  const guides = ['CLAUDE.md', ...Object.keys(MAY_USE).map((m) => `src/${m}/CLAUDE.md`)]
+
+  it.each(guides)('%s 存在，裡面的連結與檔名都對得上', (guide) => {
+    const text = readFileSync(join(root, guide), 'utf8')
+    const here = dirname(join(root, guide))
+    const missing = (paths: string[], from: string[]) => paths.filter((path) => !from.some((dir) => existsSync(resolve(dir, path))))
+    expect(missing([...text.matchAll(/\]\(([^)#]+)/g)].map((m) => m[1]), [here])).toEqual([])
+    // 反引號裡的檔名從模組自己、src/ 或專案根目錄算起；單獨的 index.ts 是泛指各模組的入口
+    const names = [...text.matchAll(/`([\w./-]+\.(?:ts|css|html|md))`/g)].map((m) => m[1]).filter((name) => name !== 'index.ts')
+    expect(missing(names, [here, SRC, root])).toEqual([])
+  })
+
+  it('根目錄的說明列出每個模組，以及和允許表一致的引用方向', () => {
+    const text = readFileSync(join(root, 'CLAUDE.md'), 'utf8')
+    const rows = Object.fromEntries([...text.matchAll(/^\| \[([\w/]+)\]\(src\/[^)]+\) \|[^|]+\| ([^|]+) \|$/gm)].map((m) => [m[1], m[2].split(' ')]))
+    const table = Object.fromEntries(Object.entries(MAY_USE).map(([m, uses]) => [m, uses.length === 0 ? ['無'] : m === 'app' ? ['全部'] : uses]))
+    expect(rows).toEqual(table)
   })
 })
