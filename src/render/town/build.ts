@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { createRng } from '../../core/index.ts'
+import { pixelTexture } from '../atlas.ts'
 import { PPU, toTexture } from '../pixel.ts'
 import * as paint from './paint.ts'
 
@@ -8,17 +9,62 @@ import * as paint from './paint.ts'
 export type V3 = [number, number, number]
 
 export type Mats = ReturnType<typeof createMats>
+/** 小物自己發多少光。夜裡再高，竹篩和紙會像自己在發光。 */
+const GLOW = { day: 0.1, night: 0.34 }
+
 /** 一張地圖共用的一套材質，換地圖時跟著場景一起釋放。 */
-export function createMats() {
+export function createMats(night = false) {
   const tile = (canvas: HTMLCanvasElement, extra: THREE.MeshLambertMaterialParameters = {}) => new THREE.MeshLambertMaterial({ map: toTexture(canvas, true), ...extra })
   const flat = (color: string) => new THREE.MeshLambertMaterial({ color })
+  const cards = new Map<string, THREE.MeshLambertMaterial>()
   return {
+    /** public/props/ 裡的一張圖，畫成立牌用。 */
+    card(image: string): THREE.MeshLambertMaterial {
+      let mat = cards.get(image)
+      if (!mat) {
+        const map = pixelTexture(`props/${image}.png`)
+        cards.set(image, mat = new THREE.MeshLambertMaterial({ map, alphaTest: 0.5, shadowSide: THREE.DoubleSide, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: night ? GLOW.night : GLOW.day }))
+      }
+      return mat
+    },
     plaster: tile(paint.plasterTile(), { side: THREE.DoubleSide }), wood: tile(paint.woodTile()), post: tile(paint.postTile()),
     roof: tile(paint.roofTile(), { side: THREE.DoubleSide }), rib: tile(paint.ribTile()), stone: tile(paint.stoneTile(paint.W.tomb, 71, 0.24)),
     culm: tile(paint.culmTile()), bark: tile(paint.barkTile()), grave: tile(paint.graveStone()), turf: tile(paint.stoneTile(paint.W.grass, 31, 0.3)),
     straw: tile(paint.stoneTile(paint.W.straw, 41, 0)), leaf: tile(paint.stoneTile(paint.W.tea, 52, 0)),
     cap: flat('#8e979a'), clay: flat('#8a5a3a'), glaze: flat('#5d6d74'), dark: flat('#15181b'), iron: flat('#33383b'), porcelain: flat('#dfe6e4'), paper: flat('#e9e2cf'), cloth: flat('#7d8f95'),
   }
+}
+
+/** 小物的圖：一格多大、對準地面（或牆、桌面）的那一點、共有幾個樣子。 */
+export const PROPS = {
+  teacup: { cell: [16, 13], anchor: [8, 10], states: 1 },
+  'tea-tray': { cell: [96, 44], anchor: [48, 36], states: 2 },
+  'tea-pile': { cell: [40, 21], anchor: [20, 14], states: 3 },
+  'paper-loose': { cell: [30, 16], anchor: [15, 12], states: 1 },
+  sprig: { cell: [22, 28], anchor: [7, 23], states: 2 },
+  'gate-holes': { cell: [101, 11], anchor: [50, 5], states: 1 },
+  'gate-lock': { cell: [44, 36], anchor: [22, 9], states: 1 },
+  'water-jar': { cell: [46, 46], anchor: [23, 42], states: 1 },
+  // 背包圖示，平放在桌上用
+  inkstone: { cell: [24, 24], anchor: [12, 12], states: 1, icon: true },
+  medicine: { cell: [24, 24], anchor: [12, 12], states: 1, icon: true },
+} as const
+/** PROPS 的一張圖放在 public/props/ 的哪裡。 */
+export const propPath = (image: keyof typeof PROPS): string => `${'icon' in PROPS[image] ? 'icons' : 'field'}/${image}`
+
+/** 一張小物的立牌，錨點放在 (x, y, z)。state 是第幾個樣子。 */
+export function propCard(M: Mats, image: keyof typeof PROPS, [x, y, z]: V3, state = 0): THREE.Mesh {
+  const { cell: [w, h], anchor: [ax, ay], states } = PROPS[image]
+  const geo = new THREE.PlaneGeometry(w / PPU, h / PPU)
+  const uv = geo.attributes.uv as THREE.BufferAttribute
+  for (let i = 0; i < uv.count; i++) {
+    uv.setX(i, (uv.getX(i) + state) / states)
+    geo.attributes.normal.setXYZ(i, -0.1, 0.75, 0.65)
+  }
+  const m = new THREE.Mesh(geo, M.card(propPath(image)))
+  m.position.set(x + (w / 2 - ax) / PPU, y + (ay - h / 2) / PPU, z)
+  m.castShadow = true
+  return m
 }
 
 /** 同一張圖的立牌合成一個網格。法線可自訂：葉叢用球面法線，受光才有體積。 */

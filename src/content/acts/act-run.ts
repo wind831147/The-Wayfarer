@@ -63,6 +63,8 @@ export class ActRun implements ActFloor {
   ring: Ring | null = null
   drill: DrillPanel | null = null
   pour: Pour | null = null
+  /** 正翻開給玩家看的冊子。 */
+  page: { image: string; aside: string } | null = null
   meter: number | null = null
   dark = 0
   view: CameraView | null = null
@@ -290,6 +292,9 @@ export class ActRun implements ActFloor {
           this.hint = { text: step.text, ...(step.touch ? { touch: step.touch } : {}), flash: 0 }
           this.lesson = typeof step.until === 'number' ? { until: 'time', left: step.until, shown: 0 } : { until: step.until, left: THREE_STEPS, shown: 0 }
         })
+        return null
+      case 'page':
+        this.page = step.image ? { image: step.image, aside: step.aside ?? '' } : null
         return null
       case 'fence':
         this.fences = step.fences

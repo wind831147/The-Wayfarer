@@ -1,5 +1,5 @@
 import type { Picture } from '../content/acts/index.ts'
-import { inkFigure } from './ink-figures.ts'
+import { asset } from './asset.ts'
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 
@@ -30,15 +30,15 @@ export class PictureView {
 
   private build(p: Picture): void {
     this.shown = p
-    this.cells = p.def.panels.map(({ name }, i) => {
+    this.cells = p.def.panels.map(({ name, area: [x, y, w, h] }, i) => {
       const b = document.createElement('button')
       b.tabIndex = -1
       b.setAttribute('aria-label', name)
-      b.innerHTML = inkFigure(i)
-      if (i === p.def.panels.length - 1) b.className = 'signature'
+      Object.assign(b.style, { left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` })
       b.addEventListener('click', () => this.onLook(i))
       return b
     })
+    el('picture-sheet').style.backgroundImage = `url(${asset(`paper/${p.def.image}`)})`
     el('picture-sheet').replaceChildren(...this.cells)
   }
 }

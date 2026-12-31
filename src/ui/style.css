@@ -114,6 +114,7 @@ kbd { font: 600 12px ui-monospace, monospace; padding: 2px 6px; border: 1px soli
 #system button { background: none; box-shadow: none; }
 #system > button { width: 100%; min-height: 52px; margin-bottom: 10px; font-size: 19px; }
 #system > button:last-child { margin-bottom: 0; }
+#system-picture img { width: 24px; height: 24px; margin-right: 10px; vertical-align: -5px; image-rendering: pixelated; }
 #settings { margin: 16px 0 0; padding-top: 18px; border-top: 2px solid rgb(28 33 36 / 0.75); }
 #settings + #to-title { margin-top: 10px; }
 .setting { display: grid; grid-template-columns: 84px repeat(3, 1fr); gap: 8px; align-items: center; margin-bottom: 10px; font-size: 18px; }
@@ -261,7 +262,7 @@ body.story #run-toggle[aria-pressed='true'] { color: var(--paper); background: v
 #bout-text.result { color: #a8322a; }
 #bout-commands { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 body.story #bout button { display: flex; align-items: center; justify-content: center; gap: 16px; min-height: 84px; padding: 4px 16px; font-size: 27px; font-weight: 700; box-shadow: none; }
-#bout svg { width: 62px; height: 74px; }
+#bout button img { width: 72px; height: 72px; }
 body.story #bout button.selected { background: #e2d8bd; border-color: var(--seal); box-shadow: inset 0 0 0 2px var(--seal); }
 #bout-how { margin-top: 14px; font-size: 18px; text-align: center; color: rgb(28 33 36 / 0.78); }
 #bout-how kbd { font-size: 14px; }
@@ -269,15 +270,11 @@ body.story #bout button.selected { background: #e2d8bd; border-color: var(--seal
 #bout button:disabled.selected { opacity: 1; }
 
 #picture { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 18px; background: rgb(12 13 16 / 0.82); }
-#picture-sheet {
-  display: grid; grid-template: repeat(2, 1fr) / repeat(4, 1fr) 0.62fr; gap: 8px; width: min(900px, calc(100vw - 36px), 118vh); aspect-ratio: 1.86; padding: 26px;
-  background: radial-gradient(circle at 18% 20%, #e9dcb8, transparent 45%), radial-gradient(circle at 85% 80%, #cfbb8d, transparent 50%), #e0d0a6; box-shadow: 0 8px 50px rgb(0 0 0 / 0.6), inset 0 0 60px rgb(120 86 40 / 0.35);
-}
-#picture-sheet .signature { grid-area: 1 / 5 / 3 / 6; }
-body.story #picture-sheet button { display: grid; place-content: center; min-height: 0; padding: 4px; color: #1c2124; background: none; border: 1px solid rgb(70 50 24 / 0.28); box-shadow: none; opacity: 0.42; transition: opacity 0.2s; }
-#picture-sheet svg { width: 100%; height: 100%; max-height: 24vh; font-family: inherit; }
-body.story #picture-sheet button.seen { opacity: 0.75; }
-body.story #picture-sheet button.at { opacity: 1; outline: 3px solid var(--seal); background: rgb(255 250 230 / 0.5); }
+#picture-sheet { position: relative; width: min(calc(100vw - 36px), calc(100dvh - 200px)); aspect-ratio: 1; background: center / 100% 100% no-repeat; filter: drop-shadow(0 8px 30px rgb(0 0 0 / 0.6)); }
+/* 沒停在那一格就淡掉；看過的比沒看過的清楚一點 */
+body.story #picture-sheet button { position: absolute; min-height: 0; padding: 0; background: rgb(226 208 164 / 0.62); border: 0; border-radius: 0; box-shadow: none; transition: background 0.2s; }
+body.story #picture-sheet button.seen { background: rgb(226 208 164 / 0.34); }
+body.story #picture-sheet button.at { background: none; outline: 3px solid var(--seal); }
 #picture-text { min-height: 1.5em; font-size: clamp(25px, 3.2vw, 34px); font-weight: 700; text-align: center; color: #f1ecde; }
 #picture-buttons { display: flex; gap: 14px; min-height: 50px; }
 #picture-buttons button { display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 22px; font-size: 20px; }
@@ -288,8 +285,17 @@ body.story #line { font-size: clamp(24px, 2.9vw, 32px); line-height: 1.5; }
 body.story .narration #line { font-size: clamp(22px, 2.5vw, 28px); padding-top: 26px; color: #4a5052; }
 body.story #next { background: var(--seal); }
 body.story #speaker em { font-style: normal; font-size: 17px; color: #5d6568; }
+#toast img { width: 48px; height: 48px; margin: -4px 14px -4px -6px; vertical-align: middle; image-rendering: pixelated; }
 body.story #toast { color: var(--paper); background: rgb(28 33 36 / 0.88); font-size: 22px; bottom: auto; top: 92px; }
 body.story :is(#chapters, #auto) { display: none; }
+
+/* 翻開的冊子：浮在兩個人頭上，字跟著對白出現 */
+#page { position: fixed; left: 50%; top: 18px; z-index: 1; height: min(36vh, 58vw); aspect-ratio: 520 / 340; margin: 0; transform: translateX(-50%) rotate(-1.2deg); container-type: size; filter: drop-shadow(0 8px 26px rgb(0 0 0 / 0.5)); pointer-events: none; animation: open 0.35s ease-out; }
+#page[hidden] { display: none; }
+#page img { display: block; width: 100%; height: 100%; }
+#page p { position: absolute; left: 23%; top: 11.8%; width: 20%; height: 76.5%; writing-mode: vertical-rl; word-break: keep-all; font-size: 7.6cqh; line-height: 1.5; letter-spacing: 0.06em; font-weight: 700; color: #24282a; }
+#page p:not(:empty) { animation: appear 0.6s; }
+@keyframes open { from { opacity: 0; transform: translateX(-50%) scaleX(0.2); } }
 
 /* 一段路走完：全黑，一行字慢慢浮出來 */
 #ending { position: fixed; inset: 0; z-index: 9; display: grid; place-content: center; width: 100%; padding: 24px; background: #07090d; border: 0; border-radius: 0; box-shadow: none; animation: appear 1s ease-out; cursor: default; }

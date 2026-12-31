@@ -1,7 +1,6 @@
 import type { BattleScene } from '../battle/index.ts'
 import { CHARACTERS } from '../characters/index.ts'
 import type { ActRun, DrillPanel } from '../content/acts/index.ts'
-import { COMMAND_FIGURE, inkFigure } from './ink-figures.ts'
 
 type Choice = 'attack' | 'defend'
 /** 選過這麼多次，就不再寫怎麼操作。 */
@@ -41,7 +40,6 @@ export class ActPanel {
     })
     for (const choice of ['attack', 'defend'] as const) {
       const b = el(`bout-${choice}`)
-      b.insertAdjacentHTML('afterbegin', inkFigure(COMMAND_FIGURE[choice]))
       b.addEventListener('click', () => {
         b.blur()
         this.selected = choice

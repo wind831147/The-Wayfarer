@@ -34,7 +34,7 @@
 - **加燈**：`kit.lamps.push()`，不要自己建 `PointLight`。**會動的東西**：`kit.tickers.push()`。
 - **加一個人的圖**：定案的圖集在 `docs/art-samples/people/anim/<id>/`，複製到 `public/characters/<id>/`，再登記到 `PEOPLE`。`public/` 會公開，只搬玩家已經玩得到的人；圖集格式看 `docs/art-samples/README.md`。母親的燈籠拆成單獨一張 `lantern.png`，才舉得高、晃得動，手的位置在 JSON 的 `lamp`。
 - **換色調**：四季在 `theme.ts`，城鎮在 `tones.ts` 的 `TONES`。**改鏡頭**：`stage.ts` 的 `SEASON`、`TOWN`。
-- **加城鎮的建物或擺設**：`content/maps` 的 `BuildKind` 加種類 → `town/scenery.ts` 的 `FURNITURE` 畫出來（原點在西北角）。**加劇情小物**：`town/things.ts` 的 `KINDS`（原點在格子中央）；漏了就什麼都不畫，不會報錯。
+- **加城鎮的建物或擺設**：`content/maps` 的 `BuildKind` 加種類 → `town/scenery.ts` 的 `FURNITURE` 畫出來（原點在西北角）。**加劇情小物**：`town/things.ts` 的 `KINDS`（原點在格子中央）；漏了就什麼都不畫，不會報錯。有圖的先把圖放進 `public/props/`，登記到 `town/build.ts` 的 `PROPS`，用 `propCard` 立起來；同一張圖裡還沒演到的樣子要先裁掉。
 - 該畫成什麼樣子、搬進武俠畫面的順序與要一起改的數值：`hd2d-art-style` 的 [port.md](../../.claude/skills/hd2d-art-style/references/port.md)。
 - 改完用眼睛看：`npm run dev` 後開 `/?map=spring&auto=1` 與 `/?act=c1-01`（任一關的 id），高、低畫質與手機直式各看一次。
 
@@ -54,7 +54,7 @@
 
 ## 測試
 
-畫面沒有自動測試（需要瀏覽器），能抽成規則的東西不要放在這裡。`tests/people.test.ts` 檢查人物的圖集：檔案都在、格子沒有超出圖、`public/characters/` 沒有多放還沒出場的人。
+畫面沒有自動測試（需要瀏覽器），能抽成規則的東西不要放在這裡。`tests/pictures.test.ts` 檢查 `public/` 的圖：用到的都在、格子沒有超出圖、沒有多放玩家還看不到的人與東西。
 
 ## 還沒做的
 

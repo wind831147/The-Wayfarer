@@ -28,6 +28,7 @@ const beside = ([x, z]: Pt): Pt => [x - 1, z + 1]
 const follow: ActDef = {
   id: 'c1-01', title: '十一杯茶', map: 'wuling-town', tone: 'night',
   hero: { who: YU, at: [47, 8], face: 'w' }, cast: [{ who: MOM, at: [38, 9], face: 'w', lamp: true }],
+  things: [{ id: 'tray', kind: 'tray', at: [43, 13] }],
   noRun: '不能跑。有聲音。',
   steps: [
     goal('跟著娘。別被看見。'),
@@ -55,7 +56,7 @@ const graves: ActDef = {
   id: 'c1-01b', title: '墳前', map: 'wuling-town', tone: 'night', seamless: true,
   hero: { who: YU, at: [48, 35], face: 'e' }, cast: [{ who: MOM, at: [50, 37], face: 'n', lamp: true }],
   noRun: '不能跑。有聲音。',
-  things: POURED.map((at, i) => ({ id: `cup-${i + 1}`, kind: 'cup', at, hidden: true })),
+  things: [{ id: 'tray', kind: 'tray', at: [43, 13] }, ...POURED.map((at, i) => ({ id: `cup-${i + 1}`, kind: 'cup', at, hidden: true }))],
   steps: [
     { do: 'fence', fences: [] },
     { do: 'move', who: YU, stops: [[48, 35]], wait: true, face: 'e' },
@@ -153,7 +154,7 @@ const inkbox: ActDef = {
     { id: 'pole', kind: 'pole', at: [48, 12] }, { id: 'pole-down', kind: 'pole-down', at: [46, 13], hidden: true },
     { id: 'tray', kind: 'tray', at: [43, 13] }, { id: 'tray-over', kind: 'tray-over', at: [43, 13], hidden: true },
     { id: 'pole-rolled', kind: 'pole-down', at: [44, 13], hidden: true },
-    { id: 'leaves-1', kind: 'leaves', at: [41, 13], hidden: true }, { id: 'leaves-2', kind: 'leaves', at: [43, 11], hidden: true }, { id: 'leaves-3', kind: 'leaves', at: [45, 13], hidden: true },
+    { id: 'leaves-1', kind: 'leaves-1', at: [41, 13], hidden: true }, { id: 'leaves-2', kind: 'leaves-2', at: [42, 11], hidden: true }, { id: 'leaves-3', kind: 'leaves-3', at: [45, 13], hidden: true },
   ],
   steps: [
     goal('問娘，他們是誰'),
@@ -235,7 +236,7 @@ const inkbox: ActDef = {
     ] },
     goal('把茶葉撿起來'), // 補
     { do: 'points', need: ['t1', 't2', 't3'], tally: { 1: [float(YU, '一片、兩片……算了，一把。')] }, points: [
-      ...([[41, 13], [43, 11], [45, 13]] as Pt[]).map((at, i): Point => ({ id: `t${i + 1}`, at, label: '撿茶葉', steps: [sound('rustle'), { do: 'thing', hide: [`leaves-${i + 1}`] }] })),
+      ...([[41, 13], [42, 11], [45, 13]] as Pt[]).map((at, i): Point => ({ id: `t${i + 1}`, at, label: '撿茶葉', steps: [sound('rustle'), { do: 'thing', hide: [`leaves-${i + 1}`] }] })),
       EMPTY,
     ] },
     // 茶葉放回篩子裡，擺回原位
@@ -321,15 +322,22 @@ const whistle: ActDef = {
     { do: 'when', is: WON, then: [{ do: 'pose', who: CH, pose: 'sit' }] },
     say('c1-03-b',
       act('（程不讓坐在地上，翻開大冊子。）', undefined, WON),
+      act('（程不讓翻開大冊子，字寫得比臉還大。）', undefined, LOST)),
+    { do: 'when', is: WON, then: [{ do: 'page', image: 'big-book-win' }], else: [{ do: 'page', image: 'big-book-lose' }] },
+    sound('paper'),
+    say('c1-03-b2',
       ch('第一筆，余歸勝。就這一次！', '不服', WON),
+      ch('第一筆，程不讓勝！記上！', '得意', LOST),
+      yu('我沒有哭。是風吹的。', '認真', LOST),
+      ch('沒哭，也記上！', undefined, LOST)),
+    // 說「旁邊寫」的時候，字才出現在旁邊那頁
+    { do: 'when', is: WON, then: [{ do: 'page', image: 'big-book-win', aside: '風很大。' }], else: [{ do: 'page', image: 'big-book-lose', aside: '今天沒有風，不能賴。' }] },
+    say('c1-03-b3',
       ch('……旁邊寫：風很大。', undefined, WON),
       yu('沒有風啊。', undefined, WON),
       ch('等一下就有了！', undefined, WON),
-      act('（程不讓翻開大冊子，字寫得比臉還大。）', undefined, LOST),
-      ch('第一筆，程不讓勝！記上！', '得意', LOST),
-      yu('我沒有哭。是風吹的。', '認真', LOST),
-      ch('沒哭，也記上！', undefined, LOST),
       ch('旁邊寫：今天沒有風，不能賴。', undefined, LOST)),
+    { do: 'page' },
     { do: 'pose', who: CH, pose: 'stand' },
     { do: 'camera', view: { look: [30, 24], dist: 24, seconds: 1.2 } },
     goal('把竹枝插進最左邊的小洞'), // 補

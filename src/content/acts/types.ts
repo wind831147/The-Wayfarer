@@ -99,8 +99,10 @@ export interface DrillRound {
 export interface PictureDef {
   id: string
   title: string
-  /** 停在那一格時說的話。最後一格是落款，沒看到就關，會自己移過去念完。 */
-  panels: { name: string; text: string }[]
+  /** public/props/paper/ 裡的圖。 */
+  image: string
+  /** 停在那一格時說的話，area 是那一格在圖上的範圍（整張圖是 0..1）。最後一格是落款，沒看到就關，會自己移過去念完。 */
+  panels: { name: string; text: string; area: [x: number, y: number, w: number, h: number] }[]
   /** 看過這幾格才能關（從 0 算）。 */
   must: number[]
 }
@@ -118,6 +120,8 @@ export type Step =
   | { do: 'wait'; seconds: number }
   /** 場上的小物出現或消失。 */
   | { do: 'thing'; show?: string[]; hide?: string[] }
+  /** 翻開的冊子浮在對話上方，不停住。image 是 public/props/paper/ 裡的圖；aside 是旁邊那頁直排的小字。都不寫是收起來。 */
+  | { do: 'page'; image?: string; aside?: string }
   /** 一個人照路線走。wait 是等他走到；leave 是走到之後離場。 */
   | { do: 'move'; who: string; stops: Pt[]; speed?: number; face?: Face; wait?: boolean; leave?: boolean }
   /** 直接換位置，黑幕中或看不到的時候用。還沒到場的人也用它上場。 */

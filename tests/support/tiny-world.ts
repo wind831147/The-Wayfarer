@@ -57,7 +57,7 @@ const ACTS: ActDef[] = [
     ] },
   { id: 'night', title: '晚上', map: 'hall', tone: 'night', hero: { who: 'hero', at: [2, 6] }, cast: [{ who: 'rival', at: [8, 9] }],
     steps: [
-      { do: 'goal', text: '' }, { do: 'reach', zone: [[4, 5], [1, 3]] }, { do: 'picture', picture: { id: 'sheet', title: '', must: [0, 1], panels: [{ name: '一', text: '一' }, { name: '二', text: '二' }] } },
+      { do: 'goal', text: '' }, { do: 'reach', zone: [[4, 5], [1, 3]] }, { do: 'picture', picture: { id: 'sheet', title: '', image: '', must: [0, 1], panels: ['一', '二'].map((text) => ({ name: text, text, area: [0, 0, 1, 1] })) } },
       { do: 'gain', keepsake: 'chart' }, { do: 'reach', zone: [[7, 6], [1, 1]] },
       { do: 'duel', foe: 'rival', won: { result: '贏' }, lost: { result: '輸' } }, { do: 'reach', zone: [[9, 6], [1, 1]] },
     ] },

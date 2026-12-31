@@ -3,6 +3,7 @@ import { CHARACTERS, expToNext, type Intent, type Progress } from '../characters
 import type { Dialogue } from '../content/dialogue/index.ts'
 import { type ChapterDef, CHAPTERS } from '../content/story/index.ts'
 import { ITEMS } from '../items/index.ts'
+import { asset } from './asset.ts'
 import { nextUsable } from './cursor.ts'
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
@@ -238,16 +239,32 @@ export class Hud {
     document.body.append(p)
   }
 
-  /** 依序顯示一則或多則訊息；新的呼叫會取代還沒播完的。 */
-  toast(...texts: string[]): void {
+  /** 翻開的冊子，浮在對話上方。 */
+  setPage(page: { image: string; aside: string } | null): void {
+    el('page').hidden = !page
+    if (!page) return
+    const src = asset(`paper/${page.image}`)
+    if (el('page-image').getAttribute('src') !== src) el('page-image').setAttribute('src', src)
+    if (el('page-aside').textContent !== page.aside) el('page-aside').textContent = page.aside
+  }
+
+  /** 依序顯示一則或多則訊息；icon 是前面放哪一張圖示。新的呼叫會取代還沒播完的。 */
+  toast(...texts: (string | { text: string; icon: string })[]): void {
     clearTimeout(this.toastTimer)
     const t = el('toast')
-    const [text, ...rest] = texts
-    if (text === undefined) {
+    const [first, ...rest] = texts
+    if (first === undefined) {
       t.classList.remove('show')
       return
     }
+    const { text, icon } = typeof first === 'string' ? { text: first, icon: null } : first
     t.textContent = text
+    if (icon) {
+      const img = document.createElement('img')
+      img.src = asset(`icons/${icon}`)
+      img.alt = ''
+      t.prepend(img)
+    }
     t.classList.add('show')
     this.toastTimer = window.setTimeout(() => this.toast(...rest), 1800 + text.length * 70)
   }

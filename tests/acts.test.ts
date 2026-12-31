@@ -311,6 +311,15 @@ it('數茶：按了馬上數，沒按兩秒後自己數；最後一杯數完，�
   expect(said.join('')).toBe('一二三')
 })
 
+it('翻開的冊子：一直留到收起來，旁邊的字可以晚一點才出現', () => {
+  const { run, wait } = play([{ do: 'page', image: 'book' }, { do: 'wait', seconds: 1 }, { do: 'page', image: 'book', aside: '風很大。' }, { do: 'wait', seconds: 1 }, { do: 'page' }])
+  expect(run.page).toEqual({ image: 'book', aside: '' })
+  wait(1.1)
+  expect(run.page).toEqual({ image: 'book', aside: '風很大。' })
+  wait(1.1)
+  expect(run.page).toBeNull()
+})
+
 it('站好：動了就重來，一開始還按著不算', () => {
   const { run, wait, done, said } = play([{ do: 'stance', hint: '站穩。', seconds: 2, moved: '動了。' }])
   wait(0.5, EAST)
@@ -388,7 +397,7 @@ describe('賽跑', () => {
 })
 
 describe('一張一張看的圖', () => {
-  const picture = () => new Picture({ id: 'p', title: '', must: [0, 2], panels: ['一', '二', '三', '四', '款'].map((text) => ({ name: text, text })) })
+  const picture = () => new Picture({ id: 'p', title: '', image: '', must: [0, 2], panels: ['一', '二', '三', '四', '款'].map((text) => ({ name: text, text, area: [0, 0, 1, 1] })) })
 
   it('該看的看過才能關；沒看落款，會自己移過去念完再關', () => {
     const p = picture()

@@ -43,11 +43,11 @@ export class PictureMode implements Mode {
     else picture.move(1)
   }
 
-  /** 八格排成兩排，上下是換排。 */
+  /** 三格一排，上下是換排。 */
   moveCursor(step: number, vertical = false): void {
     const { at, def } = this.picture
-    const to = at + step * (vertical ? 4 : 1)
-    if (to < def.panels.length - (vertical ? 1 : 0)) this.picture.look(to)
+    const to = at + step * (vertical ? 3 : 1)
+    if (to < def.panels.length) this.picture.look(to)
   }
 
   cancel(): void {

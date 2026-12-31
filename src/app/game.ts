@@ -318,7 +318,8 @@ export class Game implements Director {
   }
 
   gain(keepsake: string): void {
-    this.hud.toast(`拿到了${KEEPSAKES[keepsake].name}`)
+    const { name, icon } = KEEPSAKES[keepsake]
+    this.hud.toast({ text: `拿到了${name}`, icon })
   }
 
   sound(id: string): void {
@@ -355,6 +356,7 @@ export class Game implements Director {
     this.place(alpha)
     this.field.update(dt, this.mode.talking ?? null)
     this.hud.setVital(this.session.progress)
+    this.hud.setPage(this.session.run?.page ?? null)
     this.mode.draw?.()
     this.field.render(dt)
   }

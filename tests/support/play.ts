@@ -34,7 +34,7 @@ export function start(save?: Partial<SaveData>) {
   let lift: (() => void) | null = null
   const hud = stub<Hud>({
     setDialogue: (d: Dialogue | null) => { line = d && `${d.beat.id}:${d.index}:${d.visible}` },
-    toast: (...texts: string[]) => { messages.push(...texts) },
+    toast: (...texts: (string | { text: string })[]) => { messages.push(...texts.map((t) => (typeof t === 'string' ? t : t.text))) },
     // 黑幕停住，直到測試呼叫 screen()
     fade: (out: boolean) => { calls.push(`fade ${out}`); return new Promise<void>((done) => { lift = done }) },
   })

@@ -7,7 +7,8 @@
 |---|---|
 | `hud.ts` | `Hud`：章節名、目標、互動提示、對話框、戰鬥面板、訊息、黑幕 |
 | `act-panel.ts` | `ActPanel`：照關卡走時的目標、浮字、提示、按鍵、大字面板（原地對練與比武共用）。讀 `ActRun` 的狀態畫出來 |
-| `picture-view.ts`、`ink-figures.ts` | 全螢幕的小人圖、每一格的毛筆小人（指令旁也用） |
+| `picture-view.ts` | 全螢幕的小人圖，一格一格看 |
+| `asset.ts` | `public/props/` 裡一張圖的網址 |
 | `menu.ts` | `Menu`：背包與裝備視窗 |
 | `system-menu.ts` | `SystemMenu`：設定、回到標題 |
 | `title-screen.ts`、`ending-screen.ts` | `TitleScreen`：標題畫面。`EndingScreen`：全黑一行字，字浮出來後才收按鍵 |
