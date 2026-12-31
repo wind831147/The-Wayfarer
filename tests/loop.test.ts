@@ -7,7 +7,7 @@ function run(hz: number, seconds: number, fps?: number) {
   let [updates, renders] = [0, 0]
   const start = performance.now()
   vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => { next = f; return 0 })
-  startLoop(() => { updates++ }, () => { renders++ }, fps)
+  startLoop(() => { updates++ }, () => { renders++ }, fps === undefined ? undefined : () => fps)
   for (let i = 1; i <= hz * seconds; i++) next(start + (i * 1000) / hz)
   return { updates: updates / seconds, renders: renders / seconds }
 }

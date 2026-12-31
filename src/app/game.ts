@@ -162,6 +162,13 @@ export class Game implements Director {
     return !this.busy && !this.paused
   }
 
+  /** 畫面動得多不多：選單開著時場景是停住的；標題與對話時只有細微的動作。手機靠這個省電。 */
+  get pace(): 'full' | 'calm' | 'still' {
+    if (this.busy) return 'full'
+    if (this.paused) return 'still'
+    return this.mode === this.title || this.mode === this.dialogue || this.mode === this.picture || this.mode === this.ending ? 'calm' : 'full'
+  }
+
   /** 手機切到別的 App：先存檔。走到一半的話打開選單，回來不會馬上被看見；對話與比武本來就會等人。 */
   rest(): void {
     this.save()

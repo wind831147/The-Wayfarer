@@ -9,8 +9,8 @@ import { Field } from './field.ts'
 import { Game } from './game.ts'
 import { Session } from './session.ts'
 
-/** 手機一秒畫幾格。畫滿 60 格會很燙，變燙後系統會降速，反而更卡。 */
-const PHONE_FPS = 30
+/** 手機一秒畫幾格，看畫面動得多不多。畫滿 60 格會很燙，變燙後系統會降速，反而更卡。 */
+const PHONE_FPS = { full: 30, calm: 20, still: 4 }
 
 /** 建好所有零件、接上網頁事件、開始跑。遊戲怎麼進行看 game.ts。 */
 function boot(): void {
@@ -87,8 +87,8 @@ function boot(): void {
   startLoop((dt) => game.update(dt), (alpha, dt) => {
     document.body.classList.toggle('touch', input.touch)
     game.render(alpha, dt)
-    if (viewport.phone && pace.tick(dt, game.steady)) system.easeQuality()
-  }, viewport.phone ? PHONE_FPS : undefined)
+    if (viewport.phone && pace.tick(dt, game.pace === 'full' && game.steady)) system.easeQuality()
+  }, viewport.phone ? () => PHONE_FPS[game.pace] : undefined)
 }
 
 /** 標題與結束畫面角落的「加到主畫面」；在 LINE、Facebook 裡是「換瀏覽器開啟」。 */
