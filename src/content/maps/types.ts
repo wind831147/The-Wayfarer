@@ -32,7 +32,7 @@ export interface Waypoint { name: string; at: Pt }
 /**
  * 佔好幾格的房屋、草木與擺設，大小由配方指定。
  * 房屋類：house 平房、gate 門樓、wall 白牆、eaves 只剩半邊的屋頂（底下能走）
- * 草木類：camphor 老樟樹、bamboo 竹林、tea 茶叢、sprouts 剛種的矮茶、reeds 芒草、scrub 矮草叢
+ * 草木類：camphor 老樟樹、bamboo 竹林、tea 茶叢、sprouts 剛種的矮茶、reeds 芒草、scrub 矮草叢（踩得過去）
  * 其餘是擺設，只有矮矮一件：墳、井、水缸、桌子、柴堆…
  */
 export type BuildKind =

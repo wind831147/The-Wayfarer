@@ -362,10 +362,22 @@ describe('賽跑', () => {
     expect(run.floats.at(-1)?.text ?? said.at(-1)).toBe('我讓你的。')
   })
 
-  it('用走的他會在轉彎處等，不會把人丟下；最後說打瞌睡', () => {
+  it('轉彎時邊跑邊喊，不停下來', () => {
+    const { run, until, tick, said } = play([race], setup)
+    until(() => said.includes('這邊！'), { ...EAST, run: true })
+    const { x } = run.actor('mom')
+    tick({ ...EAST, run: true })
+    expect(run.actor('mom').x).toBeGreaterThan(x + 0.08)
+  })
+
+  it('落後很多才停下來等，不會把人丟下；用走的最後聽到打瞌睡', () => {
     const { run, wait, until, done, said } = play([race], setup)
-    wait(6)
-    expect(Math.floor(run.actor('mom').x)).toBe(15)
+    wait(8)
+    const { x } = run.actor('mom')
+    expect(x - run.hero.x).toBeGreaterThan(12)
+    expect(x - run.hero.x).toBeLessThan(18)
+    wait(1)
+    expect(run.actor('mom').x).toBe(x)
     until(done, EAST)
     until(() => said.includes('我等到打瞌睡了。') || !run.floats.length)
     expect(run.floats.map((f) => f.text)).toContain('我等到打瞌睡了。')

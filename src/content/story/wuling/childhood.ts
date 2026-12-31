@@ -271,7 +271,7 @@ const bout: ActDef = {
       { zone: [[8, 25], [8, 1]], who: YU, text: '先打完。' },
       { zone: [[29, 20], [3, 2]], who: CH, text: '我家的門，不能推。瓦會掉。' },
     ] },
-    { do: 'race', who: CH, route: [[58, 19], [58, 33], [39, 33], [35, 30], [33, 27]], calls: [[58, 33], [39, 33]], shout: '這邊！', until: [[23, 23], [15, 9]], ahead: '我讓你的。', behind: '我等到打瞌睡了。' },
+    { do: 'race', who: CH, route: [[58, 19], [58, 33], [40, 33], [35, 30], [33, 27]], calls: [[58, 33], [40, 33]], shout: '這邊！', until: [[23, 23], [15, 9]], ahead: '我讓你的。', behind: '我等到打瞌睡了。' },
     goal('分出勝負'),
     { do: 'camera', view: { shot: 'battle', look: [30, 27], dist: 23, seconds: 1.4 } },
     { do: 'move', who: CH, stops: [[33, 27]], speed: 5, face: 'w' },

@@ -184,7 +184,8 @@ export class GameMap {
       if (open && x >= at[0] + side && x < at[0] + size[0] - side) continue
       if (this.solid[i]) this.issues.push(`${label} 與其他物件重疊 (${x},${z})`)
       if (this.terrain[i] === 'stairs') this.issues.push(`${label} 不能放在石階上`)
-      this.solid[i] = true
+      // 矮草叢看起來就踩得過去
+      if (kind !== 'scrub') this.solid[i] = true
     }
   }
 
