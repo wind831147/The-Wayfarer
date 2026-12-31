@@ -50,6 +50,8 @@ kbd { font: 600 12px ui-monospace, monospace; padding: 2px 6px; border: 1px soli
 #speaker { display: flex; align-items: center; gap: 9px; margin-bottom: 8px; font-size: 17px; font-weight: 700; color: var(--gold); }
 #speaker::before { content: ''; width: 11px; height: 15px; background: var(--who); }
 #line { font-size: 21px; line-height: 1.6; min-height: 1.6em; line-break: strict; text-wrap: pretty; }
+/* 盡量在標點換行，不要把一個詞拆開 */
+#line, .float, #ending span { word-break: keep-all; overflow-wrap: anywhere; }
 #line-rest { visibility: hidden; }
 .narration #speaker { display: none; }
 .narration #line { text-align: center; padding-top: 24px; text-wrap: balance; }
@@ -228,7 +230,7 @@ body.story button:focus-visible { outline-color: var(--seal); }
 
 #floats { position: fixed; inset: 0; pointer-events: none; }
 .float {
-  position: absolute; top: 0; left: 0; width: max-content; max-width: min(20em, calc(100vw - 24px)); padding: 6px 16px 7px; font-size: 23px; line-height: 1.4;
+  position: absolute; top: 0; left: 0; width: max-content; max-width: min(20em, calc(100vw - 24px)); padding: 6px 16px 7px; text-wrap: balance; font-size: 23px; line-height: 1.4;
   color: #1c2124; background: rgb(241 236 222 / 0.94); border-radius: 2px; box-shadow: 0 2px 10px rgb(0 0 0 / 0.3); animation: appear 0.18s ease-out; transition: opacity 0.25s;
 }
 .float::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 13px; height: 13px; margin-left: -7px; background: inherit; transform: rotate(45deg); }
@@ -263,6 +265,8 @@ body.story #run-toggle[aria-pressed='true'] { color: var(--paper); background: v
 #bout-commands { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 body.story #bout button { display: flex; align-items: center; justify-content: center; gap: 16px; min-height: 84px; padding: 4px 16px; font-size: 27px; font-weight: 700; box-shadow: none; }
 #bout button img { width: 72px; height: 72px; }
+#bout button span { white-space: nowrap; }
+@media (max-width: 560px) { body.story #bout button { gap: 6px; padding: 4px 8px; } #bout button img { width: 56px; height: 56px; } }
 body.story #bout button.selected { background: #e2d8bd; border-color: var(--seal); box-shadow: inset 0 0 0 2px var(--seal); }
 #bout-how { margin-top: 14px; font-size: 18px; text-align: center; color: rgb(28 33 36 / 0.78); }
 #bout-how kbd { font-size: 14px; }
@@ -283,10 +287,11 @@ body.story #dialogue { width: min(1000px, calc(100vw - 28px)); min-height: 156px
 body.story #speaker { font-size: 21px; color: var(--seal); }
 body.story #line { font-size: clamp(24px, 2.9vw, 32px); line-height: 1.5; }
 body.story .narration #line { font-size: clamp(22px, 2.5vw, 28px); padding-top: 26px; color: #4a5052; }
+@media (max-width: 560px) { body.story .narration #line { font-size: 4.9vw; } }
 body.story #next { background: var(--seal); }
 body.story #speaker em { font-style: normal; font-size: 17px; color: #5d6568; }
 #toast img { width: 48px; height: 48px; margin: -4px 14px -4px -6px; vertical-align: middle; image-rendering: pixelated; }
-body.story #toast { color: var(--paper); background: rgb(28 33 36 / 0.88); font-size: 22px; bottom: auto; top: 92px; }
+body.story #toast { width: max-content; max-width: calc(100vw - 24px); color: var(--paper); background: rgb(28 33 36 / 0.88); font-size: 22px; bottom: auto; top: 92px; }
 body.story :is(#chapters, #auto) { display: none; }
 
 /* 翻開的冊子：浮在兩個人頭上，字跟著對白出現 */
@@ -300,4 +305,4 @@ body.story :is(#chapters, #auto) { display: none; }
 /* 一段路走完：全黑，一行字慢慢浮出來 */
 #ending { position: fixed; inset: 0; z-index: 9; display: grid; place-content: center; width: 100%; padding: 24px; background: #07090d; border: 0; border-radius: 0; box-shadow: none; animation: appear 1s ease-out; cursor: default; }
 #ending[hidden] { display: none; }
-#ending span { font-size: clamp(26px, 3.6vw, 42px); letter-spacing: 0.12em; color: #f1ecde; animation: appear 2s 1.5s ease-out backwards; }
+#ending span { font-size: clamp(26px, 3.6vw, 42px); line-height: 1.7; text-wrap: balance; letter-spacing: 0.12em; color: #f1ecde; animation: appear 2s 1.5s ease-out backwards; }

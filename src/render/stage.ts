@@ -24,7 +24,7 @@ const TOWN: Record<Shot, Lens> = {
   battle: { pitch: 5.2, distance: 27.5, fov: 22, lift: 2.9 },
 }
 /** 劇情指定的鏡頭，沒寫的部分照平常走路。look 是固定對準的地面。 */
-export interface Direction { shot?: Shot; look?: THREE.Vector3; dist?: number; fog?: [near: number, far: number]; seconds?: number }
+export interface Direction { shot?: Shot; look?: THREE.Vector3; dist?: number; fog?: [near: number, far: number]; seconds?: number; upright?: { look?: THREE.Vector3; dist?: number } }
 const VERTEX = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }'
 
 /** 移軸模糊：畫面中央水平帶清晰，上下漸糊，形成微縮模型感。 */
@@ -174,23 +174,30 @@ export class Stage {
     this.moved = 0
   }
 
+  private get upright(): boolean {
+    return this.camera.aspect < 1
+  }
+
   private get goal(): Frame {
     const { direction, view } = this
     const lens = (view?.town ? TOWN : SEASON)[direction.shot ?? this.shot]
+    // 直式螢幕放寬視角，否則左右看不到路
+    const { upright } = this
+    const wanted = direction.dist ?? (upright && this.shot === 'battle' ? lens.distance * 1.35 : lens.distance)
+    const distance = (upright && direction.upright?.dist) || wanted
     // 鏡頭拉近幾格，霧也近幾格，遠處才不會露出地面的邊
     const closer = direction.dist ? lens.distance - direction.dist : 0
-    const [near, far] = direction.fog ?? (view?.fogRange ?? [27, 50]).map((d) => d - closer)
-    // 直式螢幕放寬視角，否則左右看不到路
-    const upright = this.camera.aspect < 1
+    const [near, far] = (direction.fog ?? (view?.fogRange ?? [27, 50]).map((d) => d - closer)).map((d) => d + distance - wanted)
     // 拉近時對準的點也放低，人才留在畫面裡
     const lift = direction.dist ? lens.lift * (direction.dist / lens.distance) : lens.lift
-    return { ...lens, lift, fov: upright ? lens.fov * 1.43 : lens.fov, distance: direction.dist ?? (upright && this.shot === 'battle' ? lens.distance * 1.35 : lens.distance), near, far }
+    return { ...lens, lift, fov: upright ? lens.fov * 1.43 : lens.fov, distance, near, far }
   }
 
   /** 平滑跟隨；snap 用於換地圖時直接就位。 */
   follow(target: THREE.Vector3, dt: number, snap = false): void {
     const { goal, from, look, direction } = this
-    const aim = direction.look ?? target
+    const fixed = (this.upright && direction.upright?.look) || direction.look
+    const aim = fixed ?? target
     if (snap) this.from = null
     // 讓開要快；對話一段接一段，回去慢一點才不會一直上下晃
     this.raise = snap ? this.raised : THREE.MathUtils.lerp(this.raise, this.raised, 1 - Math.exp((this.raised > this.raise ? -8 : -2.2) * dt))
@@ -202,7 +209,7 @@ export class Stage {
       if (this.moved === 1) this.from = null
     } else {
       this.frame = goal
-      if (snap || direction.look) look.copy(aim)
+      if (snap || fixed) look.copy(aim)
       else look.lerp(aim, 1 - Math.exp(-6 * dt))
     }
     this.place()

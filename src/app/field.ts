@@ -143,8 +143,8 @@ export class Field {
   }
 
   /** 劇情寫的鏡頭換成世界座標。 */
-  private aim({ look, ...rest }: CameraView, seconds = rest.seconds): Direction {
-    return { ...rest, seconds, ...(look ? { look: this.spot(look) } : {}) }
+  private aim({ look, upright, ...rest }: CameraView, seconds = rest.seconds): Direction {
+    return { ...rest, seconds, look: look && this.spot(look), upright: upright && { dist: upright.dist, look: upright.look && this.spot(upright.look) } }
   }
 
   /** 提著燈籠的人照亮四周。 */
