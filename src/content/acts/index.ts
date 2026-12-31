@@ -1,6 +1,7 @@
-export type { ActDef, CameraView, DrillRound, Face, Fence, Flags, Line, Passage, PictureDef, Point, Sheet, Pose, Stand, Step, Stop, Thing, Zone } from './types.ts'
+export type { ActDef, CameraView, DrillRound, Face, Fence, Flags, Line, Note, Option, Passage, PictureDef, Point, Sheet, Pose, Stand, Step, Stop, Thing, Zone } from './types.ts'
 export type { Controls, DrillPanel, Float, Hint, Mark, Prompt, Ring } from './activity.ts'
 export type { Request } from './act-run.ts'
+export type { Choosing } from './activity.ts'
 export { Actor } from './actor.ts'
 export { ActRun, keepsakeFlag } from './act-run.ts'
 export { linesFor, meets } from './flags.ts'

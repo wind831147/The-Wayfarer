@@ -278,6 +278,19 @@ body.story button:focus-visible { outline-color: var(--seal); }
   color: #1c2124; background: rgb(241 236 222 / 0.92); border-left: 5px solid #a8322a; box-shadow: 0 2px 10px rgb(0 0 0 / 0.28);
 }
 #goal:empty { display: none; }
+/* 目標下面的空格：問到一件寫上一件 */
+#notes { position: absolute; top: 72px; left: 24px; margin: 0; padding: 0; list-style: none; font-size: 17px; pointer-events: none; }
+#notes:empty { display: none; }
+#notes li { width: max-content; max-width: 22em; margin-bottom: 5px; padding: 3px 14px 4px; color: rgb(241 236 222 / 0.8); background: rgb(28 33 36 / 0.7); border-left: 3px solid rgb(241 236 222 / 0.45); }
+#notes b { margin-right: 0.8em; font-weight: 400; }
+#notes li.known { color: #1c2124; background: rgb(241 236 222 / 0.92); border-color: #a8322a; }
+/* 選項：一項一行，選到的那一項有朱紅邊 */
+#choose { position: absolute; left: 50%; bottom: 44px; z-index: 2; width: min(720px, calc(100cqw - 48px)); translate: -50%; animation: appear 0.15s; }
+#choose-ask { width: max-content; max-width: 100%; margin: 0 auto 10px; padding: 6px 24px 7px; font-size: 24px; color: #f1ecde; background: rgb(28 33 36 / 0.88); }
+#choose-list { display: grid; gap: 8px; }
+body.story #choose button { min-height: 54px; padding: 6px 24px; font-size: 23px; text-align: left; color: var(--sumi); background: var(--paper); border: 1px solid rgb(28 33 36 / 0.45); border-left: 6px solid transparent; box-shadow: 0 2px 10px rgb(0 0 0 / 0.28); }
+body.story #choose button.selected { border-left-color: var(--seal); background: #fffaf0; }
+#choose button.hinted::before { content: '●'; margin-right: 10px; font-size: 0.6em; vertical-align: 0.25em; color: var(--seal); }
 #dark { position: absolute; inset: 0; background: #07090d; opacity: 0; transition: opacity 0.14s; pointer-events: none; }
 
 #floats { position: absolute; inset: 0; pointer-events: none; }
@@ -409,6 +422,15 @@ body.phone :is(#open-system, #open-menu, #auto, #menu-close) { min-width: 64px; 
 .phone #act-foot { display: contents; }
 .phone :is(#lesson, #meter) { position: absolute; left: 50%; bottom: calc(var(--foot) + 6px); translate: -50%; }
 .phone #lesson { padding: 6px 22px 7px; font-size: 20px; }
+body.phone #notes { top: calc(max(10px, var(--top)) + 44px); left: var(--west); font-size: 14px; }
+.phone #notes li { margin-bottom: 3px; padding: 1px 10px 2px; }
+.phone #choose { bottom: var(--foot); width: min(560px, calc(100cqw - var(--west) - var(--east) - 20px)); }
+.phone #choose-ask { margin-bottom: 6px; padding: 3px 18px 4px; font-size: 19px; }
+.phone #choose-list { gap: 6px; }
+/* 四個以上排兩欄，不蓋到說話的人 */
+.phone #choose-list:has(button:nth-child(4)) { grid-template-columns: 1fr 1fr; }
+body.phone.story #choose button { min-height: 48px; padding: 3px 18px; font-size: 19px; }
+.phone.choosing #notes { display: none; }
 .phone #meter { bottom: calc(var(--foot) + 58px); }
 /* 右手拇指的動作鈕 */
 body.phone.story #deed { position: absolute; right: calc(var(--east) + 6px); bottom: calc(var(--foot) + 14px); justify-content: center; width: 104px; min-height: 104px; padding: 6px 4px; font-size: 24px; line-height: 1.25; border-top: 5px solid var(--sumi); }

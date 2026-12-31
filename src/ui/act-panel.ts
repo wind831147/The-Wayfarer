@@ -22,6 +22,11 @@ const write = (id: string, text: string) => { if (el(id).textContent !== text) e
 export class ActPanel {
   onPress: () => void = () => {}
   onChoice: (choice: Choice) => void = () => {}
+  onOption: (i: number) => void = () => {}
+  /** 選項停在第幾個。 */
+  option = 0
+  private asked: ActRun['choosing'] = null
+  private written = ''
   /** 滑鼠或手指正按著下方的按鍵。 */
   holding = false
   /** 用滑鼠的人沒有 Shift 可以按，改成點一下切換跑或走。 */
@@ -87,10 +92,13 @@ export class ActPanel {
     el('act').hidden = !run
     if (!run) {
       this.clearFloats()
+      this.drawChoosing(null)
       this.drawBout(null)
       return
     }
     write('goal', run.goal)
+    this.drawNotes(run)
+    this.drawChoosing(run.choosing)
     this.drawCard(run.card)
     this.drawBreath(run.breath)
     el('dark').style.opacity = String(run.dark)
@@ -98,6 +106,46 @@ export class ActPanel {
     this.drawFoot(run)
     this.drawStick(run.free)
     this.drawBout(run.drill)
+  }
+
+  private drawNotes({ notes, flags }: ActRun): void {
+    const now = notes.map(({ flag, name, text }) => `${name}：${flags[flag] ? text : '　'}`).join('\n')
+    if (now === this.written) return
+    this.written = now
+    el('notes').replaceChildren(...notes.map(({ flag, name, text }) => {
+      const li = document.createElement('li')
+      const b = document.createElement('b')
+      b.textContent = name
+      li.append(b, flags[flag] ? text : '')
+      li.classList.toggle('known', !!flags[flag])
+      return li
+    }))
+  }
+
+  moveOption(step: number): void {
+    const last = (this.asked?.options.length ?? 1) - 1
+    this.option = Math.min(last, Math.max(0, this.option + Math.sign(step)))
+  }
+
+  private drawChoosing(choosing: ActRun['choosing']): void {
+    el('choose').hidden = !choosing
+    document.body.classList.toggle('choosing', !!choosing)
+    if (choosing !== this.asked) {
+      this.asked = choosing
+      this.option = 0
+      if (!choosing) return
+      write('choose-ask', choosing.ask)
+      el('choose-list').replaceChildren(...choosing.options.map(({ text, hint }, i) => {
+        const b = document.createElement('button')
+        b.tabIndex = -1
+        b.textContent = text
+        b.classList.toggle('hinted', hint)
+        b.addEventListener('click', () => this.onOption(i))
+        b.addEventListener('pointerenter', () => { this.option = i })
+        return b
+      }))
+    }
+    if (choosing) Array.from(el('choose-list').children).forEach((b, i) => b.classList.toggle('selected', i === this.option))
   }
 
   private drawCard(card: ActRun['card']): void {

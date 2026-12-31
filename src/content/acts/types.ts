@@ -62,12 +62,32 @@ export interface Point {
   label: string
   /** 這些點都做過才會出現。 */
   after?: string[]
+  /** 旗標是這樣才出現。 */
+  when?: Flags
+  /** 目前任務要做的，但不靠按過沒有來算完成，由 when 決定什麼時候不用再做。 */
+  must?: boolean
   /** 可以一直按。不寫就是按過就不見。 */
   again?: boolean
   /** 不看也能往下走的東西：走近才亮光點、才有按鍵。 */
   quiet?: boolean
   steps: Step[]
 }
+
+/** 選項的一項。steps 做完，寫了 again 就回來再選一次。 */
+export interface Option {
+  text: string
+  steps: Step[]
+  again?: boolean
+  /** 選過就不再出現。 */
+  once?: boolean
+  /** 旗標是這樣才出現。 */
+  when?: Flags
+  /** 解謎的正解：選錯三次以後，前面多一個小點。 */
+  right?: boolean
+}
+
+/** 目標下面的空格，問到一件寫上一件。 */
+export interface Note { flag: string; name: string; text: string }
 
 /** 帶路的人停下來的地方。 */
 export type Stop =
@@ -155,8 +175,19 @@ export type Step =
   | { do: 'hint'; text: string; touch?: string; stick?: string; until: 'walk' | 'run' | number; after?: number }
   /** 從現在起走不出去的地方，取代之前的。 */
   | { do: 'fence'; fences: Fence[] }
-  /** 玩家自由走，把 need 裡的點都做完才往下。tally 是做完第幾個時多發生的事。until 是還要走進這裡才往下。 */
-  | { do: 'points'; points: Point[]; need: string[]; until?: Zone; tally?: Record<number, Step[]> }
+  /** 玩家自由走，把 need 裡的點都做完才往下。tally 是做完第幾個時多發生的事。until 是還要走進這裡才往下，done 是還要這些旗標，seconds 是還要過幾秒。
+   *  nudge：這麼久沒有進展，就做第一個條件成立的提醒。 */
+  | { do: 'points'; points: Point[]; need: string[]; until?: Zone; done?: Flags; seconds?: number; nudge?: { seconds: number; hints: { when: Flags; steps: Step[] }[] }; tally?: Record<number, Step[]> }
+  /** 選一個。 */
+  | { do: 'choose'; ask: string; options: Option[] }
+  /** 目標下面的空格；空陣列是收起來。 */
+  | { do: 'notes'; notes: Note[] }
+  /** 記下到這裡為止的旗標：中途離開，從這一關的開頭接著玩時還在。開頭要自己跳過做過的事。 */
+  | { do: 'keep' }
+  /** 從畫面外跑到主角面前。 */
+  | { do: 'come'; who: string; speed: number }
+  /** 按著方向繞圈，繞滿幾圈。at 是繞到第幾圈時多發生的事。 */
+  | { do: 'scrub'; turns: number; at?: Record<number, Step[]> }
   /** 就地按一下。hold 是要按住幾秒；auto 是幾秒沒按就自己做。 */
   | { do: 'press'; label: string; hold?: number; auto?: number }
   /** 跟著一個人走，照她的路線與停的地方。route 要從主角站的地方開始，遠近是沿著它算的。handover 是幾秒後玩家才能動。

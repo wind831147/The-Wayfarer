@@ -42,5 +42,6 @@ export const KEEPSAKES: Record<string, { name: string; icon: string; picture?: P
   whistle: { name: '竹哨', icon: 'whistle' },
   basket: { name: '竹籃', icon: 'basket' },
   letter: { name: '第一封信', icon: 'letter', picture: letter },
+  bead: { name: '算盤珠', icon: 'bead' },
   soil: { name: '芋葉包的土', icon: 'soil' },
 }

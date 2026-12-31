@@ -1,5 +1,6 @@
 import type { ActFloor, Activity, Controls } from './activity.ts'
-import type { Step } from './types.ts'
+import { meets } from './flags.ts'
+import type { Option, Step } from './types.ts'
 
 /** 就地按一下，或按住一會兒。 */
 export function press(floor: ActFloor, step: Extract<Step, { do: 'press' }>): Activity {
@@ -141,5 +142,96 @@ export class Breathe implements Activity {
     }
     this.show()
     return false
+  }
+}
+
+/** 選項剛出來這麼久以內按的不算：那是上一句對白多點的。 */
+const SETTLE = 0.35
+/** 選錯這麼多次，正解前面多一個小點。 */
+const WRONG = 3
+
+/** 選一個。能重選的，做完那一項再問一次。 */
+export class Choose implements Activity {
+  private readonly floor: ActFloor
+  private readonly step: Extract<Step, { do: 'choose' }>
+  private readonly used = new Set<Option>()
+  private open: Option[] = []
+  private t = 0
+  private wrong = 0
+  private over = false
+
+  constructor(floor: ActFloor, step: Extract<Step, { do: 'choose' }>) {
+    this.floor = floor
+    this.step = step
+    this.ask()
+  }
+
+  private ask(): void {
+    const { floor, step } = this
+    this.t = 0
+    this.open = step.options.filter((o) => !(o.once && this.used.has(o)) && meets(floor.flags, o.when))
+    this.over = !this.open.length
+    floor.choosing = this.over ? null : { ask: step.ask, options: this.open.map((o) => ({ text: o.text, hint: !!o.right && this.wrong >= WRONG })) }
+  }
+
+  update(dt: number, { pick }: Controls): boolean {
+    if (this.over) return true
+    if (!this.floor.choosing) this.ask()
+    if (this.over) return true
+    this.t += dt
+    const option = pick === null || pick === undefined ? undefined : this.open[pick]
+    if (!option || this.t < SETTLE) return false
+    this.used.add(option)
+    this.floor.choosing = null
+    if (option.again) this.wrong++
+    else this.over = true
+    this.floor.perform(option.steps)
+    return this.over
+  }
+}
+
+/** 按著方向繞圈。用搖桿是畫圓，用鍵盤是輪流按四個方向；轉哪一邊都算。 */
+export class Scrub implements Activity {
+  private readonly floor: ActFloor
+  private readonly step: Extract<Step, { do: 'scrub' }>
+  private last: number | null = null
+  private turned = 0
+  private told = 0
+  private taught = false
+
+  constructor(floor: ActFloor, step: Extract<Step, { do: 'scrub' }>) {
+    this.floor = floor
+    this.step = step
+    this.teach()
+  }
+
+  private teach(): void {
+    this.floor.tell('按著方向鍵　繞圈刷', '推著搖桿　繞圈刷')
+    this.taught = true
+  }
+
+  update(_: number, { dir }: Controls): boolean {
+    const { floor, step } = this
+    // 中途有人說話會把提示收掉，說完要再寫一次
+    if (!this.taught) this.teach()
+    const angle = dir ? Math.atan2(dir.z, dir.x) : null
+    if (angle !== null && this.last !== null) {
+      const by = Math.abs(Math.atan2(Math.sin(angle - this.last), Math.cos(angle - this.last)))
+      // 直接甩到對面不算繞圈
+      if (by < 2.4) this.turned += by / (Math.PI * 2)
+    }
+    if (angle !== null) this.last = angle
+    floor.meter = Math.min(1, this.turned / step.turns)
+    const turn = Math.floor(this.turned)
+    if (turn > this.told && this.told < step.turns) {
+      this.told++
+      floor.sounds.push('rustle')
+      const extra = step.at?.[this.told]
+      if (extra && this.told < step.turns) { this.taught = false; floor.meter = null; floor.perform(extra); return false }
+    }
+    if (this.turned < step.turns) return false
+    floor.meter = null
+    floor.tell(null)
+    return true
   }
 }

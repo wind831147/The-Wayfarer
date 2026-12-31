@@ -49,6 +49,8 @@ export const PROPS = {
   // 背包圖示，平放在桌上用
   inkstone: { cell: [24, 24], anchor: [12, 12], states: 1, icon: true },
   medicine: { cell: [24, 24], anchor: [12, 12], states: 1, icon: true },
+  'paper-tray': { cell: [92, 44], anchor: [46, 40], states: 1 },
+  dice: { cell: [24, 24], anchor: [12, 20], states: 1, icon: true },
   basket: { cell: [24, 24], anchor: [12, 22], states: 1, icon: true },
   jar: { cell: [60, 44], anchor: [30, 38], states: 3 },
   'jar-lid': { cell: [30, 18], anchor: [15, 15], states: 2 },

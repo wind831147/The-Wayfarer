@@ -35,6 +35,9 @@ const KINDS: Record<string, (M: Mats) => THREE.Object3D> = {
   // 一年一年插上去的：先是十來根，後來插滿
   'twigs-10': (M) => twigs(M, 10),
   'twigs-full': (M) => twigs(M, HOLES.count),
+  // 攤滿紙的竹篩，蓋在空的那個前面
+  'paper-tray': (M) => propCard(M, 'paper-tray', [0, 0, 0.55]),
+  die: (M) => { const m = propCard(M, 'dice', [0, 0, 0.2]); m.scale.setScalar(0.5); return m },
   basket: (M) => propCard(M, 'basket', [0, 0, 0.1]),
   'jar-full': (M) => propCard(M, 'jar', [0, 0, 0.1], 1),
   'jar-empty': (M) => propCard(M, 'jar', [0, 0, 0.1], 2),

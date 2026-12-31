@@ -16,6 +16,9 @@ export class ActMode implements Mode {
   private readonly input: Input
   private readonly panel: ActPanel
   private pressed = false
+  private picked: number | null = null
+  /** 上次存檔時，這一關中途記下的旗標。 */
+  private kept: object | null = null
   private choice: 'attack' | 'defend' | null = null
   /** 在地上按住滑鼠多久了；沒按是 null。從別的場面按過來的不算。 */
   private dragged: number | null = null
@@ -40,17 +43,22 @@ export class ActMode implements Mode {
   }
 
   update(dt: number): void {
-    const { game, input, panel, pressed, choice } = this
+    const { game, input, panel, pressed, choice, picked } = this
     const run = game.session.run!
     this.pressed = false
+    this.picked = null
     this.choice = null
     this.settling = Math.max(0, this.settling - dt)
     run.update(dt, {
       dir: input.direction() ?? this.drag(dt), run: input.running || panel.running,
-      press: pressed, hold: panel.holding || input.holding('KeyE', 'Space', 'Enter'), choice,
+      press: pressed, hold: panel.holding || input.holding('KeyE', 'Space', 'Enter'), choice, pick: picked,
     })
     for (const keepsake of run.gained.splice(0)) game.gain(keepsake)
     for (const id of run.sounds.splice(0)) game.sound(id)
+    if (run.kept !== this.kept) {
+      this.kept = run.kept
+      if (run.kept) game.save()
+    }
     const { request } = run
     if (request?.ask === 'say') game.say(request.passage, () => run.resume())
     else if (request?.ask === 'picture') game.show(request.picture, () => run.resume())
@@ -82,18 +90,27 @@ export class ActMode implements Mode {
 
   exit(): void {
     this.pressed = false
+    this.picked = null
     this.choice = this.dragged = null
     this.settling = SETTLE
     this.panel.draw(null)
   }
 
   interact(): void {
-    if (this.game.session.run?.drill) this.choose(this.panel.selected)
+    const { run } = this.game.session
+    if (run?.choosing) this.picked = this.panel.option
+    else if (run?.drill) this.choose(this.panel.selected)
     else this.pressed = true
   }
 
+  pick(i: number): void {
+    this.picked = i
+  }
+
   moveCursor(step: number): void {
-    if (this.game.session.run?.drill) this.panel.moveChoice(step)
+    const { run } = this.game.session
+    if (run?.choosing) this.panel.moveOption(step)
+    else if (run?.drill) this.panel.moveChoice(step)
   }
 
   click(x: number, y: number): void {

@@ -68,7 +68,7 @@ describe('半身像', () => {
   JSON.parse(JSON.stringify(CHAPTERS.flatMap((c) => c.acts ?? [])), (_, v) => { if (typeof v?.speaker === 'string') spoken.push(v); return v })
 
   /** 只在人群裡喊一句的村民沒有半身像，對話框只寫名字。 */
-  const CROWD = ['ding', 'fang']
+  const CROWD = ['ding', 'fang', 'cai']
 
   it('照關卡走時，每句話都有圖，寫了表情的都對得上', () => {
     expect(spoken.length).toBeGreaterThan(30)

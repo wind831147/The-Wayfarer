@@ -53,6 +53,7 @@ export const CHARACTERS: Record<string, CharacterDef> = {
   xu: npc('xu', '許阿公', '坐在小凳上剝花生', '#7b6f6a', [0.7, 1.6]),
   bo: npc('bo', '程伯', '白鬍子，拄著拐杖掃地', '#565c60', [0.7, 2]),
   boPick: npc('boPick', '程伯', '彎著腰撿紙', '#565c60', [0.7, 2]),
+  pig: { ...npc('pig', '豬', '跑得比較快的那隻', '#c79a8c', [1, 1.1]), move: { walk: 6, run: 8 } },
   wen: npc('wen', '溫老爹', '窗後的聲音', '#565c60', [0.7, 2]),
   luo: npc('luo', '羅嬸', '圓身、寬袖，手上一把算盤', '#7a5a3a', [0.8, 2]),
 

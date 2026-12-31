@@ -30,6 +30,7 @@ export const PEOPLE: Record<string, Sheets> = {
   he: { field: 'he/field', busy: 'he/busy' },
   cai: { field: 'cai/field', busy: 'cai/busy' },
   bo: { field: 'bo/field', busy: 'bo/busy' },
+  pig: { field: 'pig/field' },
   // 彎腰撿紙的時候
   boPick: { field: 'bo/field', busy: 'boPick/busy' },
   xu: { field: 'xuUp/field', busy: 'xu/busy' },
@@ -205,7 +206,7 @@ export class Person implements CharacterView {
       return { atlas: battle.atlas, clip: clips[names.find((n) => clips[n]) ?? 'idle'], row: this.side }
     }
     const atlas = (this.lamp.lit && lamp ? lamp : field)!.atlas
-    return { atlas, clip: atlas?.clips[this.speed > 0.1 ? 'walk' : 'stand'], row: this.row }
+    return { atlas, clip: atlas?.clips[this.speed > 0.1 ? 'walk' : 'stand'], row: atlas && !(this.row in atlas.rows) ? this.side : this.row }
   }
 
   /** 換成圖集裡的這一格。 */

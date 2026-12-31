@@ -80,6 +80,7 @@ export class Game implements Director {
     this.sounds = sounds
     panel.onPress = () => { if (this.steady) this.acting.press() }
     panel.onChoice = (choice) => { if (this.steady) (this.mode === this.dueling ? this.dueling : this.acting).choose(choice) }
+    panel.onOption = (i) => { if (this.steady && this.mode === this.acting) this.acting.pick(i) }
     this.bind(input, title, dev)
   }
 

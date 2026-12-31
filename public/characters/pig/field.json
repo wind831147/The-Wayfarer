@@ -1,0 +1,43 @@
+{
+  "id": "pig",
+  "kind": "field",
+  "rows": {
+    "right": 0,
+    "left": 1
+  },
+  "clips": {
+    "stand": {
+      "cols": [
+        0
+      ],
+      "ms": [
+        1000
+      ],
+      "loop": true
+    },
+    "walk": {
+      "cols": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "ms": [
+        80,
+        80,
+        80,
+        80
+      ],
+      "loop": true
+    }
+  },
+  "image": "field.png",
+  "cell": [
+    52,
+    36
+  ],
+  "anchor": [
+    26,
+    32
+  ]
+}

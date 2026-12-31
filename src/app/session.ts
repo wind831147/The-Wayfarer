@@ -124,7 +124,7 @@ export class Session {
       version: SAVE_VERSION, savedAt: Date.now(), chapter: chapter.id, at: run ? run.def.hero.at : walker.cell,
       level: progress.level, exp: progress.exp, hp: progress.hp,
       gear: inventory.gear, equipped: inventory.equipped, bag: inventory.bag,
-      seen: [...this.story.seen], act: run?.def.id ?? null, flags: { ...this.flags },
+      seen: [...this.story.seen], act: run?.def.id ?? null, flags: { ...(run?.kept ?? this.flags) },
       visited: tour.map.recipe.waypoints.filter((_, i) => tour.visited.has(i)).map((w) => w.name),
       defeated: chapter.enemies.filter((e) => !this.enemies.includes(e)).map((e) => e.id),
       cleared: [...this.cleared],

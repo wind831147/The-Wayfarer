@@ -11,6 +11,7 @@
 | `wuling/childhood.ts` | 霧嶺村 1-1～1-3：站位、對白、每一步 |
 | `wuling/growing.ts` | 霧嶺村 1-4：十歲、十三歲、十六歲三場比武 |
 | `wuling/morning.ts` | 霧嶺村 1-5：十八歲的清晨、甕、信、把茶倒完 |
+| `wuling/noon.ts` | 霧嶺村 1-6：八戶，三家不分先後；支線「少一顆珠」 |
 | `story-director.ts` | `StoryDirector.pick`：這個事件該播哪一段；`seen` 記住播過的 |
 | `chapter-map.ts` | 建立章節地圖，以及碰到敵人、找得到誰說話、該站哪一格 |
 | `tour.ts` | `Tour`：景點去過幾個、是否在休息處、是否走到出口 |
@@ -49,4 +50,4 @@
 - **輸了接劇情**（A12）：`StoryTrigger` 加 `lose`。
 - **調查點**（A6）：現在只有景點，走近就觸發。要另外一種「按鍵才觸發」的點。
 - **同一張圖依時刻換人**（B2）：每個時刻一筆站位資料。
-- **1-6 之後的關卡**：照 `wuling/childhood.ts` 開新檔，接在同一章的 `acts` 後面。
+- **1-7 之後的關卡**：照 `wuling/childhood.ts` 開新檔，接在同一章的 `acts` 後面。

@@ -1,13 +1,13 @@
 import { GameMap, MAPS, type Pt } from '../maps/index.ts'
-import type { ActFloor, Activity, Breath, Controls, DrillPanel, DriveOptions, Float, Hint, Mark, Pour, Prompt, Ring } from './activity.ts'
+import type { ActFloor, Activity, Breath, Choosing, Controls, DrillPanel, DriveOptions, Float, Hint, Mark, Pour, Prompt, Ring } from './activity.ts'
 import { Actor } from './actor.ts'
 import { Drill } from './drill.ts'
 import { linesFor, meets } from './flags.ts'
 import { Follow } from './follow.ts'
 import { Points } from './points.ts'
 import { Race } from './race.ts'
-import { Breathe, Count, press, stance } from './simple.ts'
-import type { ActDef, CameraView, Fence, Flags, Passage, PictureDef, Step } from './types.ts'
+import { Breathe, Choose, Count, press, Scrub, stance } from './simple.ts'
+import type { ActDef, CameraView, Fence, Flags, Note, Passage, PictureDef, Step } from './types.ts'
 import { inZone } from './zone.ts'
 
 /** 要由畫面那邊接手的事；做完呼叫 resume()。 */
@@ -27,6 +27,8 @@ const HALT: Controls = { dir: null, run: false, press: false, hold: false, choic
 const ELBOW = 0.75
 /** 同一句浮字至少隔這麼久才再說一次。 */
 const NAG = 3.2
+/** 跑過來的人從幾步外出現，剛好在畫面外。 */
+const AFAR = 17
 /** 「走了三步」是幾格。 */
 const THREE_STEPS = 2
 /** 提示亮了這麼久還沒照做，再亮一次。 */
@@ -66,6 +68,10 @@ export class ActRun implements ActFloor {
   /** 正翻開給玩家看的冊子。 */
   page: { image: string; aside: string } | null = null
   breath: Breath | null = null
+  choosing: Choosing | null = null
+  notes: Note[] = []
+  /** 中途記下的旗標，存檔用。 */
+  kept: Flags | null = null
   /** 蓋滿畫面的過場圖。 */
   card: { image: string; text: string } | null = null
   meter: number | null = null
@@ -98,6 +104,7 @@ export class ActRun implements ActFloor {
     for (const stand of def.cast) (stand.away ? this.wings : this.cast).set(stand.who, before?.cast.get(stand.who) ?? new Actor(this.map, stand))
     this.things = new Set((def.things ?? []).filter((t) => !t.hidden).map((t) => t.id))
     this.goal = before?.goal ?? ''
+    this.notes = before?.notes ?? []
     this.floats = before?.floats ?? []
     this.view = before?.view ?? null
     this.frames = [{ steps: def.steps, i: 0, activity: null }]
@@ -317,6 +324,15 @@ export class ActRun implements ActFloor {
       case 'fence':
         this.fences = step.fences
         return null
+      case 'notes':
+        this.notes = step.notes
+        return null
+      case 'keep':
+        this.kept = { ...this.flags }
+        return null
+      case 'choose': return new Choose(this, step)
+      case 'scrub': return new Scrub(this, step)
+      case 'come': return this.come(step)
       case 'gain':
         this.flags[keepsakeFlag(step.keepsake)] = '有'
         this.gained.push(step.keepsake)
@@ -365,6 +381,40 @@ export class ActRun implements ActFloor {
     })
     if (!step.wait && actor !== this.hero) return null
     return { update: (dt) => { if (actor === this.hero) actor.update(dt); return there } }
+  }
+
+  /** 從主角走得到、又在畫面外的地方出現，跑過來停在他旁邊。 */
+  private come({ who, speed }: Extract<Step, { do: 'come' }>): Activity {
+    const { map, hero } = this
+    const actor = this.actor(who)
+    this.wings.delete(who)
+    this.cast.set(who, actor)
+    const [hx, hz] = hero.walker.cell
+    // 一圈一圈往外找，記住每一格離主角幾步
+    const far = new Map<number, number>([[map.idx(hx, hz), 0]])
+    const line: Pt[] = [[hx, hz]]
+    let from: Pt = [hx, hz]
+    for (const [x, z] of line) {
+      const d = far.get(map.idx(x, z))!
+      if (d > AFAR) break
+      from = [x, z]
+      for (const to of [[x + 1, z], [x - 1, z], [x, z + 1], [x, z - 1]] as Pt[]) {
+        if (!map.walkable(...to) || far.has(map.idx(...to)) || Math.abs(map.heightAt(to[0] + 0.5, to[1] + 0.5) - map.heightAt(x + 0.5, z + 0.5)) > 1.1) continue
+        far.set(map.idx(...to), d + 1)
+        line.push(to)
+      }
+    }
+    actor.jump(from[0] + 0.5, from[1] + 0.5)
+    actor.travel([[hx, hz]], speed)
+    return {
+      update: () => {
+        if (actor.travelling && actor.distanceTo(hero.x, hero.z) > 1.7) return false
+        actor.jump(actor.x, actor.z)
+        actor.lookAt(hero.x, hero.z)
+        hero.lookAt(actor.x, actor.z)
+        return true
+      },
+    }
   }
 
   /** 幾秒後才做；沒寫就馬上做。 */

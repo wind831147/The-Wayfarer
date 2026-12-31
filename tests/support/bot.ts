@@ -13,6 +13,8 @@ export interface Habits {
 }
 
 const find = <K extends Step['do']>(run: ActRun, kind: K) => run.def.steps.find((s) => s.do === kind) as Extract<Step, { do: K }> | undefined
+/** 分岔裡、點底下的步驟也算。 */
+const steps = (list: Step[]): Step[] => list.flatMap((s) => [s, ...(s.do === 'when' ? steps([...s.then, ...(s.else ?? [])]) : []), ...(s.do === 'points' ? steps(s.points.flatMap((p) => p.steps)) : [])])
 const middle = ([[x, z], [w, d]]: [[number, number], [number, number]]): [number, number] => [x + w / 2, z + d / 2]
 
 /** 玩到 stop 成立。回傳每一關花了幾秒。 */
@@ -22,6 +24,9 @@ export async function playActs(play: Play, stop: () => boolean, { choose = () =>
   let asked = 0
   /** 已經走進去過的地方。 */
   const passed = new Set<object>()
+  /** 選過幾次：從第一項開始輪，總會選到對的。 */
+  let tried = 0
+  let turn = 0
   let shown = ''
   for (let i = 0; i < 60 * 1500 && !stop(); i++) {
     const { run } = session
@@ -45,6 +50,16 @@ export async function playActs(play: Play, stop: () => boolean, { choose = () =>
 
   function act(run: ActRun, i: number): void {
     pad.run = !!run.def.run
+    if (run.choosing) {
+      if (i % 40) return
+      for (let k = 0; k < run.choosing.options.length; k++) play.press('ArrowUp')
+      for (let k = tried++ % run.choosing.options.length; k > 0; k--) play.press('ArrowDown')
+      play.press('KeyE')
+      return
+    }
+    // 刷鍋：提示叫人繞圈
+    if (run.hint?.text.includes('繞圈')) { turn += 0.12; pad.dir = { x: Math.cos(turn), z: Math.sin(turn) }; return }
+    pad.dir = null
     if (run.drill && !run.drill.choice) panel.onChoice(choose(run.drill.tell, i))
     if (run.meter !== null) { pad.dir = null; return }
     panel.holding = run.breath ? run.breath.hold : run.prompt?.held !== undefined
@@ -57,7 +72,7 @@ export async function playActs(play: Play, stop: () => boolean, { choose = () =>
       return
     }
     // 走動時順便能看的不看，直接往下一個地方走
-    const gate = run.def.steps.filter((s) => s.do === 'points' && s.until && !passed.has(s))[0] as Extract<Step, { do: 'points' }> | undefined
+    const gate = steps(run.def.steps).filter((s) => s.do === 'points' && s.until && !passed.has(s))[0] as Extract<Step, { do: 'points' }> | undefined
     if (gate) {
       const [[x, z], [w, d]] = gate.until!
       if (run.hero.x >= x && run.hero.x < x + w && run.hero.z >= z && run.hero.z < z + d) { passed.add(gate); return }

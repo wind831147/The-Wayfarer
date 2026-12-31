@@ -1,4 +1,5 @@
 import type { ActFloor, Activity, Controls, Mark } from './activity.ts'
+import { meets } from './flags.ts'
 import type { Point, Step } from './types.ts'
 import { inZone } from './zone.ts'
 
@@ -21,6 +22,10 @@ export class Points implements Activity {
   private count = 0
   /** 點了那個東西，走到旁邊就自動按。 */
   private wanted: Point | null = null
+  private spent = 0
+  /** 多久沒有進展，以及上次看到幾個旗標。 */
+  private idle = 0
+  private known = 0
 
   constructor(floor: ActFloor, step: Extract<Step, { do: 'points' }>) {
     this.floor = floor
@@ -28,7 +33,7 @@ export class Points implements Activity {
   }
 
   private get open(): Point[] {
-    return this.step.points.filter((p) => (p.again || !this.used.has(p.id)) && (p.after ?? []).every((id) => this.used.has(id)))
+    return this.step.points.filter((p) => (p.again || !this.used.has(p.id)) && (p.after ?? []).every((id) => this.used.has(id)) && meets(this.floor.flags, p.when))
   }
 
   /** 離主角多遠；隔著高低差就不算。 */
@@ -54,12 +59,14 @@ export class Points implements Activity {
 
   update(dt: number, controls: Controls): boolean {
     const { floor, step } = this
-    if (step.need.every((id) => this.used.has(id)) && (!step.until || inZone(step.until, floor.hero.x, floor.hero.z))) {
+    this.spent += dt
+    if (meets(floor.flags, step.done) && this.spent >= (step.seconds ?? 0) && step.need.every((id) => this.used.has(id)) && (!step.until || inZone(step.until, floor.hero.x, floor.hero.z))) {
       floor.marks = []
       return true
     }
     if (controls.dir) this.wanted = null
     floor.drive(dt, controls)
+    this.remind(dt)
     const near = this.pick(REACH, TALK)
     floor.marks = this.open.filter((p) => !p.quiet || p === near).map((p) => ({ at: this.cell(p), over: this.over(p), near: p === near, must: this.must(p) }))
     floor.prompt = near && { label: near.label }
@@ -71,9 +78,20 @@ export class Points implements Activity {
     return false
   }
 
+  private remind(dt: number): void {
+    const { floor, step: { nudge } } = this
+    if (!nudge) return
+    const known = Object.keys(floor.flags).length
+    this.idle = known === this.known ? this.idle + dt : 0
+    this.known = known
+    if (this.idle < nudge.seconds) return
+    this.idle = 0
+    floor.perform(nudge.hints.find((h) => meets(floor.flags, h.when))?.steps ?? [])
+  }
+
   /** 目前任務非做不可、還沒做的。 */
   private must(p: Point): boolean {
-    return this.step.need.includes(p.id) && !this.used.has(p.id)
+    return !!p.must || (this.step.need.includes(p.id) && !this.used.has(p.id))
   }
 
   /** 現在要做的那一個：目前任務非做不可的優先，其次才比遠近。only 是只找非做不可的。 */
@@ -94,6 +112,8 @@ export class Points implements Activity {
     const first = !this.used.has(p.id)
     this.wanted = null
     this.used.add(p.id)
+    // 做事的時候，其他光點先收起來
+    floor.marks = []
     floor.hero.walker.stop()
     const [x, z] = this.spot(p)
     if (p.who) floor.hero.lookAt(x, z)
