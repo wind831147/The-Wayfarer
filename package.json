@@ -10,7 +10,8 @@
     "typecheck": "tsc",
     "test": "vitest run",
     "check": "tsc && vitest run",
-    "map:preview": "node scripts/map-preview.ts"
+    "map:preview": "node scripts/map-preview.ts",
+    "publish:web": "node scripts/publish.ts"
   },
   "dependencies": {
     "three": "^0.188.0"

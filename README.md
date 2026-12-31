@@ -32,12 +32,6 @@ npm run dev
 | `npm run build` | 輸出正式版到 `dist/` |
 | `npm run map:preview -- spring` | 在終端機預覽地圖 |
 
-推到 `main` 會自動檢查、建置，並更新上面的網頁（`.github/workflows/pages.yml`）。
+程式怎麼分模組、要改什麼去哪裡，寫在 [CLAUDE.md](CLAUDE.md)，每個模組資料夾裡另有一份。說明裡提到的 `docs/` 與 skill 有還沒公開的劇情，不在這個 repo 裡。
 
-## 文件
-
-**`docs/story-drafts/` 有完整劇情，會破梗。**
-
-- [架構、模組與開發規則](CLAUDE.md)（每個模組資料夾裡另有一份）
-- [路線圖](docs/roadmap.md)
-- [技術選型](docs/tech-stack.md)
+`main` 有更新時會自動檢查、建置，並更新上面的網頁（`.github/workflows/pages.yml`）。

@@ -162,7 +162,12 @@ describe('給 AI 的說明', () => {
   it.each(guides)('%s 存在，裡面的連結與檔名都對得上', (guide) => {
     const text = readFileSync(join(root, guide), 'utf8')
     const here = dirname(join(root, guide))
-    const missing = (paths: string[], from: string[]) => paths.filter((path) => !from.some((dir) => existsSync(resolve(dir, path))))
+    // 公開版不含 docs 與 .claude（scripts/publish.ts），指到那裡的連結在公開版不檢查
+    const left = ['docs', '.claude'].map((dir) => join(root, dir)).filter((dir) => !existsSync(dir))
+    const missing = (paths: string[], from: string[]) => paths.filter((path) => !from.some((dir) => {
+      const target = resolve(dir, path)
+      return existsSync(target) || left.some((gone) => target.startsWith(`${gone}/`))
+    }))
     expect(missing([...text.matchAll(/\]\(([^)#]+)/g)].map((m) => m[1]), [here])).toEqual([])
     // 反引號裡的檔名從模組自己、src/ 或專案根目錄算起；單獨的 index.ts 是泛指各模組的入口
     const names = [...text.matchAll(/`([\w./-]+\.(?:ts|css|html|md))`/g)].map((m) => m[1]).filter((name) => name !== 'index.ts')
