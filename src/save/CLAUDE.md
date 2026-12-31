@@ -4,7 +4,7 @@
 **不負責**：何時存（`app/game.ts` 的 `save()`）、內容怎麼產生（`app/session.ts` 的 `snapshot()`）、設定（`core/settings.ts`，另一個儲存鍵）。
 
 只有一個檔 `save.ts`：`SaveData`、`parseSave`、`SaveStore`、`SAVE_VERSION`。
-可以引用：`characters`（`ProgressData`）、`content/maps`、`content/story`、`core`、`items`。只用來檢查 id 還在不在。
+可以引用：`characters`（`ProgressData`）、`content/acts`（`Flags`）、`content/maps`、`content/story`、`core`、`items`。只用來檢查 id 還在不在。
 
 ## 常見工作
 
@@ -20,7 +20,8 @@
 
 - 讀檔永遠不丟例外：讀不懂回傳 `broken`，並先備份原文。
 - 存檔引用到已移除的裝備、景點等，只略過那一項，不讓整份報廢。
-- 儲存鍵 `four-seasons:save` 不要改名，改了玩家的進度就不見。
+- 儲存鍵 `bu-huan-ke:save`（`SAVE_KEY`）不要改名，改了玩家的進度就不見。四季原型的舊存檔在 `four-seasons:save`，不讀也不刪。
+- 關卡章節只存「在哪一關」與進關前的旗標，讀檔從那一關的開頭接著玩，所以關中途記的旗標不能存進來。
 - 一律經過 `parseSave` 才能用；不要直接相信 `localStorage` 的內容。
 
 ## 測試
@@ -29,8 +30,5 @@
 
 ## 還沒做的
 
-- **旗標**（A16）、劇情給的招式（B6）、信與小人圖（B15）：新增欄位，照上面的步驟。預定的欄位在 [multi-playthrough.md](../../docs/story-drafts/multi-playthrough.md) 的「存檔要多記什麼」。
-- **目前在第幾關**（A1）：和 `chapter` 並列；讀到不存在的關卡時，退回該章第一關。
-- **沒播完的劇情**：修「對話沒播完就離開」時要存。
+- 劇情給的招式（B6）、信與小人圖（B15）：新增欄位，照上面的步驟。預定的欄位在 [multi-playthrough.md](../../docs/story-drafts/multi-playthrough.md) 的「存檔要多記什麼」。
 - **跨周目紀錄、書籤**：另開儲存鍵，不要塞進這一份。
-- 換成霧嶺村後，四季的舊存檔要轉換還是作廢，還沒決定（架構報告建議作廢）。

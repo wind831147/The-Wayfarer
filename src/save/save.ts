@@ -1,11 +1,13 @@
 import type { ProgressData } from '../characters/index.ts'
 import { MAPS } from '../content/maps/index.ts'
+import type { Flags } from '../content/acts/index.ts'
 import { CHAPTERS } from '../content/story/index.ts'
 import type { KeyValue } from '../core/index.ts'
 import { type Bag, EQUIPMENT, ITEMS } from '../items/index.ts'
 
-const KEY = 'four-seasons:save'
-const BACKUP_KEY = 'four-seasons:save-backup'
+/** 四季原型的存檔在 four-seasons:save，內容對不上，所以另開一個位置；舊的留著，不讀也不刪。 */
+export const SAVE_KEY = 'bu-huan-ke:save'
+export const BACKUP_KEY = 'bu-huan-ke:save-backup'
 
 /** 欄位意義改變時加一，並在 MIGRATIONS 補上轉換。只新增可省略的欄位則不用。 */
 export const SAVE_VERSION = 1
@@ -17,6 +19,10 @@ export interface SaveData extends ProgressData {
   at: [x: number, z: number]
   /** 播過的劇情 beat id。 */
   seen: string[]
+  /** 目前在哪一關；沒有分關的章節是 null。讀檔一律從那一關的開頭接著玩。 */
+  act: string | null
+  /** 進這一關之前記下的旗標。 */
+  flags: Flags
   /** 本章造訪過的景點名稱。 */
   visited: string[]
   /** 本章已擊退的敵人配置 id。 */
@@ -57,7 +63,9 @@ export function parseSave(text: string): SaveData | null {
   }
   const chapter = CHAPTERS.find((c) => c.id === data.chapter)
   if (!chapter) return null
-  const map = MAPS[chapter.mapId]
+  // 那一關改名或拿掉了，就從這一章的第一關開始
+  const act = chapter.acts?.find((a) => a.id === data.act) ?? chapter.acts?.[0]
+  const map = MAPS[act?.map ?? chapter.mapId]
   const gear = strings(data.gear).filter((id) => id in EQUIPMENT)
   const equipped: SaveData['equipped'] = {}
   if (isObject(data.equipped)) {
@@ -81,6 +89,8 @@ export function parseSave(text: string): SaveData | null {
     hp: integer(data.hp, 1, 1e6, 1e6),
     gear, equipped, bag,
     seen: strings(data.seen),
+    act: act?.id ?? null,
+    flags: isObject(data.flags) ? Object.fromEntries(Object.entries(data.flags).filter((f): f is [string, string] => typeof f[1] === 'string')) : {},
     visited: strings(data.visited).filter((name) => map.waypoints.some((w) => w.name === name)),
     defeated: strings(data.defeated).filter((id) => chapter.enemies.some((e) => e.id === id)),
     cleared: strings(data.cleared).filter((id) => CHAPTERS.some((c) => c.id === id)),
@@ -98,7 +108,7 @@ export class SaveStore {
 
   load(): LoadResult {
     try {
-      const text = this.storage?.getItem(KEY)
+      const text = this.storage?.getItem(SAVE_KEY)
       if (!text) return { status: 'empty' }
       const data = parseSave(text)
       if (data) return { status: 'ok', data }
@@ -114,7 +124,7 @@ export class SaveStore {
   write(data: SaveData): boolean {
     if (!this.storage) return false
     try {
-      this.storage.setItem(KEY, JSON.stringify(data))
+      this.storage.setItem(SAVE_KEY, JSON.stringify(data))
       return true
     } catch {
       return false

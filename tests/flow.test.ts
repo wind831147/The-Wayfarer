@@ -73,6 +73,82 @@ describe('每個場面能做什麼', () => {
   })
 })
 
+describe('一章分成很多關', () => {
+  const at = (play: Play) => [play.session.run?.def.id, play.session.run?.goal]
+  const last = (play: Play) => { const { chapter, act, flags } = play.written.at(-1)!; return { chapter, act, flags } }
+
+  it('照順序走完三關：換目標、播對白、記旗標、換圖，每關開頭自動存檔，最後回到標題', async () => {
+    const play = start({ chapter: 't3' })
+    await play.resume()
+    play.tick()
+    expect(at(play)).toEqual(['dawn', '走到樹下'])
+    expect(last(play)).toEqual({ chapter: 't3', act: 'dawn', flags: {} })
+
+    play.stand([6, 6])
+    expect(play.line).toMatch(/^under-tree:0/)
+    play.finishDialogue()
+    play.tick()
+    // 緊接著的下一關：沒有黑幕，人留在原地
+    expect(play.game.busy).toBe(false)
+    expect(at(play)).toEqual(['noon', '去井邊'])
+    expect(play.session.walker.cell).toEqual([6, 6])
+    expect(last(play)).toEqual({ chapter: 't3', act: 'noon', flags: { met: '是' } })
+
+    play.stand([12, 2])
+    play.finishDialogue()
+    play.tick()
+    await play.screen()
+    play.tick()
+    expect(at(play)).toEqual(['night', ''])
+    expect([play.session.walker.map.recipe.id, play.session.walker.cell]).toEqual(['hall', [2, 6]])
+    expect(last(play).act).toBe('night')
+
+    play.stand([9, 6])
+    play.tick()
+    await play.screen()
+    expect(play.calls.filter((c) => c.startsWith('show {'))).toHaveLength(2) // 開機一次，走完回來一次
+  })
+
+  it('同一段對白依旗標換句子', async () => {
+    for (const [met, text] of [['是', '見過了。'], ['否', '沒見過。']]) {
+      const play = start({ chapter: 't3', act: 'noon', flags: { met } })
+      await play.resume()
+      play.stand([12, 2])
+      play.press('KeyE') // 一次顯示整句
+      play.tick()
+      expect(play.line).toBe(`at-well:0:${text}`)
+    }
+  })
+
+  it('關中途關掉：回到這一關的開頭，中途記的旗標不算', async () => {
+    const play = start({ chapter: 't3' })
+    await play.resume()
+    play.stand([6, 6])
+    play.session.run!.flags.met = '是'
+    play.game.save()
+    const again = start(play.written.at(-1))
+    await again.resume()
+    again.tick()
+    expect(at(again)).toEqual(['dawn', '走到樹下'])
+    expect([again.session.walker.cell, again.session.run!.flags]).toEqual([[2, 6], {}])
+  })
+
+  it('玩家自己走：有方向就走、不能跑的關照樣用走的、撞不過去別人', async () => {
+    const play = start({ chapter: 't3' })
+    await play.resume()
+    const { walker } = play.session
+    Object.assign(play.pad, { dir: { x: 1, z: 0 }, run: true })
+    for (let i = 0; i < 30; i++) play.tick()
+    expect(walker.x).toBeCloseTo(3.5, 0) // 走路每秒 2 格，跑步 3 格
+    play.session.run!.actor('friend').jump(5, walker.z)
+    for (let i = 0; i < 120; i++) play.tick()
+    expect(walker.x).toBeLessThan(4.3)
+    play.pad.dir = { x: -1, z: 0 }
+    for (let i = 0; i < 30; i++) play.tick()
+    expect(walker.x).toBeLessThan(3.5) // 走得開，不會黏住
+  })
+})
+
 describe('換場面', () => {
   it('對話播完接著開戰，全黑才換；戰鬥中不存檔', async () => {
     const play = start({ seen: ['arrive'] })

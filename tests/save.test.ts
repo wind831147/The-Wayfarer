@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { CHARACTERS, Progress } from '../src/characters/index.ts'
 import { defaultSettings, type KeyValue, loadSettings, saveSettings } from '../src/core/index.ts'
 import { EQUIPMENT, ITEMS, type EquipSlot } from '../src/items/index.ts'
-import { parseSave, SAVE_VERSION, type SaveData, SaveStore } from '../src/save/index.ts'
+import { BACKUP_KEY, parseSave, SAVE_KEY, SAVE_VERSION, type SaveData, SaveStore } from '../src/save/index.ts'
 import { MAPS, SKILL } from './support/tiny-world.ts'
 
 // 用測試專用的小世界，不受正式內容影響
@@ -29,7 +29,7 @@ const [ITEM, OTHER] = Object.keys(ITEMS)
 const save: SaveData = {
   version: SAVE_VERSION, savedAt: 1000, chapter: 't1', at: [12, 5], level: 3, exp: 7, hp: 42,
   gear: [WEAPON, BODY], equipped: { weapon: WEAPON, body: BODY },
-  bag: { [ITEM]: 2 }, seen: ['arrive'], visited: ['井邊'], defeated: ['north'], cleared: ['t1'],
+  bag: { [ITEM]: 2 }, act: null, flags: { met: '是' }, seen: ['arrive'], visited: ['井邊'], defeated: ['north'], cleared: ['t1'],
 }
 const parse = (patch: Record<string, unknown>) => parseSave(JSON.stringify({ ...save, ...patch }))
 
@@ -44,11 +44,11 @@ describe('存檔', () => {
   it('壞檔與未來版本不會當成空白，並保留備份', () => {
     for (const text of ['{壞掉', '[]', 'null', '{}', JSON.stringify({ ...save, version: SAVE_VERSION + 1 }), JSON.stringify({ ...save, version: 0 }), JSON.stringify({ ...save, chapter: 'gone' })]) {
       const memory = new Memory()
-      memory.setItem('four-seasons:save', text)
+      memory.setItem(SAVE_KEY, text)
       const store = new SaveStore(memory)
       expect(store.load(), text).toEqual({ status: 'broken' })
       store.write(save)
-      expect(memory.getItem('four-seasons:save-backup')).toBe(text)
+      expect(memory.getItem(BACKUP_KEY)).toBe(text)
     }
   })
 
@@ -61,8 +61,26 @@ describe('存檔', () => {
     expect(data.defeated).toEqual([])
   })
 
-  it('讀得懂還沒有頭目紀錄的舊存檔', () => {
-    expect(parse({ cleared: undefined })?.cleared).toEqual([])
+  it('讀得懂還沒有頭目、關卡、旗標紀錄的舊存檔', () => {
+    const { cleared, act, flags } = parse({ cleared: undefined, act: undefined, flags: undefined })!
+    expect([cleared, act, flags]).toEqual([[], null, {}])
+  })
+
+  it('關卡與旗標：關卡不見了就從那一章的第一關開始，壞掉的旗標略過', () => {
+    expect(parse({ chapter: 't3', act: 'noon' })?.act).toBe('noon')
+    expect(parse({ chapter: 't3', act: 'gone' })?.act).toBe('dawn')
+    expect(parse({ chapter: 't1', act: 'noon' })?.act).toBeNull()
+    expect(parse({ flags: { met: '是', count: 3, bad: null } })?.flags).toEqual({ met: '是' })
+    expect(parse({ flags: ['met'] })?.flags).toEqual({})
+  })
+
+  it('四季原型的舊存檔不讀也不動', () => {
+    const memory = new Memory()
+    memory.setItem('four-seasons:save', JSON.stringify(save))
+    const store = new SaveStore(memory)
+    expect(store.load()).toEqual({ status: 'empty' })
+    store.write(save)
+    expect(memory.getItem('four-seasons:save')).toBe(JSON.stringify(save))
   })
 
   it('數值異常時退回合理範圍', () => {

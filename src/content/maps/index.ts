@@ -1,4 +1,4 @@
-export type { Dir, MapOp, MapRecipe, PlacedProp, PropKind, Pt, Season, TerrainId, Waypoint } from './types.ts'
+export type { Dir, MapOp, MapRecipe, PlacedProp, PropKind, Pt, Season, TerrainId, Tone, Waypoint } from './types.ts'
 export { MAPS } from './recipes/index.ts'
 export { PROP_DEFS } from './props.ts'
 export { blocksView, DIRS, GameMap } from './game-map.ts'

@@ -10,7 +10,8 @@
 | `field.ts` | `Field`：場上的 3D 模型、鏡頭看哪、格子與畫面座標換算、點到了誰。只照吩咐擺放，不決定發生什麼事 |
 | `game.ts` | `Game`：場面切換、黑幕、按鍵、存檔時機 |
 | `modes/mode.ts` | `Mode` 是場面的介面；`Director` 是場面能向 `Game` 要求的事 |
-| `modes/{title,explore,dialogue,battle}.ts` | 四個場面 |
+| `modes/act.ts` | 照關卡走：輸入交給 `content/acts` 的 `ActRun`，它要求換場面時就換 |
+| `modes/{title,explore,dialogue,battle}.ts` | 標題、四季原型的走路、對話、戰鬥 |
 
 可以引用所有模組，但只有 `main.ts` 與 `field.ts` 真的載入 `render`、`ui`、Three.js，其餘用 `import type`。這樣 `tests/flow.test.ts` 才能在 Node 裡用空的畫面跑完整個流程。
 
@@ -24,6 +25,8 @@
 | 對話 → 走路 | `walk()` | 立刻 |
 | → 戰鬥 | `fight(敵人)` | 黑幕 |
 | 戰鬥 → 走路 | `cutToWalk(在全黑時做的事)`；戰勝劇情在裡面呼叫 `play`，亮起來就在播 | 黑幕 |
+| 關卡中 → 對話 | `say(對白, 播完做什麼)` | 立刻 |
+| → 下一關 | `nextAct()`；下一關寫了 `seamless` 就不用黑幕 | 黑幕或立刻 |
 | → 另一章 | `travel(第幾章)` | 黑幕 |
 | ↔ 標題 | `Game` 自己的 `begin()`、`toTitle()` | 黑幕 |
 
@@ -35,7 +38,8 @@
 | | 自動行走 `auto` | 存檔 `save` | 系統選單 `system` | 背包 `bag` | 換章 `travel` |
 |---|---|---|---|---|---|
 | 標題 | | | | | |
-| 走路 | 可 | 可 | 可 | 可 | 可 |
+| 走路（四季） | 可 | 可 | 可 | 可 | 可 |
+| 關卡 | | 可 | 可 | | 可 |
 | 對話 | 可 | 可 | 可 | | |
 | 戰鬥 | 可 | | | | |
 
@@ -55,6 +59,8 @@
 
 ## 不能破壞的規則
 
+- 跳章、自動行走只在 `Parts.dev` 為真時綁定。
+- 關卡章節每進一關就存檔，存的是那一關的開頭（`Session.snapshot`），不是現在站的位置。
 - 對話播完的順序：記為看過 → 回到走路 → 執行「接著做什麼」→ 存檔。提前存檔會多存一次。
 - 回標題要先關自動行走再切換，否則按鈕文字會停在「停止自動行走」。
 - 換地圖時，主角模型要先離開舊場景再釋放（`Field.load`）。
@@ -70,8 +76,6 @@
 
 ## 還沒做的
 
-- **一章多關、多張圖**（A1、A2）：`Session` 加「目前第幾關」，`enter()` 改成依關卡建圖；`ExploreMode.leave()` 改成照走到的出口決定去哪。
-- **旗標**（A16）：`Session` 持有，`StoryDirector` 判斷，`snapshot()` 存出。
 - **對話選項**（B1）：`DialogueMode` 加 `moveCursor` 與選定後的處理，不必另開場面。
 - **戰鬥輸了照樣往下走**（A12）：`BattleMode.lost()`，依這場戰鬥的設定決定要不要回休息處。
 - **劇情給招式、道具**（B6）：`DialogueMode` 播完時，把段落上寫的東西交給 `Session`。

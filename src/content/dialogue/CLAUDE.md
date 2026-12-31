@@ -3,7 +3,7 @@
 **負責**：`Dialogue`——逐字顯示、補完整句、換下一句、播完；`TEXT_SPEED` 是各文字速度每秒幾個字。
 **不負責**：選哪一段（`content/story`）、畫出來（`ui/hud.ts` 的 `setDialogue`）、播完做什麼（`app/modes/dialogue.ts`）。
 
-可以引用：`content/story`（只用型別）。
+可以引用：`content/acts`（只用型別 `Passage`）。關卡的對白與舊章節的劇情段落都是同一種。
 
 - `update(dt, auto, speed)` 推進時間，`advance()` 是玩家按下一句：字還沒打完先補完，否則換句。
 - 自動行走時，每句打完停 1.4 秒自己往下（`AUTO_HOLD`）。

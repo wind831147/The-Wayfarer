@@ -13,8 +13,12 @@ function boot(): void {
   const params = new URLSearchParams(location.search)
   const storage = browserStorage()
   const settings = loadSettings(storage, matchMedia('(pointer: coarse)').matches)
-  // 開發用：?map=winter 跳過標題直接進入地圖，&auto=1 自動行走；這時不讀也不寫存檔
+  // 開發用：?map=winter 跳過標題直接進入地圖，&auto=1 自動行走；?act=1-2 直接從那一關開始。這時不讀也不寫存檔。
+  // ?dev=1 只打開跳章與自動行走，照常存檔
   const map = params.get('map')
+  const act = params.get('act')
+  const dev = !!map || !!act || params.has('dev')
+  document.body.classList.toggle('dev', dev)
 
   const stage = new Stage(document.getElementById('game')!)
   const system = new SystemMenu(settings, storage)
@@ -24,15 +28,15 @@ function boot(): void {
   const session = new Session()
   const game = new Game({
     session, system, field: new Field(stage), input: new Input(), hud: new Hud(), menu: new Menu(session.progress), title: new TitleScreen(),
-    saves: map ? null : new SaveStore(storage),
+    dev, saves: map || act ? null : new SaveStore(storage),
   })
   stage.renderer.domElement.addEventListener('pointerdown', (e) => game.click(e.clientX, e.clientY))
   // 關閉分頁或手機切走 App 時補存一次位置
   document.addEventListener('visibilitychange', () => { if (document.hidden) game.save() })
   window.addEventListener('pagehide', () => game.save())
 
-  if (map) {
-    game.load(Math.max(0, CHAPTERS.findIndex((c) => c.mapId === map)))
+  if (map || act) {
+    game.load(Math.max(0, CHAPTERS.findIndex((c) => (act ? c.acts?.some((a) => a.id === act) : c.mapId === map))), act ?? undefined)
     if (params.get('auto') === '1') game.setAuto(true)
   } else game.showTitle()
   if (import.meta.env.DEV) Object.assign(window, { game })

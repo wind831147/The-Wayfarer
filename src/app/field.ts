@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { BattleScene, Side } from '../battle/index.ts'
 import { CHARACTERS } from '../characters/index.ts'
+import type { Actor } from '../content/acts/index.ts'
 import type { GameMap, Pt, Walker } from '../content/maps/index.ts'
 import type { EnemyPlacement } from '../content/story/index.ts'
 import { CharacterView, type Stage, WorldView } from '../render/index.ts'
@@ -21,7 +22,9 @@ const STANCE = 2.2
  */
 export class Field {
   readonly stage: Stage
-  private readonly player = new CharacterView(HERO, true)
+  private player = new CharacterView(HERO, true)
+  /** 玩家正在操控的角色 id；同一個人不同年紀是不同的角色。 */
+  private playing = HERO.id
   private readonly npcs = new Map<string, CharacterView>()
   private readonly enemies = new Map<string, CharacterView>()
   private view!: WorldView
@@ -44,10 +47,18 @@ export class Field {
       old.scene.remove(this.player.object)
       old.dispose()
     }
+    const { run } = session
+    const playing = run?.hero.who ?? HERO.id
+    if (playing !== this.playing) {
+      this.player.dispose()
+      this.player = new CharacterView(CHARACTERS[playing], true)
+      this.playing = playing
+    }
     this.map = session.walker.map
     this.view = new WorldView(this.map)
     this.view.scene.add(this.player.object)
     this.npcs.clear()
+    for (const [who, actor] of run?.cast ?? []) this.npcs.set(who, this.stand(who, actor.walker.cell))
     for (const { character, at } of session.chapter.npcs) this.npcs.set(character, this.stand(character, at))
     this.enemies.clear()
     for (const { id, character, at } of session.enemies) this.enemies.set(id, this.stand(character, at))
@@ -77,13 +88,24 @@ export class Field {
     this.view.setPortal(open)
   }
 
-  /** 主角放在走到一半的位置，鏡頭看著他。alpha 是這一格走了幾成。 */
-  placeWalker(walker: Walker, alpha: number): void {
-    const x = walker.prevX + (walker.x - walker.prevX) * alpha
-    const z = walker.prevZ + (walker.z - walker.prevZ) * alpha
-    const y = walker.map.heightAt(x, z)
-    this.player.object.position.set(x, y, z)
-    this.focus.set(x, y + 0.6, z)
+  /** 每個人放在走到一半的位置，鏡頭看著主角。alpha 是這一格走了幾成。 */
+  placeWalker({ walker, run }: Session, alpha: number): void {
+    this.put(this.player, walker, alpha)
+    this.focus.copy(this.player.object.position)
+    this.focus.y += 0.6
+    if (!run) return
+    for (const [who, view] of this.npcs) {
+      const actor: Actor | undefined = run.cast.get(who)
+      view.object.visible = !!actor
+      if (actor) this.put(view, actor.walker, alpha)
+    }
+  }
+
+  private put(view: CharacterView, { x, z, prevX, prevZ, map }: Walker, alpha: number): void {
+    const px = prevX + (x - prevX) * alpha
+    const pz = prevZ + (z - prevZ) * alpha
+    view.object.position.set(px, map.heightAt(px, pz), pz)
+    view.speed = Math.hypot(x - prevX, z - prevZ) * 60
   }
 
   /** 換成戰鬥鏡頭，舞台上只留雙方：收起景點標記、NPC 與其他敵人。 */
@@ -149,12 +171,15 @@ export class Field {
     this.stage.follow(this.focus, 0, true)
   }
 
-  /** 每次繪製前推進動畫與鏡頭。speed 是主角的移動速度，talking 是正在說話的人物。 */
-  update(dt: number, speed: number, talking: string | null): void {
+  /** 每次繪製前推進動畫與鏡頭。talking 是正在說話的人物。 */
+  update(dt: number, talking: string | null): void {
     this.time += dt
-    this.player.update(dt, speed)
+    this.player.update(dt)
     this.stage.follow(this.focus, dt)
-    for (const [id, npc] of this.npcs) npc.idle(this.time, id === talking)
+    for (const [id, npc] of this.npcs) {
+      if (npc.speed > 0) npc.update(dt)
+      else npc.idle(this.time, id === talking)
+    }
     for (const enemy of this.enemies.values()) enemy.idle(this.time, false)
     this.view.update(this.time, this.focus)
   }

@@ -10,12 +10,13 @@ const MAY_USE: Record<string, string[]> = {
   characters: ['items'],
   battle: ['characters', 'items', 'skills'],
   'content/maps': ['core'],
-  'content/story': ['content/maps'],
-  'content/dialogue': ['content/story'],
-  save: ['characters', 'content/maps', 'content/story', 'core', 'items'],
+  'content/acts': ['content/maps'],
+  'content/story': ['content/acts', 'content/maps'],
+  'content/dialogue': ['content/acts'],
+  save: ['characters', 'content/acts', 'content/maps', 'content/story', 'core', 'items'],
   render: ['characters', 'content/maps', 'core', 'items'],
-  ui: ['battle', 'characters', 'content/dialogue', 'content/story', 'core', 'items', 'render', 'save'],
-  app: ['battle', 'characters', 'content/dialogue', 'content/maps', 'content/story', 'core', 'items', 'render', 'save', 'skills', 'ui'],
+  ui: ['battle', 'characters', 'content/dialogue', 'content/acts', 'content/story', 'core', 'items', 'render', 'save'],
+  app: ['battle', 'characters', 'content/dialogue', 'content/acts', 'content/maps', 'content/story', 'core', 'items', 'render', 'save', 'skills', 'ui'],
 }
 /** 可以碰瀏覽器的地方；其餘都要能在 Node 直接測試。 */
 const BROWSER_OK = /^(core|render|ui)\/|^app\/main\.ts$/

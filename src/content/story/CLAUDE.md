@@ -5,13 +5,18 @@
 
 | 檔案 | 內容 |
 |---|---|
-| `types.ts` | `ChapterDef`、`StoryBeat`（一段劇情）、`StoryTrigger`（何時播）、`NpcPlacement`、`EnemyPlacement` |
+| `types.ts` | `ChapterDef`（有 `acts` 的照關卡走，沒有的照景點與敵人走）、`StoryBeat`（一段劇情）、`StoryTrigger`（何時播）、`NpcPlacement`、`EnemyPlacement` |
 | `story.ts` | `CHAPTERS`：全部內容，陣列順序就是遊玩順序 |
 | `story-director.ts` | `StoryDirector.pick`：這個事件該播哪一段；`seen` 記住播過的 |
 | `chapter-map.ts` | 建立章節地圖，以及碰到敵人、找得到誰說話、該站哪一格 |
 | `tour.ts` | `Tour`：景點去過幾個、是否在休息處、是否走到出口 |
 
-可以引用：`content/maps`。角色只用 `id` 字串，不引用 `characters`；`id` 是否存在由測試檢查。
+可以引用：`content/acts`、`content/maps`。角色只用 `id` 字串，不引用 `characters`；`id` 是否存在由測試檢查。
+
+## 兩種章節
+
+- **照關卡走**（`acts`）：正式內容都用這種。一關怎麼進行、步驟有哪些，看 [content/acts](../acts/CLAUDE.md)。
+- **照景點走**（`npcs`、`enemies`、`beats`）：四季原型，只從開發網址進去。以下的常見工作講的是這種。
 
 ## 常見工作
 
@@ -36,8 +41,6 @@
 
 以 [09-systems.md](../../../docs/story-drafts/ch1-production/09-systems.md) 為準，那裡有「一段對白要存的資料」欄位表：
 
-- **一章多關**（A1）：`ChapterDef` 底下加關卡，把 `mapId`、`npcs`、`enemies`、`beats` 移進去，再加時刻、主角造型、目標文字、開始與結束條件。
-- **旗標與條件**（A16）：`requires` 擴充成「旗標是某個值」，`StoryBeat` 加「播完設定哪些旗標」；`StoryDirector.pick` 多收一份旗標。旗標清單在 [07-flags-items.md](../../../docs/story-drafts/ch1-production/07-flags-items.md)。
 - **對話選項**（B1）、表情與動作旁白（A10）：`StoryBeat.lines` 的每一格改成多種內容。
 - **輸了接劇情**（A12）：`StoryTrigger` 加 `lose`。
 - **調查點**（A6）：現在只有景點，走近就觸發。要另外一種「按鍵才觸發」的點。

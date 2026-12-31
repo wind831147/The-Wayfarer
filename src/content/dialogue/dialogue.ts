@@ -1,4 +1,4 @@
-import type { StoryBeat } from '../story/index.ts'
+import type { Passage } from '../acts/index.ts'
 
 /** 各文字速度每秒顯示的字數。 */
 export const TEXT_SPEED = { normal: 32, fast: 70, instant: 1e6 }
@@ -7,18 +7,18 @@ const AUTO_HOLD = 1.4
 
 /** 一段對話的播放狀態：逐字顯示、跳過、換句（不含畫面）。 */
 export class Dialogue {
-  readonly beat: StoryBeat
+  readonly beat: Passage
   index = 0
   done = false
   private shown = 0
   private held = 0
 
-  constructor(beat: StoryBeat) {
+  constructor(beat: Passage) {
     this.beat = beat
     this.done = beat.lines.length === 0
   }
 
-  get line(): StoryBeat['lines'][number] {
+  get line(): Passage['lines'][number] {
     return this.beat.lines[Math.min(this.index, this.beat.lines.length - 1)]
   }
 

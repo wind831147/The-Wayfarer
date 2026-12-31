@@ -10,6 +10,8 @@ export class CharacterView {
   private readonly material: THREE.MeshLambertMaterial
   private readonly color: THREE.Color
   private stride = 0
+  /** 正在用多快的速度移動（格／秒），決定步伐。 */
+  speed = 0
 
   constructor(def: CharacterDef, silhouette = false) {
     const [w, h] = def.appearance.size
@@ -56,7 +58,9 @@ export class CharacterView {
     })
   }
 
-  update(dt: number, speed: number): void {
+  /** 走路的步伐；站著不動時收腳。 */
+  update(dt: number): void {
+    const { speed } = this
     // 走路時彈跳並擠壓，讓方塊也有步伐感
     this.stride = speed > 0.1 ? this.stride + dt * (5 + speed * 1.3) : 0
     const hop = Math.abs(Math.sin(this.stride))

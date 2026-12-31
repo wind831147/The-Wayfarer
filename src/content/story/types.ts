@@ -1,15 +1,14 @@
+import type { ActDef, Passage } from '../acts/index.ts'
+
 /** talk 的 npc 為角色 id。 */
 export type StoryTrigger = { on: 'enter' } | { on: 'waypoint'; name: string } | { on: 'exit' } | { on: 'talk'; npc: string }
   /** 開戰前、戰勝後；enemy 為敵人配置 id。 */
   | { on: 'battle'; enemy: string } | { on: 'win'; enemy: string }
 
-export interface StoryBeat {
-  id: string
+export interface StoryBeat extends Passage {
   trigger: StoryTrigger
   /** 必須先播過的 beat id，用來讓 NPC 隨進度換台詞。 */
   requires?: string[]
-  /** speaker 為角色 id；null 代表旁白。 */
-  lines: { speaker: string | null; text: string }[]
 }
 
 export interface NpcPlacement {
@@ -41,4 +40,6 @@ export interface ChapterDef {
   /** 頭目的敵人配置 id。擊退前出口不會開啟；擊退後永久消失。 */
   boss?: string
   beats: StoryBeat[]
+  /** 有這一欄的章節照一關一關走，上面的人物、敵人、段落都不用填。 */
+  acts?: ActDef[]
 }

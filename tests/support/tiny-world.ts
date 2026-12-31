@@ -1,11 +1,12 @@
 import type { CharacterDef } from '../../src/characters/types.ts'
+import type { ActDef } from '../../src/content/acts/types.ts'
 import type { MapRecipe } from '../../src/content/maps/types.ts'
 import type { ChapterDef } from '../../src/content/story/types.ts'
 import { EQUIPMENT, ITEMS } from '../../src/items/index.ts'
 import { SKILLS } from '../../src/skills/index.ts'
 
 /**
- * 測試專用的小世界：兩章、兩張平地。測流程與進度時用它取代正式內容，
+ * 測試專用的小世界：三章、兩張平地，前兩章是景點與敵人，第三章照關卡走。測流程與進度時用它取代正式內容，
  * 這樣加敵人、改劇情、換地圖都不會影響那些測試。
  * 用法：在測試檔最上面 vi.mock 三個資料檔，照 session.test.ts。
  */
@@ -38,6 +39,25 @@ export const CHARACTERS: Record<string, CharacterDef> = {
   chief: person('chief', { role: 'enemy', stats: { hp: 30, atk: 10, def: 0, spd: 1 }, exp: 5 }),
 }
 
+/** 分成三關的一章：前兩關緊接著、同一張圖，第三關換圖。 */
+const ACTS: ActDef[] = [
+  { id: 'dawn', title: '清早', map: 'field', tone: 'qing', hero: { who: 'hero', at: [2, 6] }, cast: [{ who: 'friend', at: [4, 2] }],
+    steps: [
+      { do: 'goal', text: '走到樹下' },
+      { do: 'reach', zone: [[6, 5], [1, 3]] },
+      { do: 'say', passage: { id: 'under-tree', lines: [{ speaker: 'friend', text: '來了。' }] } },
+      { do: 'flag', set: { met: '是' } },
+    ] },
+  { id: 'noon', title: '中午', map: 'field', tone: 'qing', seamless: true, hero: { who: 'hero', at: [6, 6] }, cast: [{ who: 'friend', at: [4, 2] }],
+    steps: [
+      { do: 'goal', text: '去井邊' },
+      { do: 'reach', zone: [[11, 1], [2, 3]] },
+      { do: 'say', passage: { id: 'at-well', lines: [{ speaker: 'friend', text: '見過了。', when: { met: '是' } }, { speaker: 'friend', text: '沒見過。', when: { met: '否' } }] } },
+    ] },
+  { id: 'night', title: '晚上', map: 'hall', tone: 'night', hero: { who: 'hero', at: [2, 6] }, cast: [],
+    steps: [{ do: 'goal', text: '' }, { do: 'reach', zone: [[9, 6], [1, 1]] }] },
+]
+
 export const CHAPTERS: ChapterDef[] = [
   { id: 't1', number: 1, title: '一', subtitle: '', mapId: 'field', mood: '',
     npcs: [{ character: 'friend', at: [4, 2] }],
@@ -57,6 +77,7 @@ export const CHAPTERS: ChapterDef[] = [
     ],
   },
   { id: 't2', number: 2, title: '二', subtitle: '', mapId: 'hall', mood: '', npcs: [], enemies: [], beats: [] },
+  { id: 't3', number: 3, title: '三', subtitle: '', mapId: 'field', mood: '', npcs: [], enemies: [], beats: [], acts: ACTS },
 ]
 
 /** 第一章裡某個敵人的配置。 */

@@ -5,9 +5,11 @@ import { Session } from '../../src/app/session.ts'
 import type { Dialogue } from '../../src/content/dialogue/index.ts'
 import { type Pt, Walker } from '../../src/content/maps/index.ts'
 import { defaultSettings, type Input } from '../../src/core/index.ts'
-import { type SaveData, SaveStore } from '../../src/save/index.ts'
+import { SAVE_KEY, type SaveData, SaveStore } from '../../src/save/index.ts'
 import type { Hud, Menu, SystemMenu, TitleScreen } from '../../src/ui/index.ts'
 
+/** 玩家按住的方向與跑步鍵。 */
+export interface Pad { dir: { x: number; z: number } | null; run: boolean }
 export type Play = ReturnType<typeof start>
 
 /** 用空的畫面與介面，在 Node 裡跑整個遊戲。停在標題畫面；給 save 則有一份存檔。 */
@@ -22,7 +24,7 @@ export function start(save?: Partial<SaveData>) {
 
   const session = new Session()
   const text = save && JSON.stringify({ ...session.snapshot(), ...save })
-  const saves = new SaveStore({ getItem: (key) => (key === 'four-seasons:save' && text) || null, setItem: (_, value) => { written.push(JSON.parse(value)) }, removeItem: () => {} })
+  const saves = new SaveStore({ getItem: (key) => (key === SAVE_KEY && text) || null, setItem: (_, value) => { written.push(JSON.parse(value)) }, removeItem: () => {} })
   const keys = new Map<string, (e: KeyboardEvent) => void>()
   let line: string | null = null
   let lift: (() => void) | null = null
@@ -36,12 +38,13 @@ export function start(save?: Partial<SaveData>) {
   const system = stub<SystemMenu>({ open: false, settings: defaultSettings(false) } as Partial<SystemMenu>)
   const title = stub<TitleScreen>({})
   const field = stub<Field>({ aboveNpc: () => ({ x: 0, y: 0 }), aboveFighter: () => ({ x: 0, y: 0 }) })
-  const input = { onPress: (code: string, fn: (e: KeyboardEvent) => void) => { keys.set(code, fn) }, direction: () => null, running: false } as unknown as Input
-  const game = new Game({ session, field, hud, input, menu, system, title, saves })
+  const pad: Pad = { dir: null, run: false }
+  const input = { onPress: (code: string, fn: (e: KeyboardEvent) => void) => { keys.set(code, fn) }, direction: () => pad.dir, get running() { return pad.run } } as unknown as Input
+  const game = new Game({ session, field, hud, input, menu, system, title, saves, dev: true })
   game.showTitle()
 
   const play = {
-    game, session, title, system, menu, hud, calls, messages, written,
+    pad, game, session, title, system, menu, hud, calls, messages, written,
     /** 正在播的對話，格式是「段落 id:第幾句:已顯示的字」；沒有對話時是 null。 */
     get line() { return line },
     press: (code: string) => keys.get(code)!({ preventDefault: () => {} } as KeyboardEvent),
@@ -58,7 +61,11 @@ export function start(save?: Partial<SaveData>) {
     begin: async () => { title.onNew(); await play.screen() },
     resume: async () => { title.onContinue(); await play.screen() },
     /** 把主角放到某一格，讓那裡的事情發生。 */
-    stand: (at: Pt) => { session.walker = new Walker(session.walker.map, at); play.tick() },
+    stand: (at: Pt) => {
+      if (session.run) session.run.hero.jump(at[0] + 0.5, at[1] + 0.5)
+      else session.walker = new Walker(session.walker.map, at)
+      play.tick()
+    },
     /** 讓時間過去，直到條件成立；最多十分鐘的遊戲時間。 */
     until: async (stop: () => boolean) => {
       for (let i = 0; i < 60 * 600 && !stop(); i++) {

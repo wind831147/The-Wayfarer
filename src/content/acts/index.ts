@@ -1,0 +1,5 @@
+export type { Face, Flags, ActDef, Line, Passage, Stand, Step, Thing, Zone } from './types.ts'
+export type { Activity, Controls, Request } from './act-run.ts'
+export { Actor } from './actor.ts'
+export { linesFor, meets } from './flags.ts'
+export { ActRun } from './act-run.ts'

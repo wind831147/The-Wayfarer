@@ -1,6 +1,7 @@
 import { BALANCE, type Battle, type BattleScene, type Command, type Popup } from '../battle/index.ts'
 import { CHARACTERS, expToNext, type Intent, type Progress } from '../characters/index.ts'
 import type { Dialogue } from '../content/dialogue/index.ts'
+import type { ActRun } from '../content/acts/index.ts'
 import { type ChapterDef, CHAPTERS } from '../content/story/index.ts'
 import { ITEMS } from '../items/index.ts'
 import { nextUsable } from './cursor.ts'
@@ -65,6 +66,9 @@ export class Hud {
 
   showChapter(ch: ChapterDef): void {
     const index = ch.number - 1
+    // 照關卡走的章節不報章名與地名，畫面上只有目標
+    document.body.classList.toggle('story', !!ch.acts)
+    if (ch.acts) return
     el('chapter-name').textContent = `第${NUMERALS[index]}章　${ch.title}`
     el('map-name').textContent = ch.subtitle
     this.buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(i === index)))
@@ -75,6 +79,12 @@ export class Hud {
     card.classList.remove('show')
     void card.offsetWidth // 重新觸發動畫
     card.classList.add('show')
+  }
+
+  /** 照關卡走的時候：目標文字。null 是收起來。 */
+  setAct(run: ActRun | null): void {
+    const goal = run?.goal ?? ''
+    if (el('goal').textContent !== goal) el('goal').textContent = goal
   }
 
   /** guard 為擋住出口的頭目名稱。 */

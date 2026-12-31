@@ -1,3 +1,4 @@
+import type { Passage } from '../content/acts/index.ts'
 import { CHAPTERS, type EnemyPlacement, type StoryTrigger } from '../content/story/index.ts'
 import type { Input, Settings } from '../core/index.ts'
 import type { SaveData, SaveStore } from '../save/index.ts'
@@ -6,6 +7,7 @@ import type { Field } from './field.ts'
 import { BattleMode } from './modes/battle.ts'
 import { DialogueMode } from './modes/dialogue.ts'
 import { ExploreMode } from './modes/explore.ts'
+import { ActMode } from './modes/act.ts'
 import type { Action, Director, Mode } from './modes/mode.ts'
 import { TitleMode } from './modes/title.ts'
 import type { Session } from './session.ts'
@@ -21,6 +23,8 @@ export interface Parts {
   title: TitleScreen
   /** null 代表不存檔（開發用網址）。 */
   saves: SaveStore | null
+  /** 開發版才有跳章與自動行走。 */
+  dev: boolean
 }
 
 /** 現在是哪個場面、怎麼換場面、輸入轉給誰、何時存檔。各場面的內容在 modes/。 */
@@ -37,11 +41,12 @@ export class Game implements Director {
   private saveFailed = false
   private readonly title: TitleMode
   private readonly explore: ExploreMode
+  private readonly acting: ActMode
   private readonly dialogue = new DialogueMode(this)
   private readonly battle = new BattleMode(this)
   private mode: Mode
 
-  constructor({ session, field, hud, input, menu, system, title, saves }: Parts) {
+  constructor({ session, field, hud, input, menu, system, title, saves, dev }: Parts) {
     this.session = session
     this.field = field
     this.hud = hud
@@ -51,11 +56,12 @@ export class Game implements Director {
     this.saves = saves
     this.title = new TitleMode(title)
     this.mode = this.explore = new ExploreMode(this, input)
-    this.bind(input, title)
+    this.acting = new ActMode(this, input)
+    this.bind(input, title, dev)
   }
 
   /** 按鍵與介面按鈕各做什麼。 */
-  private bind(input: Input, title: TitleScreen): void {
+  private bind(input: Input, title: TitleScreen, dev: boolean): void {
     const { hud, menu, system } = this
     const press = (codes: string[], fn: (e: KeyboardEvent) => void) => { for (const code of codes) input.onPress(code, fn) }
     title.onContinue = () => void this.begin(true)
@@ -65,7 +71,6 @@ export class Game implements Director {
     menu.onClose = () => this.save()
 
     press(['KeyE', 'Space', 'Enter'], hud.onInteract = () => this.interact())
-    press(['KeyP'], hud.onAuto = () => this.setAuto(!this.auto))
     press(['KeyI', 'KeyB'], hud.onMenu = () => this.toggleBag())
     press(['KeyA', 'ArrowLeft', 'KeyW', 'ArrowUp'], () => this.mode.moveCursor?.(-1))
     press(['KeyD', 'ArrowRight', 'KeyS', 'ArrowDown'], () => this.mode.moveCursor?.(1))
@@ -78,6 +83,8 @@ export class Game implements Director {
       }
     })
     hud.onSystem = () => this.openSystem()
+    if (!dev) return
+    press(['KeyP'], hud.onAuto = () => this.setAuto(!this.auto))
     hud.onChapter = (i) => this.travel(i)
     CHAPTERS.forEach((_, i) => press([`Digit${i + 1}`], () => this.travel(i)))
   }
@@ -180,17 +187,22 @@ export class Game implements Director {
     this.stageChapter()
   }
 
-  /** 直接進入第 index 章，沒有黑幕。 */
-  load(index: number): void {
-    this.session.enter(index)
+  /** 直接進入第 index 章，沒有黑幕；act 指定從哪一關開始。 */
+  load(index: number, act?: string): void {
+    this.session.enter(index, null, act)
     this.stageChapter()
   }
 
-  /** 依 session 目前的章節搭好整個場面，從走路開始。 */
+  private advance(): void {
+    this.session.nextAct()
+    this.stageChapter()
+  }
+
+  /** 依 session 目前的章節或關卡搭好整個場面，從走路開始。 */
   private stageChapter(): void {
     this.field.load(this.session)
     this.walk()
-    this.explore.reset()
+    if (!this.session.run) this.explore.reset()
     this.settle()
     this.hud.showChapter(this.session.chapter)
   }
@@ -200,7 +212,19 @@ export class Game implements Director {
   }
 
   walk(): void {
-    this.to(this.explore)
+    this.to(this.session.run ? this.acting : this.explore)
+  }
+
+  nextAct(): void {
+    const { session } = this
+    const { upcoming } = session
+    // 後面還沒有內容，先回標題
+    if (!upcoming) void this.cut(() => this.showTitle())
+    else if (!upcoming.seamless) void this.cut(() => this.advance())
+    else {
+      this.advance()
+      this.save()
+    }
   }
 
   cutToWalk(change: () => void): void {
@@ -217,9 +241,28 @@ export class Game implements Director {
     const beat = session.story.pick(session.chapter, trigger)
     if (!beat) return false
     if (!this.auto) session.walker.stop()
-    this.dialogue.begin(beat, then)
-    this.to(this.dialogue)
+    this.speak(beat, () => {
+      session.story.finish(beat)
+      this.walk()
+      then?.()
+    })
     return true
+  }
+
+  say(passage: Passage, then: () => void): void {
+    this.speak(passage, () => {
+      this.walk()
+      then()
+    })
+  }
+
+  private speak(passage: Passage, done: () => void): void {
+    this.dialogue.begin(passage, () => {
+      done()
+      // done 若開了黑幕，這次會略過，等換好場面再存
+      this.save()
+    })
+    this.to(this.dialogue)
   }
 
   fight(enemy: EnemyPlacement): void {
@@ -234,23 +277,21 @@ export class Game implements Director {
 
   update(dt: number): void {
     const still = this.busy || this.paused
-    if (still || this.mode !== this.explore) this.session.walker.hold()
+    if (still || (this.mode !== this.explore && this.mode !== this.acting)) this.session.hold()
     if (!still) this.mode.update(dt)
   }
 
   /** alpha 是兩次 update 之間走了幾成。 */
   render(alpha: number, dt: number): void {
-    const { walker, progress } = this.session
-    const speed = walker.moving && !this.busy ? Math.hypot(walker.x - walker.prevX, walker.z - walker.prevZ) * 60 : 0
     this.place(alpha)
-    this.field.update(dt, speed, this.mode.talking ?? null)
-    this.hud.setVital(progress)
+    this.field.update(dt, this.mode.talking ?? null)
+    this.hud.setVital(this.session.progress)
     this.mode.draw?.()
     this.field.render(dt)
   }
 
   private place(alpha: number): void {
     if (this.mode.place) this.mode.place()
-    else this.field.placeWalker(this.session.walker, alpha)
+    else this.field.placeWalker(this.session, alpha)
   }
 }

@@ -1,4 +1,6 @@
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter'
+/** 一個場面的時刻與色調：同一張圖可以是清晨，也可以是深夜。清麗、深夜、竹林。 */
+export type Tone = 'qing' | 'night' | 'grove'
 export type Dir = 'n' | 's' | 'e' | 'w'
 export type Pt = [x: number, z: number]
 

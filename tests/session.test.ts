@@ -73,6 +73,10 @@ it('存出再讀回，內容完全相同', () => {
   const s = new Session()
   s.restore(data)
   expect({ ...s.snapshot(), savedAt: 0 }).toEqual({ ...data, savedAt: 0 })
+
+  const acting = saved({ chapter: 't3', act: 'noon', at: [6, 6], flags: { met: '是', other: '贏' } })
+  s.restore(acting)
+  expect({ ...s.snapshot(), savedAt: 0 }).toEqual({ ...acting, savedAt: 0 })
 })
 
 describe('戰鬥結果', () => {

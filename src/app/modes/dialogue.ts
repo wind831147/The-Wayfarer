@@ -1,22 +1,22 @@
 import { Dialogue, TEXT_SPEED } from '../../content/dialogue/index.ts'
-import type { StoryBeat } from '../../content/story/index.ts'
+import type { Passage } from '../../content/acts/index.ts'
 import type { Director, Mode } from './mode.ts'
 
-/** 播一段對話，播完接著做指定的事。 */
+/** 播一段對話，播完做指定的事。 */
 export class DialogueMode implements Mode {
   // 不能換章：正在播的劇情與它後面接的事會一起丟掉
   readonly allows = ['auto', 'save', 'system'] as const
   private readonly game: Director
   private playing!: Dialogue
-  private then?: () => void
+  private done!: () => void
 
   constructor(game: Director) {
     this.game = game
   }
 
-  begin(beat: StoryBeat, then?: () => void): void {
-    this.playing = new Dialogue(beat)
-    this.then = then
+  begin(passage: Passage, done: () => void): void {
+    this.playing = new Dialogue(passage)
+    this.done = done
   }
 
   get talking(): string | null {
@@ -24,14 +24,9 @@ export class DialogueMode implements Mode {
   }
 
   update(dt: number): void {
-    const { game, playing, then } = this
+    const { game, playing } = this
     playing.update(dt, game.auto, TEXT_SPEED[game.settings.text])
-    if (!playing.done) return
-    game.session.story.finish(playing.beat)
-    game.walk()
-    then?.()
-    // then 若開了黑幕，這次會略過，等換好場面再存
-    game.save()
+    if (playing.done) this.done()
   }
 
   draw(): void {

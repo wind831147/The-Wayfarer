@@ -1,3 +1,4 @@
+import type { Passage } from '../../content/acts/index.ts'
 import type { EnemyPlacement, StoryTrigger } from '../../content/story/index.ts'
 import type { Settings } from '../../core/index.ts'
 import type { Hud } from '../../ui/index.ts'
@@ -46,6 +47,8 @@ export interface Director {
   setAuto(on: boolean): void
   /** 播符合事件的劇情，播完做 then；沒有劇情可播時回傳 false，then 不會執行。 */
   play(trigger: StoryTrigger, then?: () => void): boolean
+  /** 播一段指定的對白，播完回到走路，再做 then。 */
+  say(passage: Passage, then: () => void): void
   /** 黑幕後開戰。 */
   fight(enemy: EnemyPlacement): void
   /** 立刻回到走路。 */
@@ -54,6 +57,8 @@ export interface Director {
   cutToWalk(change: () => void): void
   /** 黑幕後進入第 index 章。 */
   travel(index: number): void
+  /** 這一關結束，進入下一關。 */
+  nextAct(): void
   /** 自動存檔；場面不允許或黑幕中會略過。 */
   save(): void
 }

@@ -9,7 +9,7 @@
 
 | 指令 | 用途 |
 |---|---|
-| `npm run dev` | 開發版。`?map=spring` 跳過標題直接進圖，`&auto=1` 自動行走；帶 `?map=` 時不讀寫存檔 |
+| `npm run dev` | 開發版。`?map=spring` 跳過標題直接進圖，`&auto=1` 自動行走；`?act=<關卡 id>` 直接從那一關開始；帶這兩種參數時不讀寫存檔。跳章按鈕、數字鍵、自動行走只有帶參數（或 `?dev=1`）才有 |
 | `npm run check` | 型別檢查＋全部測試，約兩秒。**每次改完都跑** |
 | `npx vitest run tests/flow.test.ts` | 只跑一個測試檔 |
 | `npm run build` | 型別檢查＋輸出正式版到 `dist/` |
@@ -29,11 +29,12 @@
 | [characters](src/characters/CLAUDE.md) | 角色資料、敵人預告型別 `Intent`、能力計算、成長 | items |
 | [battle](src/battle/CLAUDE.md) | 戰鬥規則、平衡數值、自動打法、演出時間軸 | characters items skills |
 | [content/maps](src/content/maps/CLAUDE.md) | 地圖資料、高低與碰撞、找路、走路 | core |
-| [content/story](src/content/story/CLAUDE.md) | 章節、劇情段落、人物站位、觸發條件、景點進度 | content/maps |
-| [content/dialogue](src/content/dialogue/CLAUDE.md) | 一段對話怎麼播 | content/story |
-| [save](src/save/CLAUDE.md) | 存檔格式、檢查、轉版 | characters content/maps content/story core items |
+| [content/acts](src/content/acts/CLAUDE.md) | 一關怎麼進行：步驟、角色走位、旗標 | content/maps |
+| [content/story](src/content/story/CLAUDE.md) | 章節與每一關的內容、劇情段落、觸發條件、景點進度 | content/acts content/maps |
+| [content/dialogue](src/content/dialogue/CLAUDE.md) | 一段對話怎麼播 | content/acts |
+| [save](src/save/CLAUDE.md) | 存檔格式、檢查、轉版 | characters content/acts content/maps content/story core items |
 | [render](src/render/CLAUDE.md) | 所有 3D 畫面：主題、立牌、建物、地形、鏡頭、後製 | characters content/maps core items |
-| [ui](src/ui/CLAUDE.md) | 介面：對話框、戰鬥面板、背包、選單、標題 | battle characters content/dialogue content/story core items render save |
+| [ui](src/ui/CLAUDE.md) | 介面：對話框、戰鬥面板、背包、選單、標題 | battle characters content/dialogue content/acts content/story core items render save |
 | [app](src/app/CLAUDE.md) | 把全部接起來：場面切換、輸入、何時存檔 | 全部 |
 
 引用規則由 `tests/modules.test.ts` 自動檢查，允許表就是裡面的 `MAY_USE`：
@@ -68,8 +69,6 @@
 
 | 功能 | 資料 | 規則 | 流程與畫面 |
 |---|---|---|---|
-| 一章多關、多張圖（A1、A2） | content/story 加「關」；content/maps 多個出口 | story 的 `Tour` 判斷走到哪個出口 | app 的 `Session` 記目前在哪一關，`ExploreMode` 換圖 |
-| 旗標與條件（A16） | content/story 的 `requires` 擴充 | `StoryDirector.pick` | `Session` 持有，save 存 |
 | 對話選項（B1） | content/story 的 `StoryBeat` | content/dialogue 記游標與選了什麼 | app 的 `DialogueMode`、ui 的 `Hud` |
 | 只給動作描述的戰鬥（A11、A12、A14） | characters 寫每個動作的描述 | battle 限制指令、回合與變招 | ui 改顯示；輸了接劇情在 app 的 `BattleMode` |
 | 劇情給招式（B6） | content/story 標明給什麼 | characters 的 `Progress` | app 播完時套用，save 存 |
