@@ -6,7 +6,7 @@ import { ITEMS } from '../items/index.ts'
 import { nextUsable } from './cursor.ts'
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
-const INTENTS: Record<Intent, string> = { strike: '攻擊', charge: '蓄力', heavy: '重擊', brace: '架盾' }
+const INTENTS: Record<Intent, string> = { strike: '攻擊', charge: '蓄力', heavy: '重擊', brace: '架盾', open: '站不穩' }
 const BASIC: Record<string, { name: string; description: string }> = {
   attack: { name: '攻擊', description: `造成傷害，氣 +${BALANCE.qiAttack}` },
   defend: { name: '防禦', description: `減輕傷害，氣 +${BALANCE.qiGuard}；防住重擊可看破` },

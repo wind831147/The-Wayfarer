@@ -5,7 +5,7 @@ import { type Figure, FIGURES, type Limb, type Part } from './figures.ts'
 const WHITE = new THREE.Color('#ffffff')
 
 /** 身體擺成什麼樣子。carry 是平常；其餘是劇情與比武用的。 */
-export type BodyStance = 'carry' | 'idle' | 'step' | 'windup' | 'press' | 'strike' | 'guard' | 'down' | 'crouch' | 'sit' | 'bow'
+export type BodyStance = 'carry' | 'idle' | 'step' | 'windup' | 'press' | 'open' | 'strike' | 'guard' | 'down' | 'crouch' | 'sit' | 'bow'
 
 /** 一種樣子的數值：身體前傾、蹲多低、左右手與竹竿的位置角度。 */
 interface Shape { lean: number; drop: number; armL: number; armR: number; staff: [x: number, y: number, z: number, rx: number, ry: number, rz: number]; legs: number }
@@ -18,6 +18,7 @@ const SHAPES: Record<BodyStance, Shape> = {
   // 身體後仰、武器拉到背後，停住不動
   windup: shape({ lean: -0.42, armL: 0.9, armR: 1.4, staff: [0, 0.68, -0.72, -1.25, 0, 0], legs: 0.7 }),
   press: shape({ lean: 0.3, armL: -2.7, armR: -2.7, staff: [0, 1.22, 0.05, -0.75, 0, 0], legs: 0.6 }),
+  open: shape({ lean: 0.62, drop: 0.06, armL: -0.9, armR: -0.5, staff: [0.1, 0.24, 0.8, 1.5, 0, 0.2], legs: 0.9 }),
   strike: shape({ lean: 0.5, armL: -1.5, armR: -1.6, staff: [0, 0.5, 0.95, 1.42, 0, 0], legs: 0.8 }),
   // 武器直立擋在身前
   guard: shape({ lean: -0.06, drop: 0.08, armL: -1.35, armR: -1.35, staff: [0, 0.6, 0.42, 0.05, 0, 0.12], legs: 0.35 }),

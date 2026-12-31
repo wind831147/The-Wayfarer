@@ -16,7 +16,7 @@ export interface ScreenPoint {
 /** 戰鬥時雙方離舞台中央的距離。 */
 const STANCE = 2.2
 /** 比武的面板佔掉畫面下方，人要往上挪這麼多才看得到。 */
-const PANEL = 0.2
+const PANEL = 0.26
 /** 劇情裡的姿勢，畫出來是哪一種。 */
 const BODY: Record<Actor['pose'], BodyStance> = { stand: 'carry', crouch: 'crouch', sit: 'sit', bow: 'bow', guard: 'guard', lunge: 'strike' }
 

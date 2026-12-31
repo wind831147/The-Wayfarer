@@ -1,7 +1,7 @@
 import type { Drop, EquipSlot, Stats } from '../items/index.ts'
 
-/** 敵人的行動預告，規則見 battle 模組。 */
-export type Intent = 'strike' | 'charge' | 'heavy' | 'brace'
+/** 敵人的行動預告，規則見 battle 模組。open 是重擊被接住後站不穩，只有比武會出現，不要寫進招式表。 */
+export type Intent = 'strike' | 'charge' | 'heavy' | 'brace' | 'open'
 
 /** 頭目的一個階段：體力比例降到 from 以下時進入，之後重複 pattern。 */
 export interface BossPhase {
@@ -22,6 +22,8 @@ export interface BossPhase {
 export interface BoutDef {
   /** 重擊倍率，取代 BALANCE 的。 */
   heavyPower?: number
+  /** 重擊被接住，他下一回合站不穩：不出手，而且挨打的傷害乘上這個倍數。 */
+  openPower: number
   /** 第幾次重擊打中起，傷害減半。不顯示。 */
   mercyFrom?: number
   /** 打到這一回合還沒分出勝負，他自己喊停，算他贏。 */
@@ -30,6 +32,9 @@ export interface BoutDef {
   tells: Partial<Record<Intent, string>>
   /** 這一回合的結果：他做了什麼 → 玩家按了什麼。 */
   results: Partial<Record<Intent, { attack: string; defend: string }>>
+  /** 打倒他的那一下，和被他一般攻擊打倒的那一下，改寫這兩句。 */
+  won: string
+  lost: string
   shouts: Partial<Record<BoutShout, string>>
 }
 /** 喊話的時機：開打、第一次蓄力、重擊打中、太早防禦、又太早防禦、重擊被防住、喊停。 */

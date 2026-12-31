@@ -10,16 +10,20 @@ export class Input {
   private listeners = new Map<string, (e: KeyboardEvent) => void>()
   /** 滑鼠或手指正按在畫面的哪裡；沒按是 null。要先呼叫 watch()。 */
   pointer: { x: number; y: number } | null = null
+  /** 最近一次是用手指操作的；提示要寫手機的操作。 */
+  touch = matchMedia('(pointer: coarse)').matches
 
   constructor() {
     window.addEventListener('keydown', (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return
+      this.touch = false
       // 焦點在按鈕上時，空白鍵與 Enter 留給按鈕
       if ((e.code === 'Space' || e.code === 'Enter') && e.target instanceof HTMLButtonElement) return
       if (KEYS[e.code]) e.preventDefault()
       this.held.add(e.code)
       if (!e.repeat) this.listeners.get(e.code)?.(e)
     })
+    window.addEventListener('pointerdown', (e) => { this.touch = e.pointerType === 'touch' }, true)
     window.addEventListener('keyup', (e) => this.held.delete(e.code))
     // 切換視窗時不會收到 keyup，必須清空以免角色自己一直走
     window.addEventListener('blur', () => { this.held.clear(); this.pointer = null })

@@ -79,8 +79,8 @@ export class ActMode implements Mode {
     else this.pressed = true
   }
 
-  moveCursor(): void {
-    if (this.game.session.run?.drill) this.panel.moveChoice()
+  moveCursor(step: number): void {
+    if (this.game.session.run?.drill) this.panel.moveChoice(step)
   }
 
   click(x: number, y: number): void {

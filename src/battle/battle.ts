@@ -75,6 +75,12 @@ export class Battle {
       const bracing = this.intent === 'brace'
       const { phase } = this
       if (bracing) this.enemyAct(false, events)
+      // 比武時硬拚重擊：先被撞飛，自己那一下根本沒打到
+      const crushed = !!bout && this.intent === 'heavy'
+      if (crushed) {
+        this.enemyAct(false, events)
+        return this.close(events)
+      }
       const heroFirst = bracing || !!bout || this.hero.stats.spd >= this.enemy.stats.spd
       if (heroFirst) this.heroAttack(events)
       if (!this.result && !bracing) this.enemyAct(false, events)
@@ -86,6 +92,11 @@ export class Battle {
       this.enemyAct(guarding, events)
       if (bracing) this.chooseNext('brace')
     }
+    return this.close(events)
+  }
+
+  private close(events: BattleEvent[]): BattleEvent[] {
+    const { bout } = this.enemy.def
     this.stunned = false // 打斷與變招只影響當回合
     if (bout?.limit && !this.result && this.round >= bout.limit) this.result = 'lose'
     if (this.result) events.push({ kind: 'end', result: this.result })
@@ -154,7 +165,7 @@ export class Battle {
   }
 
   private heroAttack(events: BattleEvent[]): void {
-    const power = this.spendInsight()
+    const power = this.spendInsight() * (this.intent === 'open' ? this.enemy.def.bout!.openPower : 1)
     const braced = this.intent === 'brace'
     this.hit('hero', power, power > 1, braced, events)
     this.addQi(BALANCE.qiAttack)
@@ -174,6 +185,10 @@ export class Battle {
       this.chooseNext('charge')
       return
     }
+    if (intent === 'open') {
+      this.chooseNext('open')
+      return
+    }
     const heavy = intent === 'heavy'
     const { bout } = this.enemy.def
     if (heavy && !guarding) this.heavies++
@@ -185,6 +200,8 @@ export class Battle {
       events.push({ kind: 'insight' })
     }
     this.chooseNext(intent)
+    // 接住了，他就收不回來：下一個動作換成站不穩
+    if (heavy && guarding && bout) this.intent = 'open'
   }
 
   /** 決定下一步。頭目照招式表；一般敵人依習性隨機，但不會連續蓄力或連續架盾。 */
@@ -192,6 +209,8 @@ export class Battle {
     const { phases } = this.enemy.def
     if (phases) {
       const { pattern } = phases[this.phase]
+      // 站穩以後不甘心，從頭再來一次
+      if (previous === 'open') this.step = -1
       const from = this.step
       do this.step = (this.step + 1) % pattern.length
       // 蓄力被打斷，後面接的重擊也一併取消

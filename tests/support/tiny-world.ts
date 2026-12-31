@@ -36,7 +36,7 @@ export const CHARACTERS: Record<string, CharacterDef> = {
   hero: person('hero', { role: 'player', stats: { hp: 100, atk: 10, def: 8, spd: 10 }, skills: [{ id: SKILL, level: 2 }] }),
   friend: person('friend', {}),
   grunt: person('grunt', { role: 'enemy', stats: { hp: 10, atk: 5, def: 0, spd: 1 }, exp: 5, drops: [{ id: ITEM, chance: 1 }, { id: GEAR, chance: 1 }] }),
-  rival: person('rival', { role: 'enemy', stats: { hp: 30, atk: 5, def: 0, spd: 1 }, phases: [{ from: 1, pattern: ['strike'] }], bout: { tells: { strike: '動了' }, results: { strike: { attack: '撞上', defend: '擋住' } }, shouts: { open: '來！' } } }),
+  rival: person('rival', { role: 'enemy', stats: { hp: 30, atk: 5, def: 0, spd: 1 }, phases: [{ from: 1, pattern: ['strike'] }], bout: { openPower: 2, won: '贏了。', lost: '輸了。', tells: { strike: '動了' }, results: { strike: { attack: '撞上', defend: '擋住' } }, shouts: { open: '來！' } } }),
   chief: person('chief', { role: 'enemy', stats: { hp: 30, atk: 10, def: 0, spd: 1 }, exp: 5 }),
 }
 

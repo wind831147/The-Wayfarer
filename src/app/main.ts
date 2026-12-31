@@ -12,7 +12,8 @@ import { Session } from './session.ts'
 function boot(): void {
   const params = new URLSearchParams(location.search)
   const storage = browserStorage()
-  const settings = loadSettings(storage, matchMedia('(pointer: coarse)').matches)
+  const input = new Input()
+  const settings = loadSettings(storage, input.touch)
   // 開發用：?map=winter 跳過標題直接進入地圖，&auto=1 自動行走；?act=1-2 直接從那一關開始。這時不讀也不寫存檔。
   // ?dev=1 只打開跳章與自動行走，照常存檔
   const map = params.get('map')
@@ -31,7 +32,6 @@ function boot(): void {
   }
 
   const session = new Session()
-  const input = new Input()
   input.watch(stage.renderer.domElement)
   const game = new Game({
     session, system, field: new Field(stage), input, hud: new Hud(), panel: new ActPanel(), picture: new PictureView(), menu: new Menu(session.progress), title: new TitleScreen(), ending: new EndingScreen(), sounds,
@@ -47,7 +47,10 @@ function boot(): void {
     if (params.get('auto') === '1') game.setAuto(true)
   } else game.showTitle()
   if (import.meta.env.DEV) Object.assign(window, { game })
-  startLoop((dt) => game.update(dt), (alpha, dt) => game.render(alpha, dt))
+  startLoop((dt) => game.update(dt), (alpha, dt) => {
+    document.body.classList.toggle('touch', input.touch)
+    game.render(alpha, dt)
+  })
 }
 
 try {

@@ -20,10 +20,12 @@ const TIMING: Record<BattleEvent['kind'], { length: number; impact: number }> = 
   end: { length: 0.9, impact: 0.1 },
 }
 const LUNGE = 3.1
+/** 比武時對手每個動作往前站多少（格）：看腳就分得出來，而且「腳先動了」一定是往前。 */
+const FOOTING: Record<Intent, number> = { strike: 0.5, charge: -0.35, heavy: 0.6, brace: 0, open: 0.75 }
 const AUTO_THINK = 0.4
 
-/** 比武時的身體：站好、腳先動、往後拉、壓過來、出手、擋、坐倒。 */
-export type Stance = 'idle' | 'step' | 'windup' | 'press' | 'strike' | 'guard' | 'down'
+/** 比武時的身體：站好、腳先動、往後拉、壓過來、站不穩、出手、擋、坐倒。 */
+export type Stance = 'idle' | 'step' | 'windup' | 'press' | 'open' | 'strike' | 'guard' | 'down'
 export interface Pose { x: number; scaleX: number; scaleY: number; flash: number; stance: Stance }
 export interface Popup { side: Side; text: string; tone: 'damage' | 'strong' | 'guarded' | 'insight' | 'heal' }
 
@@ -51,6 +53,8 @@ export class BattleScene {
   private t = 0
   private applied = false
   private idle = 0
+  /** 比武時對手站的位置，慢慢移過去。 */
+  private footing = 0
 
   constructor(battle: Battle) {
     this.battle = battle
@@ -119,6 +123,7 @@ export class BattleScene {
       this.greeted = true
       this.shout(this.talk.open())
     }
+    if (this.talk) this.footing += (this.foothold - this.footing) * Math.min(1, dt * 14)
     if (this.awaiting) {
       this.guarding = false
       this.idle += dt
@@ -143,6 +148,13 @@ export class BattleScene {
     this.intent = this.battle.intent
     this.qi = this.battle.qi
     if (!this.battle.result) this.shout(this.talk?.brag(this.intent) ?? null)
+  }
+
+  private get foothold(): number {
+    const e = this.current
+    if (e?.kind === 'phase') return -0.7
+    if (e && this.applied && (e.kind === 'verdict' || e.kind === 'end')) return this.intent === 'charge' ? FOOTING.charge : 0
+    return FOOTING[this.intent]
   }
 
   private shout(text: string | null): void {
@@ -221,25 +233,25 @@ export class BattleScene {
     const pose: Pose = { x: 0, scaleX: 1, scaleY: 1, flash: 0, stance: 'idle' }
     const e = this.current
     if (side === 'hero') pose.stance = this.guarding ? 'guard' : 'idle'
-    else pose.stance = ({ strike: 'step', charge: 'windup', heavy: 'press', brace: 'guard' } as const)[this.intent]
+    else pose.stance = ({ strike: 'step', charge: 'windup', heavy: 'press', brace: 'guard', open: 'open' } as const)[this.intent]
+    if (side === 'enemy') pose.x = this.footing
     if (!e) return pose
     const { length, impact } = TIMING[e.kind]
     const after = Math.max(0, (this.t - impact) / (length - impact))
     if (e.kind === 'hit') {
       if (e.by === side) {
         const reach = this.t < impact ? (this.t / impact) ** 2 : (1 - after) ** 2
-        pose.x = reach * BOUT_LUNGE * (e.strong ? 1.15 : 1)
+        pose.x += reach * (BOUT_LUNGE * (e.strong ? 1.15 : 1) - pose.x)
         pose.stance = 'strike'
       } else if (this.t >= impact) {
         const power = e.guarded ? 0.35 : e.strong ? 2.6 : 0.8
-        pose.x = -0.45 * power * Math.sin(Math.PI * Math.min(1, after * 1.1)) + Math.sin(this.t * 55) * 0.06 * power * (1 - after)
+        pose.x += -0.45 * power * Math.sin(Math.PI * Math.min(1, after * 1.1)) + Math.sin(this.t * 55) * 0.06 * power * (1 - after)
         pose.flash = (1 - after) * (e.guarded ? 0.25 : 0.8)
       }
     } else if (e.kind === 'verdict' && side === 'enemy') {
       // 說結果的時候，他還停在剛剛的樣子；換成下一個動作要等輪到玩家
       pose.stance = this.intent === 'charge' ? 'windup' : 'idle'
     } else if (e.kind === 'phase' && side === 'enemy') {
-      pose.x = -0.7 * Math.min(1, this.t / 0.4)
       pose.stance = 'idle'
     } else if (e.kind === 'end' && (e.result === 'win' ? 'enemy' : 'hero') === side) pose.stance = 'down'
     return pose

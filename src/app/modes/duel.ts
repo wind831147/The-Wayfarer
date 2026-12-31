@@ -60,7 +60,7 @@ export class DuelMode implements Mode {
     this.choose(this.panel.selected)
   }
 
-  moveCursor(): void {
-    this.panel.moveChoice()
+  moveCursor(step: number): void {
+    this.panel.moveChoice(step)
   }
 }

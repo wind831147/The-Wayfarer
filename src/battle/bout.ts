@@ -26,7 +26,11 @@ export class BoutTalk {
   judge(intent: Intent, command: Command, events: BattleEvent[]): Verdict {
     const shift = events.find((e) => e.kind === 'phase')
     const called = events.at(-1)?.kind === 'end' && !events.some((e) => e.kind === 'hit' && e.hp === 0)
-    const text = shift?.kind === 'phase' ? shift.line : this.bout.results[intent]?.[command === 'defend' ? 'defend' : 'attack'] ?? ''
+    const answer = command === 'defend' ? 'defend' : 'attack'
+    const last = events.find((e) => e.kind === 'hit' && e.hp === 0)
+    // 被撞飛的那一句本來就是輸的樣子，不用換
+    const felled = last?.kind === 'hit' && (last.by === 'hero' ? this.bout.won : intent === 'heavy' && answer === 'attack' ? null : this.bout.lost)
+    const text = felled || (shift?.kind === 'phase' ? shift.line : this.bout.results[intent]?.[answer] ?? '')
     return { text, shout: called ? this.shout('limit') : shift ? null : this.react(intent, command, events) }
   }
 

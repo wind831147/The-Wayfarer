@@ -4,6 +4,8 @@ import type { ActRun, DrillPanel } from '../content/acts/index.ts'
 import { COMMAND_FIGURE, inkFigure } from './ink-figures.ts'
 
 type Choice = 'attack' | 'defend'
+/** 選過這麼多次，就不再寫怎麼操作。 */
+const TAUGHT = 3
 export interface Spot { x: number; y: number }
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
@@ -21,6 +23,9 @@ export class ActPanel {
   selected: Choice = 'attack'
   private readonly floats = new Map<object, HTMLElement>()
   private flash = 0
+  /** 選過幾次了。頭幾次把怎麼選、怎麼出手寫出來。 */
+  private tries = 0
+  private asking = false
 
   constructor() {
     const deed = el('deed')
@@ -46,8 +51,9 @@ export class ActPanel {
     }
   }
 
-  moveChoice(): void {
-    this.selected = this.selected === 'attack' ? 'defend' : 'attack'
+  /** 到底了就停住：連按同一個方向一定停在同一個，不用看著畫面選。 */
+  moveChoice(step: number): void {
+    this.selected = step < 0 ? 'attack' : 'defend'
   }
 
   /** above 是某個人頭頂在畫面上的位置。給 null 就全部收起來。 */
@@ -114,7 +120,7 @@ export class ActPanel {
     runs.setAttribute('aria-pressed', String(this.running))
   }
 
-  /** 比武：同一個大字面板，加上兩個人的體力。對手頭上只有「？」。 */
+  /** 比武：同一個大字面板，加上兩個人的體力。 */
   drawDuel(run: ActRun, scene: BattleScene, foe: string, above: (who: string) => Spot): void {
     el('act').hidden = false
     this.drawFloats(run, above)
@@ -128,16 +134,11 @@ export class ActPanel {
       write(`bout-${side}-name`, CHARACTERS[who].name)
       el(`bout-${side}-hp`).style.transform = `scaleX(${scene.shown[side === 'foe' ? 'enemy' : 'hero'] / max})`
     }
-    const mark = el('bout-mark')
-    // 有人在喊話時，讓出頭上的位置
-    mark.hidden = result || run.floats.some((f) => f.who === foe)
-    const at = above(foe)
-    mark.style.transform = `translate(${Math.round(at.x)}px, ${Math.round(at.y)}px) translate(-50%, -100%)`
   }
 
   private drawBout(drill: DrillPanel | null): void {
     el('bout').hidden = !drill
-    el('bout-vitals').hidden = el('bout-mark').hidden = true
+    el('bout-vitals').hidden = true
     if (!drill) return
     this.showBout(drill.result ?? drill.tell, !drill.choice, drill.choice, !!drill.result)
   }
@@ -146,6 +147,9 @@ export class ActPanel {
   private showBout(text: string, awaiting: boolean, chosen: Choice | null, result: boolean): void {
     write('bout-text', text)
     el('bout-text').classList.toggle('result', result)
+    if (this.asking && !awaiting) this.tries++
+    this.asking = awaiting
+    el('bout-how').hidden = this.tries >= TAUGHT
     for (const choice of ['attack', 'defend'] as const) {
       const b = el<HTMLButtonElement>(`bout-${choice}`)
       b.disabled = !awaiting

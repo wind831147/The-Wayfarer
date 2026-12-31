@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { Battle, BattleScene, type Command } from '../src/battle/index.ts'
+import { Battle, type BattleEvent, BattleScene, type Command, type Side } from '../src/battle/index.ts'
 import { CHARACTERS } from '../src/characters/index.ts'
 import { createRng } from '../src/core/index.ts'
 
 const { yu8, ch9 } = CHARACTERS
 const fixed = () => 0.5
 const bout = (rng: () => number = fixed) => new Battle(yu8, ch9, rng)
+
+/** 這一回合 by 打出多少傷害。 */
+const hurt = (events: BattleEvent[], by: Side) => events.reduce((n, e) => n + (e.kind === 'hit' && e.by === by ? e.damage : 0), 0)
 
 /** 照打法打完很多場。 */
 function simulate(policy: (b: Battle, hurt: number) => Command, runs = 4000) {
@@ -31,26 +34,43 @@ describe('比武的規則', () => {
     expect(b.commands).toEqual(['attack', 'defend'])
     expect(b.act('flee')).toEqual([])
     expect(b.act('attack').map((e) => (e.kind === 'hit' ? e.by : e.kind))).toEqual(['hero', 'enemy'])
+    b.phase = 1
     b.intent = 'heavy'
     expect(b.act('defend').map((e) => e.kind)).toEqual(['guard', 'hit'])
     expect(b.insight).toBe(false)
   })
 
-  it('體力剩七成五就變招，那一回合他不出手，下一回合才往後拉', () => {
+  it('開場的普攻最多兩回合：第二回合他退半步、不出手，第三回合一定往後拉', () => {
+    for (const c of ['attack', 'defend']) {
+      const b = bout()
+      expect(b.act(c).at(-1)?.kind).toBe('hit')
+      const hp = b.hero.hp
+      expect(b.act(c).at(-1)?.kind).toBe('phase')
+      expect([b.hero.hp, b.intent]).toEqual([hp, 'charge'])
+    }
+  })
+
+  it('接住重擊，他下一回合站不穩：不出手，挨的那一下重很多，之後從頭往後拉', () => {
     const b = bout()
-    const seen: string[] = []
-    while (b.phase === 0) seen.push(b.act('attack').map((e) => (e.kind === 'hit' ? e.by : e.kind)).join())
-    expect(b.enemy.hp / b.enemy.stats.hp).toBeLessThanOrEqual(0.75)
-    expect(seen.at(-1)).toBe('hero,phase')
+    const plain = hurt(b.act('attack'), 'hero')
+    b.act('attack')
+    b.act('attack')
+    expect(b.intent).toBe('heavy')
+    b.act('defend')
+    expect(b.intent).toBe('open')
+    const events = b.act('attack')
+    expect(events.map((e) => (e.kind === 'hit' ? e.by : e.kind))).toEqual(['hero'])
+    expect(hurt(events, 'hero')).toBeGreaterThan(plain * 2.5)
     expect(b.intent).toBe('charge')
   })
 
-  it('一直防禦也看得到變招：第六回合起一定開始，那一回合一樣不出手', () => {
+  it('沒接住重擊：先被撞飛，自己那一下沒打到', () => {
     const b = bout()
-    for (let i = 0; i < 5; i++) expect(b.act('defend').at(-1)?.kind).toBe('hit')
-    const hp = b.hero.hp
-    expect(b.act('defend').map((e) => e.kind)).toEqual(['guard', 'phase'])
-    expect([b.hero.hp, b.intent]).toEqual([hp, 'charge'])
+    b.intent = 'heavy'
+    const hp = b.enemy.hp
+    const events = b.act('attack')
+    expect(events.map((e) => (e.kind === 'hit' ? e.by : e.kind))).toEqual(['enemy'])
+    expect([b.enemy.hp, b.intent]).toEqual([hp, 'strike'])
   })
 
   it('第三次挨重擊，傷害減半；防住的不算一次', () => {
@@ -78,16 +98,23 @@ describe('比武的規則', () => {
 })
 
 describe('比武的平衡，對照規格的試算', () => {
-  it('看動作打：全贏，剩一半左右，不拖', () => {
-    const r = simulate((b) => (b.intent === 'heavy' ? 'defend' : 'attack'))
-    expect(r.win).toBeGreaterThan(0.99)
-    expect(r.left).toBeGreaterThan(0.4)
-    expect(r.rounds).toBeLessThan(13)
+  const read = (b: Battle) => (b.intent === 'heavy' ? 'defend' : 'attack')
+  it('看動作打：幾乎都贏，而且比一直攻擊少三回合以上', () => {
+    const [seen, mash] = [simulate(read), simulate(() => 'attack')]
+    expect(seen.win).toBeGreaterThan(0.95)
+    expect(seen.left).toBeGreaterThan(0.6)
+    expect(mash.rounds - seen.rounds).toBeGreaterThan(3)
   })
-  it('只按攻擊也會贏，但很慘', () => {
+  it('一直按攻擊：輸的比贏的多', () => {
     const r = simulate(() => 'attack')
-    expect(r.win).toBeGreaterThan(0.9)
-    expect(r.left).toBeLessThan(0.3)
+    expect(r.win).toBeGreaterThan(0.35)
+    expect(r.win).toBeLessThan(0.45)
+  })
+  it('挨一次就學會，一定贏；挨兩次才學會，六七成會贏', () => {
+    expect(simulate((b, hurt) => (hurt < 1 ? 'attack' : read(b))).win).toBeGreaterThan(0.95)
+    const r = simulate((b, hurt) => (hurt < 2 ? 'attack' : read(b)))
+    expect(r.win).toBeGreaterThan(0.55)
+    expect(r.win).toBeLessThan(0.75)
   })
   it('一直防太早：多半會輸，輸之前看過兩、三次往後拉', () => {
     const r = simulate((b) => (b.intent === 'charge' ? 'defend' : 'attack'))
@@ -133,13 +160,36 @@ describe('比武的演出', () => {
   })
 
   it('輪到玩家時寫動作，打完寫結果；變招那回合寫他退了半步', () => {
-    const { lines } = watch(['attack', 'defend', 'attack'], (b) => { b.enemy.hp = 44 })
-    expect(lines.slice(0, 4)).toEqual(['腳先動了', '兩根竹竿撞在一起。', '腳先動了', '擋住了。不太痛。'])
-    expect(lines.slice(4)).toEqual(['腳先動了', '他退了半步。'])
+    expect(watch(['attack', 'defend']).lines).toEqual(['腳先動了', '兩根竹竿撞在一起。', '腳先動了', '他退了半步。'])
+    expect(watch(['defend']).lines).toEqual(['腳先動了', '擋住了。不太痛。'])
+  })
+
+  it('接住以後看得到他站不穩，打下去說得出這一下很重', () => {
+    const { lines } = watch(['attack', 'attack', 'attack', 'defend', 'attack'])
+    expect(lines.slice(6)).toEqual(['整個人壓過來', '接住了！手麻，人沒倒。', '撲得太用力，還沒站穩', '結結實實打中了！他根本沒得擋。'])
+  })
+
+  it('打倒他的那一下寫贏的話；被打倒的那一下不寫自己沒事', () => {
+    const last = (c: Command, prepare: (b: Battle) => void) => watch([c], (b) => { b.phase = 1; prepare(b) }).lines.at(-1)
+    for (const intent of ['strike', 'charge', 'open'] as const) expect(last('attack', (b) => { b.intent = intent; b.enemy.hp = 1 })).toBe('這一下他沒躲開，一屁股坐到地上！')
+    expect(last('attack', (b) => { b.intent = 'strike'; b.hero.hp = 1 })).toBe('沒力氣擋了，一屁股坐到地上。')
+    expect(last('defend', (b) => { b.intent = 'heavy'; b.hero.hp = 1 })).toBe('沒力氣擋了，一屁股坐到地上。')
+    expect(last('attack', (b) => { b.intent = 'heavy'; b.hero.hp = b.enemy.hp = 1 })).toBe('來不及——整個人被撞飛！')
+  })
+
+  it('對手站的位置跟著動作走：腳先動了一定往前，往後拉一定往後', () => {
+    const { scene } = watch(['attack'])
+    const rest = () => { for (let i = 0; i < 60; i++) scene.update(1 / 60, false); return scene.pose('enemy').x }
+    expect(scene.intent).toBe('strike')
+    expect(rest()).toBeGreaterThan(0.3)
+    scene.command('attack')
+    while (!scene.awaiting) scene.update(1 / 60, false)
+    expect(scene.intent).toBe('charge')
+    expect(rest()).toBeLessThan(-0.2)
   })
 
   it('喊話：開打、第一次往後拉、太早防禦兩種、挨重擊、被防住', () => {
-    const { shouts, lines } = watch(['defend', 'attack', 'attack', 'defend', 'defend'], (b) => {
+    const { shouts, lines } = watch(['defend', 'attack', 'attack', 'attack', 'defend', 'defend'], (b) => {
       b.phase = 1
       b.intent = 'charge'
       b.hero.hp = b.hero.stats.hp = 999
