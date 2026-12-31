@@ -29,6 +29,8 @@ const KINDS: Record<string, (M: Mats) => THREE.Object3D> = {
   cup: (M) => group(disc(M.porcelain, 0.1, 0.15, 0.17, 0.05, 0.13, 0.3), disc(M.leaf, 0.12, 0.12, 0.01, 0.05, 0.285, 0.3)),
   inkbox: (M) => group(box(0.46, 0.18, 0.32, M.dark, 0.05, 1.02, 0.05), box(0.24, 0.07, 0.18, M.iron, 0.05, 1.2, 0.05)),
   pack: (M) => group(box(0.34, 0.16, 0.3, M.paper, 0.1, 1.02, 0.1), box(0.36, 0.03, 0.05, M.clay, 0.1, 1.17, 0.1)),
+  // 從硯盒底下掉出來的一張摺過的紙
+  sheet: (M) => { const g = group(box(0.62, 0.02, 0.42, M.paper, 0, 0.03, 0), box(0.62, 0.012, 0.02, M.straw, 0, 0.046, 0)); g.rotation.y = 0.35; g.position.set(-0.1, 0, 0.1); return g },
   shoes: (M) => group(...[[-0.28, 0.4], [-0.1, 0.4]].map(([x, z]) => box(0.14, 0.1, 0.36, M.cloth, x, 0, z)), ...[[0.16, 0.42], [0.28, 0.42]].map(([x, z]) => box(0.09, 0.08, 0.22, M.clay, x, 0, z))),
   // 掛著的竹竿，轉軸在繩子上
   pole: (M) => { const g = new THREE.Group(); const p = pole(M, 1.9); p.position.y = -0.95; g.add(p); g.position.y = 2.05; return g },

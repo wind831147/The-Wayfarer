@@ -101,3 +101,12 @@ describe.each(ACTS.map((act) => ({ act, id: act.id })))('關卡 $id', ({ act }) 
     for (const at of [...act.cast.map((c) => c.at), ...steps.flatMap(feet)]) expect(seen.has(map.idx(...at)), `${at}`).toBe(true)
   })
 })
+
+it('小人圖只從硯盒掉出來：不管先看硯盒還是先看藥包，都是看完硯盒馬上看圖', () => {
+  const act = ACTS.find((a) => a.id === 'c1-02')!
+  const all = [...flatten(act.steps)]
+  const box = all.flatMap((s) => (s.do === 'points' ? s.points : [])).find((p) => p.id === 'box')!
+  const inside = [...flatten(box.steps)].map((s) => s.do)
+  expect(all.filter((s) => s.do === 'picture')).toHaveLength(1)
+  expect(inside.filter((d) => ['press', 'picture', 'gain'].includes(d))).toEqual(['press', 'picture', 'gain'])
+})
