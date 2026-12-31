@@ -31,6 +31,9 @@ const CROUCH = 6
 const RAISE = 9
 /** 受光最多到原色的幾倍。 */
 const BRIGHTEST = 1.25
+/** 燈往後提去照路時，提燈的人自己離光遠了：補一點燈色，臉才不會發白發青。 */
+const [WHITE, WARM] = [new THREE.Color('#ffffff'), new THREE.Color('#ffa860')]
+const GLOW = 0.42
 /** 挨一下以後，痛的樣子停多久。 */
 const HURT = 0.34
 /** 受光照向上偏的面算，立牌才不會因為正對鏡頭而整片發暗。 */
@@ -72,6 +75,7 @@ export class Person implements CharacterView {
   private lamp: LampState = { lit: false, up: false, back: false, sway: 0 }
   private raised = 0
   private swing = 0
+  private warm = 0
 
   constructor(def: CharacterDef, sheets: Sheets, silhouette: boolean) {
     const load = (name?: string) => (name ? loadAtlas(name) : null)
@@ -148,7 +152,9 @@ export class Person implements CharacterView {
   }
 
   update(dt: number, time: number, talking: boolean): void {
-    this.body.material.emissiveIntensity = this.light
+    this.warm += ((this.lamp.lit && this.lamp.back ? 1 : 0) - this.warm) * (1 - Math.exp(-6 * dt))
+    this.body.material.emissive.lerpColors(WHITE, WARM, this.warm)
+    this.body.material.emissiveIntensity = this.light + GLOW * this.warm
     this.hurt = Math.max(0, this.hurt - dt)
     if (this.stance !== this.last) {
       if (this.stance === 'strike') this.heavy = this.last === 'press'

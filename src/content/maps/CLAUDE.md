@@ -38,6 +38,8 @@
 
 `tests/maps.test.ts`（每張圖走得完、樓梯接得上、不穿模）、`tests/battle.test.ts`（戰鬥舞台平坦）、`tests/dialogue.test.ts`（NPC 不被樹擋住）。
 
+- 走路會自己讓路：被一格寬的東西擋住時往旁邊讓；離石階口 `STAIRS_NEAR` 格以內往石階按，會自己靠過去。
+
 ## 還沒做的
 
 - **多個出口，各自指定通往哪張圖、從哪裡進場**（A2）：`MapRecipe.exit` 改成一份清單；判斷走到哪個在 `content/story` 的 `Tour`。

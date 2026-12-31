@@ -4,6 +4,9 @@ import { describeSave } from './save-note.ts'
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 
+/** 剛問完要不要重新開始，這段時間不收「確定」：連點兩下不能蓋掉進度。 */
+const SURE = 700
+
 export class TitleScreen {
   onContinue: () => void = () => {}
   onNew: () => void = () => {}
@@ -12,6 +15,7 @@ export class TitleScreen {
   newcomer = ''
   private hasSave = false
   private confirming = false
+  private asked = 0
 
   constructor() {
     arrowFocus(el('title'), 'button')
@@ -24,7 +28,7 @@ export class TitleScreen {
     el('title-new').addEventListener('click', () => {
       // 已有存檔時要再確認一次，避免誤觸蓋掉進度
       if (this.hasSave && !this.confirming) this.confirm(true)
-      else this.onNew()
+      else if (!this.confirming || performance.now() - this.asked > SURE) this.onNew()
     })
   }
 
@@ -47,10 +51,12 @@ export class TitleScreen {
 
   private confirm(on: boolean): void {
     this.confirming = on
+    this.asked = performance.now()
     el('title-new').textContent = on ? '確定重新開始' : '新的旅程'
     el('title-cancel').hidden = !on
     el('title-continue').hidden = on || !this.hasSave
     el('title-settings').hidden = on
     el('title-warning').hidden = !on
+    if (on) el('title-cancel').focus()
   }
 }

@@ -54,8 +54,13 @@ export class Count implements Activity {
     this.go()
   }
 
+  /** 前三杯學會怎麼數，中間就快一點；最後一杯放慢。 */
+  private get quick(): boolean {
+    return this.i >= 3 && this.i < this.step.spots.length - 1
+  }
+
   private go(): void {
-    this.floor.actor(this.step.who).travel([this.step.spots[this.i].at], POUR.pace)
+    this.floor.actor(this.step.who).travel([this.step.spots[this.i].at], this.quick ? POUR.quick : POUR.pace)
   }
 
   update(dt: number, controls: Controls): boolean {
@@ -73,7 +78,7 @@ export class Count implements Activity {
       floor.sounds.push('pour')
       this.enter('cue')
     } else if (this.phase === 'cue') {
-      if (!controls.press && this.t < POUR.cue) { floor.prompt = { label: step.label }; return false }
+      if (!controls.press && this.t < (this.quick ? POUR.brief : POUR.cue)) { floor.prompt = { label: step.label }; return false }
       floor.float(floor.hero.who, step.words[this.i], true)
       pourer.pose = 'stand'
       if (++this.i === step.spots.length) return true
@@ -90,4 +95,4 @@ export class Count implements Activity {
 }
 
 /** 數茶的節奏，單位是秒。 */
-export const POUR = { pace: 3.8, seconds: 0.7, cue: 2 } as const
+export const POUR = { pace: 3.8, quick: 5.2, seconds: 0.7, cue: 2, brief: 1.1 } as const

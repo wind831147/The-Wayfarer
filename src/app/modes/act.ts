@@ -6,6 +6,8 @@ import type { Director, Mode } from './mode.ts'
 const TAP = 0.2
 /** 手指比滑鼠慢一點；手機上按著不走，所以放寬也不會混淆。 */
 const FINGER_TAP = 0.35
+/** 對話剛結束時多點的那幾下，不當作要走過去。 */
+const SETTLE = 0.4
 
 /** 照關卡走：把輸入交給 ActRun，畫出它現在的樣子，它要求換場面時就換。 */
 export class ActMode implements Mode {
@@ -18,6 +20,9 @@ export class ActMode implements Mode {
   /** 在地上按住滑鼠多久了；沒按是 null。從別的場面按過來的不算。 */
   private dragged: number | null = null
   private pointer = { x: 0, y: 0 }
+  /** 離開這個場面之後，回來還要多久才收「點一下」。 */
+  private settling = 0
+  private ignored = false
 
   constructor(game: Director, input: Input, panel: ActPanel) {
     this.game = game
@@ -38,6 +43,7 @@ export class ActMode implements Mode {
     const run = game.session.run!
     this.pressed = false
     this.choice = null
+    this.settling = Math.max(0, this.settling - dt)
     run.update(dt, {
       dir: input.direction() ?? this.drag(dt), run: input.running || panel.running,
       press: pressed, hold: panel.holding || input.holding('KeyE', 'Space', 'Enter'), choice,
@@ -61,7 +67,7 @@ export class ActMode implements Mode {
       return input.stick ? null : game.field.heading(this.pointer.x, this.pointer.y)
     }
     const tapped = input.stick ? this.dragged < FINGER_TAP && !input.strayed : this.dragged < TAP
-    const hit = tapped && game.field.pick(this.pointer.x, this.pointer.y)
+    const hit = tapped && !this.ignored && game.field.pick(this.pointer.x, this.pointer.y)
     if (hit) game.session.run!.tap(hit.at[0] + 0.5, hit.at[1] + 0.5)
     this.dragged = null
     return null
@@ -76,6 +82,7 @@ export class ActMode implements Mode {
   exit(): void {
     this.pressed = false
     this.choice = this.dragged = null
+    this.settling = SETTLE
     this.panel.draw(null)
   }
 
@@ -92,6 +99,7 @@ export class ActMode implements Mode {
     // 手指碰到搖桿就先站住：正走去點過的地方時，燈舉起來了要停得下來。劇情安排他走的路不能停，停了就接不下去
     if (this.input.stick?.base && this.game.session.run!.free) this.game.session.walker.stop()
     this.dragged = 0
+    this.ignored = this.settling > 0
     this.pointer = { x, y }
   }
 }

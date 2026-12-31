@@ -31,6 +31,8 @@ export class Race implements Activity {
   /** 舉手的時間還剩多少，以及停下來等了多久。 */
   private waving = 0
   private waited = 0
+  /** 他站在終點等了多久。 */
+  private lonely = 0
   /** 對方先到了多久；還沒到是 null。 */
   private arrived: number | null = null
 
@@ -48,7 +50,11 @@ export class Race implements Activity {
     floor.drive(dt, controls)
     const { x, z } = floor.hero
     this.lead(dt, this.track.near(x, z))
-    if (!inZone(step.until, x, z)) return false
+    if (!inZone(step.until, x, z)) {
+      // 他到了，玩家卻在附近找不到路：一直喊，不然會以為壞了
+      if (this.arrived !== null && this.arrived > AGAIN && (this.lonely += dt) % AGAIN < dt) this.shout()
+      return false
+    }
     // 差不多同時到的，算玩家先到
     const line = this.arrived !== null && this.arrived > 0.3 ? step.behind : step.ahead
     if (line) floor.float(step.who, line)
@@ -62,7 +68,7 @@ export class Race implements Activity {
     if (this.arrived !== null || this.s >= track.length || inZone(this.step.until, runner.x, runner.z)) this.arrived = (this.arrived ?? 0) + dt
     if (this.s >= track.length) {
       runner.walker.hold()
-      runner.waving = false
+      runner.waving = (this.waving -= dt) > 0
       runner.lookAt(floor.hero.x, floor.hero.z)
       return
     }

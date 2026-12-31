@@ -38,7 +38,7 @@ export class Picture {
 
   /** 想關掉。還有該看的沒看，或還沒念落款，都不會馬上關。 */
   close(): void {
-    if (this.leaving) { if (this.held > 0.5) this.done = true; return }
+    if (this.leaving) { if (this.held > 0.25) this.done = true; return }
     if (!this.canClose) return
     if (this.seen.has(this.last)) { this.done = true; return }
     this.look(this.last)
@@ -53,4 +53,4 @@ export class Picture {
 }
 
 /** 自己移去落款之後，停多久才關。 */
-const LINGER = 3.2
+const LINGER = 1.8

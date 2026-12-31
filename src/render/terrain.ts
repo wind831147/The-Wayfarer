@@ -105,7 +105,8 @@ export function buildTerrain(map: GameMap, materials: Record<GroundKey, THREE.Ma
             const bz = pb[1] ? z1 : z0
             const u0 = d[0] ? -az * d[0] : ax * d[1]
             const u1 = d[0] ? -bz * d[0] : bx * d[1]
-            const y0 = h - 0.5
+            // 旁邊的地比這一階的底還低時，側面要一路補到地上，不然會看穿
+            const y0 = Math.min(h - 0.5, solidY(x + d[0], z + d[1]))
             layer('stone').add([[ax, y0, az], [bx, y0, bz], [bx, y, bz], [ax, y, az]], [d[0], 0, d[1]],
               [[u0 / 4, y0 / 4], [u1 / 4, y0 / 4], [u1 / 4, y / 4], [u0 / 4, y / 4]], [0.7, 0.7, 0.8, 0.8])
           }

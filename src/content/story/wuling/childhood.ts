@@ -45,9 +45,9 @@ const follow: ActDef = {
       stops: [
         { kind: 'stairs', at: [26, 19], half: '今天石階好亮。' },
         { kind: 'lantern', at: [31, 19], back: [23, 16], hint: '燈籠停了，先別動。' },
-        { kind: 'lantern', at: [39, 19], back: [31, 19] },
+        { kind: 'lantern', at: [39, 19], back: [31, 19], hint: '先別動。' },
         { kind: 'stairs', at: [40, 34] },
-        { kind: 'lantern', at: [44, 37], back: [39, 30] },
+        { kind: 'lantern', at: [44, 37], back: [39, 30], hint: '先別動。' },
       ],
       // 她到了墳前，他也下了石階，就自動躲到牆角
       until: [[34, 29], [16, 14]],
@@ -58,7 +58,8 @@ const follow: ActDef = {
 const graves: ActDef = {
   id: 'c1-01b', title: '墳前', map: 'wuling-town', tone: 'night', seamless: true,
   hero: { who: YU, at: [48, 35], face: 'e' }, cast: [{ who: MOM, at: [50, 37], face: 'n', lamp: true }],
-  noRun: '不能跑。有聲音。',
+  // 這一關能走動時，娘早就知道他在了，不必再怕有聲音
+  noRun: '娘說過，這裡不能跑。',
   things: [{ id: 'tray', kind: 'tray', at: [43, 13] }, ...POURED.map((at, i) => ({ id: `cup-${i + 1}`, kind: 'cup', at, hidden: true }))],
   steps: [
     { do: 'fence', fences: [] },
@@ -197,7 +198,7 @@ const inkbox: ActDef = {
         { do: 'gain', keepsake: 'chart' },
         { do: 'when', is: { c1_saw_pack: '是' }, then: [], else: [float(YU, '還有一包。')] },
       ] },
-      { id: 'pack', at: [41, 8], on: [40, 8, DESK], label: '看藥包', steps: [{ do: 'flag', set: { c1_saw_pack: '是' } }, say('c1-02-pack', act('折得方方正正，一個角塞進另一個角裡。'), yu('我折就會散。'))] },
+      { id: 'pack', at: [40, 9], on: [40, 8, DESK], label: '看藥包', steps: [{ do: 'flag', set: { c1_saw_pack: '是' } }, say('c1-02-pack', act('折得方方正正，一個角塞進另一個角裡。'), yu('我折就會散。'))] },
       { ...EMPTY, after: ['box'] },
       ...YARD,
     ] },
@@ -286,7 +287,7 @@ const race: ActDef = {
     float(CH, '比誰先到竹林！數到三——三！'),
     { do: 'hint', text: '按住 Shift　跑', touch: '點右下角的「跑」', stick: '推到底　跑', until: 'run' },
     { do: 'fence', fences: [{ zone: [[38, 26], [4, 2]], who: CH, text: '這邊！' }] },
-    { do: 'race', who: CH, route: [[35, 7], [32, 7], [32, 10], [25, 11], [23, 12], [23, 17], [18, 19], [8, 19]], calls: [[23, 12], [18, 19]], shout: '這邊！', until: [[8, 17], [2, 5]] },
+    { do: 'race', who: CH, route: [[35, 7], [32, 7], [32, 10], [25, 11], [23, 12], [23, 17], [18, 19], [8, 19]], calls: [[23, 12], [18, 19]], shout: '這邊！', until: [[8, 16], [4, 7]] },
   ],
 }
 
@@ -301,7 +302,7 @@ const bout: ActDef = {
       { zone: [[8, 25], [8, 1]], who: YU, text: '先打完。' },
       { zone: [[29, 20], [3, 2]], who: CH, text: '我家的門，不能推。瓦會掉。' },
     ] },
-    { do: 'race', who: CH, route: [[58, 19], [58, 33], [40, 33], [35, 30], [33, 27]], calls: [[58, 33], [40, 33]], shout: '這邊！', until: [[23, 23], [15, 9]], ahead: '我讓你的。', behind: '我等到打瞌睡了。' },
+    { do: 'race', who: CH, route: [[58, 19], [58, 33], [40, 33], [35, 30], [33, 27]], calls: [[58, 33], [40, 33]], shout: '這邊！', until: [[23, 23], [16, 12]], ahead: '我讓你的。', behind: '我等到打瞌睡了。' },
     goal('分出勝負'),
     { do: 'camera', view: { shot: 'battle', look: [30, 27], dist: 23, seconds: 1.4 } },
     { do: 'move', who: CH, stops: [[33, 27]], speed: 5, face: 'w' },
@@ -347,13 +348,14 @@ const whistle: ActDef = {
     { do: 'pose', who: CH, pose: 'stand' },
     { do: 'camera', view: { look: [30, 24], dist: 24, seconds: 1.2 } },
     goal('把竹枝插進最左邊的小洞'), // 補
-    { do: 'move', who: CH, stops: [[31, 24]], speed: 3, face: 'w' },
+    // 站開一點，他說話時才不會蓋住小洞
+    { do: 'move', who: CH, stops: [[34, 24]], speed: 3, face: 'w' },
     { do: 'points', need: ['twig'], points: [
-      { id: 'twig', at: [28, 22], on: [28, 21, 0.5], label: '插竹枝', steps: [
+      { id: 'twig', at: [28, 22], on: [28, 21.7, 1.9], label: '插竹枝', steps: [
         { do: 'pose', who: YU, pose: 'stand', face: 'n' },
         sound('knock'),
         { do: 'when', is: WON, then: [{ do: 'thing', show: ['twig-leaf'] }], else: [{ do: 'thing', show: ['twig-bare'] }] },
-        float(CH, '贏一場插一根！這排洞，我要先插滿！'),
+        { do: 'when', is: WON, then: [float(CH, '贏一場插一根！這排洞，我要先插滿！')], else: [float(CH, '這根算我的！你插，我看著！')] },
       ] },
       { id: 'ch', who: CH, label: '說話', again: true, quiet: true, steps: [say('c1-03-ch', ch('插啊。洞又不會咬你。'))] },
     ] },
@@ -370,7 +372,9 @@ const whistle: ActDef = {
     { do: 'wait', seconds: 1 },
     { do: 'thing', show: ['split'] },
     sound('knock'),
+    goal('撿起掉下來的竹子'),
     { do: 'points', need: ['split'], points: [{ id: 'split', at: [29, 23], label: '撿起裂開的竹子', steps: [{ do: 'thing', hide: ['split'] }] }] },
+    goal(''),
     { do: 'press', label: '吹' },
     sound('whistle'),
     say('c1-03-blow', act('（嗶！程不讓跳了起來。）')),
@@ -382,10 +386,10 @@ const whistle: ActDef = {
       ch('以後你吹這個，我就來打。不准賴。'),
       yu('好。')),
     // 先安靜一下，再把東西看清楚，才慢慢變黑
-    { do: 'wait', seconds: 1.3 },
+    { do: 'wait', seconds: 1.8 },
     { do: 'gain', keepsake: 'whistle' },
     { do: 'flag', set: { c1_whistle: '有' } },
-    { do: 'wait', seconds: 3.2 },
+    { do: 'wait', seconds: 5 },
   ],
 }
 

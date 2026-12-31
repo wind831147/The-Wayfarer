@@ -3,6 +3,8 @@ import { findPath } from './pathfinding.ts'
 import type { Dir, Pt } from './types.ts'
 
 const RADIUS = 0.28
+/** 離石階口這麼幾格以內，往石階按就會自己靠過去。 */
+const STAIRS_NEAR = 2
 
 /** 角色移動與碰撞（不含任何渲染）。座標為連續值，格心在 .5。 */
 export class Walker {
@@ -104,9 +106,26 @@ export class Walker {
       })
       way = open.length > 1 ? (across >= 0.5 ? 1 : -1) : open[0] ?? 0
     }
+    if (!way) way = this.towardStairs(ahead, z ? 'x' : 'z', plus, minus)
     if (!way) return
     const [nx, nz] = z ? [this.x + way * step, this.z] : [this.x, this.z + way * step]
     if (this.fits(nx, nz)) [this.x, this.z] = [nx, nz]
+  }
+
+  /** 站在石階口旁邊往石階的方向按：自己靠過去，不會按了沒反應。回傳往哪一邊。 */
+  private towardStairs(ahead: Dir, axis: 'x' | 'z', plus: Dir, minus: Dir): number {
+    const { map } = this
+    const [cx, cz] = this.cell
+    const [dx, dz] = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] }[ahead]
+    for (let far = 1; far <= STAIRS_NEAR; far++) {
+      for (const side of [1, -1]) {
+        const at = (k: number): Pt => (axis === 'x' ? [cx + side * k, cz] : [cx, cz + side * k])
+        const [x, z] = at(far)
+        if (!map.inside(x + dx, z + dz) || map.terrain[map.idx(x + dx, z + dz)] !== 'stairs' || !map.canStep(x, z, ahead)) continue
+        if (Array.from({ length: far }, (_, k) => at(k)).every(([px, pz]) => map.canStep(px, pz, side > 0 ? plus : minus))) return side
+      }
+    }
+    return 0
   }
 
   /** 以中心格為準，碰撞框碰到的每一格都必須能從中心格走過去。 */
