@@ -107,7 +107,10 @@ export class ActPanel {
     const lesson = el('lesson')
     lesson.hidden = !hint
     if (hint) {
-      write('lesson', hint.text)
+      for (const [part, text] of [['.by-keys', hint.text], ['.by-touch', hint.touch ?? hint.text]] as const) {
+        const span = lesson.querySelector(part)!
+        if (span.textContent !== text) span.textContent = text
+      }
       if (hint.flash !== this.flash) {
         lesson.classList.remove('again')
         void lesson.offsetWidth // 重新觸發動畫

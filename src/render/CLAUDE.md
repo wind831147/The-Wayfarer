@@ -18,6 +18,7 @@
 | `sprites.ts` | 植物與石頭的像素立牌 `SPRITES` |
 | `structures.ts` | 房子等 3D 模型 `STRUCTURES` |
 | `act-view.ts` | `ActView`：照關卡走時多畫的東西：鋪在地上的燈籠光圈、可以做事的光點、小物的顯示與隱藏、晃動的竹竿 |
+| `pour-view.ts` | `PourView`：倒茶的壺、茶水與熱氣 |
 | `character-view.ts`、`figures.ts` | `CharacterView`：人物，目前是積木人；有造型資料（`FIGURES`）的會動手腳、拿竹竿、提燈籠，其餘是一個方塊。換成圖只要改這兩個檔 |
 | `icons.ts` | `iconFor`：裝備與道具圖示 |
 | `particles.ts`、`pixel.ts` | 飄落物、像素畫布與密度 `PPU` |

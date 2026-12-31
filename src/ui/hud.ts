@@ -125,7 +125,9 @@ export class Hud {
       // 螢幕報讀器一次讀整句，不跟著逐字更新
       el('line-full').textContent = who ? `${who.name}：${d.line.text}` : d.line.text
     }
-    el('line').textContent = d.visible
+    // 還沒出現的字先佔位子，換行從一開始就是最後的樣子
+    el('line-shown').textContent = d.visible
+    el('line-rest').textContent = d.line.text.slice(d.visible.length)
     el('next').classList.toggle('ready', d.complete)
   }
 

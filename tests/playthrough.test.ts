@@ -48,6 +48,18 @@ describe('第一章・霧嶺村', () => {
     expect(play.written.at(-1)!.flags.c1_first_result).toBe('輸')
   }, 30_000)
 
+  it.each([['全打對', '否', ['好險。', '一片、兩片……算了，一把。']], ['撞到額頭', '是', ['一片、兩片……算了，一把。']]] as const)('對練%s，都要撿一次茶葉', async (_, spilled, words) => {
+    const play = start({ chapter: 'wuling', act: 'c1-02', flags: {} })
+    await play.resume()
+    const said: string[] = []
+    const right = (text: string) => (/晃過來|又晃/.test(text) ? 'defend' : 'attack') as 'attack' | 'defend'
+    await playActs(play, () => {
+      for (const f of play.session.run?.floats ?? []) if (['好險。', '一片、兩片……算了，一把。'].includes(f.text) && !said.includes(f.text)) said.push(f.text)
+      return play.session.run?.def.id === 'c1-03'
+    }, { choose: spilled === '否' ? right : () => 'attack' })
+    expect([play.session.run!.flags.c1_spilled, said]).toEqual([spilled, words])
+  }, 30_000)
+
   it.each(acts!.map((a) => a.id))('從 %s 的開頭接著玩，走得到最後', async (act) => {
     const play = start({ chapter: 'wuling', act, flags: { c1_spilled: '是', c1_first_result: '輸' } })
     await play.resume()

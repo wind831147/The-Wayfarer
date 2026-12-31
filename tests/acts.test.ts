@@ -63,9 +63,9 @@ describe('浮字、提示、按鍵', () => {
   })
 
   it('跑步提示：兩秒沒跑再亮一次，跑了三步就收起來', () => {
-    const { run, wait } = play([{ do: 'hint', text: '按住跑', until: 'run' }, { do: 'reach', zone: [[50, 0], [1, 12]] }], { run: true, cast: [] })
+    const { run, wait } = play([{ do: 'hint', text: '按住跑', touch: '點一下跑', until: 'run' }, { do: 'reach', zone: [[50, 0], [1, 12]] }], { run: true, cast: [] })
     wait(2.1, EAST)
-    expect(run.hint).toEqual({ text: '按住跑', flash: 1 })
+    expect(run.hint).toEqual({ text: '按住跑', touch: '點一下跑', flash: 1 })
     wait(0.5, { ...EAST, run: true })
     expect(run.hint).toBeNull()
   })
@@ -296,14 +296,17 @@ describe('跟著走', () => {
   })
 })
 
-it('數茶：按了馬上數，沒按兩秒後自己數；最後多亮一次，數不到東西', () => {
-  const spots = [1, 2, 3].map((i) => ({ at: [15 + i * 2, 5] as Pt, thing: `cup${i}` }))
+it('數茶：按了馬上數，沒按兩秒後自己數；最後一杯數完，按鍵馬上收掉', () => {
+  const spots = [1, 2, 3].map((i) => ({ at: [15 + i * 2, 5] as Pt, over: [16 + i * 2, 4] as Pt, thing: `cup${i}` }))
   const { run, until, done, said } = play([{ do: 'count', who: 'mom', spots, words: ['一', '二', '三'], label: '數' }])
+  until(() => !!run.pour)
+  expect(run.pour).toMatchObject({ x: 18.5, z: 4.5 })
   let lit = 0
   let was = false
   const count = () => { const on = !!run.prompt; if (on && !was) lit++; was = on; return { press: on && lit === 1 } }
   until(done, count)
-  expect([lit, [...run.things]]).toEqual([4, ['cup1', 'cup2', 'cup3']])
+  expect([lit, [...run.things]]).toEqual([3, ['cup1', 'cup2', 'cup3']])
+  expect([run.prompt, run.pour]).toEqual([null, null])
   expect(run.sounds).toEqual(['pour', 'pour', 'pour'])
   expect(said.join('')).toBe('一二三')
 })

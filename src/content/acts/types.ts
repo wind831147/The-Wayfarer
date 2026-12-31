@@ -126,8 +126,8 @@ export type Step =
   | { do: 'reach'; zone: Zone }
   /** 頭上一行字，不停住操作。after 是幾秒後才出現。 */
   | { do: 'float'; who: string; text: string; after?: number }
-  /** 系統提示。until：walk、run 是走或跑了三步就收；數字是停留幾秒。after 是幾秒後才出現。 */
-  | { do: 'hint'; text: string; until: 'walk' | 'run' | number; after?: number }
+  /** 系統提示。touch 是用手指玩的人看到的寫法。until：walk、run 是走或跑了三步就收；數字是停留幾秒。after 是幾秒後才出現。 */
+  | { do: 'hint'; text: string; touch?: string; until: 'walk' | 'run' | number; after?: number }
   /** 從現在起走不出去的地方，取代之前的。 */
   | { do: 'fence'; fences: Fence[] }
   /** 玩家自由走，把 need 裡的點都做完才往下。tally 是做完第幾個時多發生的事。 */
@@ -137,11 +137,12 @@ export type Step =
   /** 跟著一個人走，照她的路線與停的地方。route 要從主角站的地方開始，遠近是沿著它算的。handover 是幾秒後玩家才能動。
    *  她走完全程、主角也在 until 裡就做完；until 要大到不必走進她的燈光。 */
   | { do: 'follow'; who: string; route: Pt[]; stops: Stop[]; until: Zone; handover?: number; says: FollowSays }
-  /** 跟著聲音按：她走到每個位置，變出小物，亮一下按鍵。最後再亮一次，數不到東西。 */
-  | { do: 'count'; who: string; spots: { at: Pt; thing: string }[]; words: string[]; label: string }
+  /** 跟著聲音按：她走到每個位置，變出小物，亮一下按鍵。數完就收。
+   *  at 是她站的地方，在 over（倒進哪裡）的西邊，面向東倒。 */
+  | { do: 'count'; who: string; spots: { at: Pt; over: Pt; thing: string }[]; words: string[]; label: string }
   /** 放開方向鍵站好幾秒。 */
   | { do: 'stance'; hint: string; seconds: number; moved: string }
-  /** 原地對練，不會輸。spill 是第一次撞到時發生的事，clean 是從頭到尾沒撞到。 */
+  /** 原地對練，不會輸。spill 是第一次撞到時發生的事，clean 是從頭到尾沒撞到，打完才發生。 */
   | { do: 'drill'; rounds: DrillRound[]; spill: Step[]; clean: Step[] }
   /** 賽跑：對方跑在前面，每個轉彎回頭喊一次。 */
   | { do: 'race'; who: string; route: Pt[]; calls: Pt[]; shout: string; until: Zone; ahead?: string; behind?: string }

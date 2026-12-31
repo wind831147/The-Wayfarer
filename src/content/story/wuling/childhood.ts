@@ -22,6 +22,8 @@ const BACK: Pt[] = [[52, 31], [56, 31], [60, 31], [64, 31], [68, 31]]
 /** 母親先倒前排，由西往東；再倒後排，由東往西，最後停在離牆角最近的那座。 */
 const POURED = [...FRONT, ...[...BACK].reverse()]
 const south = ([x, z]: Pt): Pt => [x, z + 1]
+/** 倒茶時站在碑的西南邊：背對躲著的人，又不會擋住茶盞。 */
+const beside = ([x, z]: Pt): Pt => [x - 1, z + 1]
 
 const follow: ActDef = {
   id: 'c1-01', title: '十一杯茶', map: 'wuling-town', tone: 'night',
@@ -32,7 +34,7 @@ const follow: ActDef = {
     { do: 'pose', who: YU, pose: 'crouch' },
     sound('drip'),
     { do: 'fence', fences: [{ zone: [[8, 14], [5, 8]], who: YU, text: '那邊沒有燈。' }] },
-    { do: 'hint', text: 'WASD 走路　或按住滑鼠', until: 'walk', after: 1.4 },
+    { do: 'hint', text: 'WASD 走路　或按住滑鼠', touch: '手指按著地面　往那邊走', until: 'walk', after: 1.4 },
     float(YU, '天還沒亮，娘要去哪裡？', 2),
     { do: 'follow', who: MOM, handover: 1.4,
       route: [[47, 8], [47, 10], [38, 10], [25, 11], [23, 12], [23, 18], [26, 19], [39, 19], [40, 22], [40, 34], [44, 37], [50, 37]],
@@ -60,7 +62,12 @@ const graves: ActDef = {
     { do: 'pose', who: YU, pose: 'crouch' },
     // 十一座墳全進畫面，阿歸在左邊
     { do: 'camera', view: { look: [60, 35], dist: 34, seconds: 1.6 } },
-    { do: 'count', who: MOM, label: '數', words: ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一'], spots: POURED.map((at, i) => ({ at: south(at), thing: `cup-${i + 1}` })) },
+    goal('數一數，娘倒了幾杯'), // 補
+    { do: 'count', who: MOM, label: '數', words: ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一'], spots: POURED.map((at, i) => ({ at: beside(at), over: at, thing: `cup-${i + 1}` })) },
+    // 數完了，目標和按鍵馬上換掉：他想看清楚，往前挪了一步
+    goal('靠近一點看'), // 補
+    { do: 'press', label: '探頭看', auto: 4 },
+    goal(''),
     { do: 'pose', who: YU, pose: 'stand' },
     { do: 'move', who: YU, stops: [[49, 35]], speed: 2, wait: true, face: 'e' },
     sound('snap'),
@@ -145,6 +152,7 @@ const inkbox: ActDef = {
     { id: 'inkbox', kind: 'inkbox', at: [39, 8] }, { id: 'pack', kind: 'pack', at: [40, 8] }, { id: 'sheet', kind: 'sheet', at: [39, 9], hidden: true }, { id: 'shoes', kind: 'shoes', at: [43, 8] },
     { id: 'pole', kind: 'pole', at: [48, 12] }, { id: 'pole-down', kind: 'pole-down', at: [46, 13], hidden: true },
     { id: 'tray', kind: 'tray', at: [43, 13] }, { id: 'tray-over', kind: 'tray-over', at: [43, 13], hidden: true },
+    { id: 'pole-rolled', kind: 'pole-down', at: [44, 13], hidden: true },
     { id: 'leaves-1', kind: 'leaves', at: [41, 13], hidden: true }, { id: 'leaves-2', kind: 'leaves', at: [43, 11], hidden: true }, { id: 'leaves-3', kind: 'leaves', at: [45, 13], hidden: true },
   ],
   steps: [
@@ -210,14 +218,27 @@ const inkbox: ActDef = {
     { do: 'thing', hide: ['pole'], show: ['pole-down'] },
     sound('knock'),
     { do: 'camera', view: { seconds: 1 } },
-    { do: 'when', is: { c1_spilled: '是' }, then: [
-      goal('把茶葉撿起來'), // 補
-      { do: 'points', need: ['t1', 't2', 't3'], tally: { 1: [float(YU, '一片、兩片……算了，一把。')] }, points: [
-        ...([[41, 13], [43, 11], [45, 13]] as Pt[]).map((at, i): Point => ({ id: `t${i + 1}`, at, label: '撿', steps: [sound('rustle'), { do: 'thing', hide: [`leaves-${i + 1}`] }] })),
-        EMPTY,
-      ] },
-      goal(''),
-    ], else: [float(YU, '好險。'), { do: 'wait', seconds: 1.4 }] },
+    // 沒撞到的人也要撿茶葉：竹竿停在竹篩前面一寸，鬆一口氣，它又滾了半圈
+    { do: 'when', is: { c1_spilled: '否' }, then: [
+      { do: 'wait', seconds: 0.4 },
+      float(YU, '好險。'),
+      { do: 'wait', seconds: 1.5 },
+      { do: 'thing', hide: ['pole-down'], show: ['pole-rolled'] },
+      sound('knock'),
+      { do: 'wait', seconds: 0.35 },
+      sound('spill'),
+      { do: 'thing', hide: ['tray'], show: ['tray-over', 'leaves-1', 'leaves-2', 'leaves-3'] },
+      { do: 'pose', who: YU, pose: 'stand', face: 'w' },
+      { do: 'wait', seconds: 1.1 },
+    ] },
+    goal('把茶葉撿起來'), // 補
+    { do: 'points', need: ['t1', 't2', 't3'], tally: { 1: [float(YU, '一片、兩片……算了，一把。')] }, points: [
+      ...([[41, 13], [43, 11], [45, 13]] as Pt[]).map((at, i): Point => ({ id: `t${i + 1}`, at, label: '撿茶葉', steps: [sound('rustle'), { do: 'thing', hide: [`leaves-${i + 1}`] }] })),
+      EMPTY,
+    ] },
+    // 茶葉放回篩子裡，擺回原位
+    { do: 'thing', hide: ['tray-over'], show: ['tray'] },
+    goal(''),
     { do: 'put', who: CH, at: [32, 7], face: 'e' },
     { do: 'move', who: CH, stops: [[35, 7]], face: 's' },
     { do: 'camera', view: { look: [40, 10], dist: 26, seconds: 1 } },
@@ -235,9 +256,9 @@ const inkbox: ActDef = {
 const race: ActDef = {
   id: 'c1-03', title: '籬笆外', map: 'wuling-town', tone: 'qing', seamless: true, run: true,
   hero: { who: YU, at: [46, 12], face: 'w' }, cast: [{ who: CH, at: [35, 7], face: 's' }],
-  things: [{ id: 'pack', kind: 'pack', at: [40, 8] }, { id: 'shoes', kind: 'shoes', at: [43, 8] }, { id: 'pole-down', kind: 'pole-down', at: [46, 13] }, { id: 'tray', kind: 'tray', at: [43, 13], hidden: true }],
+  things: [{ id: 'pack', kind: 'pack', at: [40, 8] }, { id: 'shoes', kind: 'shoes', at: [43, 8] }, { id: 'pole-down', kind: 'pole-down', at: [46, 13], hidden: true }, { id: 'pole-rolled', kind: 'pole-down', at: [44, 13], hidden: true }, { id: 'tray', kind: 'tray', at: [43, 13] }],
   steps: [
-    { do: 'when', is: { c1_spilled: '否' }, then: [{ do: 'thing', show: ['tray'] }] },
+    { do: 'when', is: { c1_spilled: '是' }, then: [{ do: 'thing', show: ['pole-down'] }], else: [{ do: 'thing', show: ['pole-rolled'] }] },
     goal('去籬笆那邊'),
     { do: 'camera', view: { seconds: 0.8 } },
     { do: 'fence', fences: [{ zone: STAIR_MOUTH, who: CH, text: '喂！我站很久了！' }] },
@@ -254,7 +275,7 @@ const race: ActDef = {
       ch('打完就知道。先說好，輸的不准哭。')),
     goal('跑到竹林'),
     float(CH, '比誰先到竹林！數到三——三！'),
-    { do: 'hint', text: '按住 Shift　跑', until: 'run' },
+    { do: 'hint', text: '按住 Shift　跑', touch: '點右下角的「跑」', until: 'run' },
     { do: 'fence', fences: [{ zone: [[38, 26], [4, 2]], who: CH, text: '這邊！' }] },
     { do: 'race', who: CH, route: [[35, 7], [32, 7], [32, 10], [25, 11], [23, 12], [23, 17], [18, 19], [8, 19]], calls: [[23, 12], [18, 19]], shout: '這邊！', until: [[8, 17], [2, 5]] },
   ],
@@ -332,7 +353,7 @@ const whistle: ActDef = {
     { do: 'wait', seconds: 1 },
     { do: 'thing', show: ['split'] },
     sound('knock'),
-    { do: 'points', need: ['split'], points: [{ id: 'split', at: [29, 23], label: '撿起來', steps: [{ do: 'thing', hide: ['split'] }] }] },
+    { do: 'points', need: ['split'], points: [{ id: 'split', at: [29, 23], label: '撿起裂開的竹子', steps: [{ do: 'thing', hide: ['split'] }] }] },
     { do: 'press', label: '吹' },
     sound('whistle'),
     say('c1-03-blow', act('（嗶！程不讓跳了起來。）')),

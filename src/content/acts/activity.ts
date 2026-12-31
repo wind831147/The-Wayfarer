@@ -22,14 +22,16 @@ export interface Activity {
 
 /** 頭上的一行字。big 是數茶那種要大的字。 */
 export interface Float { who: string; text: string; left: number; big?: boolean }
-/** 系統提示；flash 加一就再亮一次。 */
-export interface Hint { text: string; flash: number }
+/** 系統提示；flash 加一就再亮一次。touch 是用手指玩的人看到的寫法，沒有就一樣。 */
+export interface Hint { text: string; touch?: string; flash: number }
 /** 畫面下方的按鍵。held 是按住了幾成。 */
 export interface Prompt { label: string; held?: number }
 /** 光點：可以做事的地方。at 是走過去要站的格子，over 是光點浮在哪裡（y 是離地多高）；near 是現在按下去就會做的那一個；must 是目前任務要做的，不是順便看看。 */
 export interface Mark { at: Pt; over: { x: number; z: number; y: number }; near: boolean; must: boolean }
 /** 燈籠照到的圈。hot 是正在判定；next 是馬上要變成多大；aside 是照著別處，不判定，不用畫圈。 */
 export interface Ring { x: number; z: number; r: number; hot: boolean; next?: number; aside?: boolean }
+/** 正在倒茶：倒進哪裡（世界座標），倒到幾成。 */
+export interface Pour { x: number; z: number; k: number }
 /** 原地對練的畫面：對手的動作描述，或這一下的結果。 */
 export interface DrillPanel {
   tell: string
@@ -58,6 +60,7 @@ export interface ActFloor {
   marks: Mark[]
   ring: Ring | null
   drill: DrillPanel | null
+  pour: Pour | null
   /** 就地要維持多久，0..1；null 是不顯示。 */
   meter: number | null
   /** 畫面多暗，0..1。 */

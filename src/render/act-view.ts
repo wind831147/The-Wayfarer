@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import type { GameMap, Pt } from '../content/maps/index.ts'
+import { type Pour, PourView } from './pour-view.ts'
 import type { Mats } from './town/build.ts'
 import { buildThing } from './town/things.ts'
 
@@ -13,6 +14,8 @@ interface Scene {
   marks: Mark[]
   /** 看得到的小物。 */
   things: ReadonlySet<string>
+  /** 正在倒茶：倒進哪裡，倒到幾成。 */
+  pour: Pour | null
   /** 原地對練：竹竿這時怎麼晃。 */
   drill: { foe: 'swing' | 'away' | 'spin'; choice: string | null; bumped: boolean; time: number } | null
 }
@@ -89,6 +92,7 @@ export class ActView {
   private readonly chosen: Disc
   private readonly things = new Map<string, THREE.Object3D>()
   private pole: THREE.Object3D | null = null
+  private readonly tea: PourView
   private readonly gem = new THREE.OctahedronGeometry(0.17)
 
   constructor(map: GameMap) {
@@ -97,7 +101,8 @@ export class ActView {
     this.edge = new Disc(map, 0.965, '#ffd08a', (k) => Math.sin(Math.PI * k))
     this.warning = new Disc(map, 0.95, '#ff6a3c', (k) => Math.sin(Math.PI * k))
     this.chosen = new Disc(map, 0.86, '#ffe2a0', (k) => Math.sin(Math.PI * k))
-    this.object.add(this.pool.mesh, this.edge.mesh, this.warning.mesh, this.chosen.mesh)
+    this.tea = new PourView(map)
+    this.object.add(this.tea.object, this.pool.mesh, this.edge.mesh, this.warning.mesh, this.chosen.mesh)
   }
 
   /** 換上這一關的小物。materials 是地圖共用的材質，四季沒有。 */
@@ -131,7 +136,8 @@ export class ActView {
     rotation.x = drill?.foe === 'spin' && !drill.choice ? 0.35 : 0
   }
 
-  update(time: number, { ring: light, marks, things, drill }: Scene): void {
+  update(time: number, { ring: light, marks, things, drill, pour }: Scene): void {
+    this.tea.update(time, pour)
     const ring = light?.aside ? null : light
     for (const [id, view] of this.things) view.visible = things.has(id)
     this.swing(time, drill)

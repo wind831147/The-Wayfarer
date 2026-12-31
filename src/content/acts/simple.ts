@@ -40,12 +40,12 @@ export function stance(floor: ActFloor, step: Extract<Step, { do: 'stance' }>): 
   }
 }
 
-/** 走到每座墳前倒茶，每倒一杯亮一下按鍵。 */
+/** 走到每座墳前倒茶，每倒一杯亮一下按鍵。最後一杯數完就結束，按鍵不留在畫面上。 */
 export class Count implements Activity {
   private readonly floor: ActFloor
   private readonly step: Extract<Step, { do: 'count' }>
   private i = 0
-  private phase: 'walk' | 'pour' | 'cue' | 'last' = 'walk'
+  private phase: 'walk' | 'pour' | 'cue' = 'walk'
   private t = 0
 
   constructor(floor: ActFloor, step: Extract<Step, { do: 'count' }>) {
@@ -63,9 +63,12 @@ export class Count implements Activity {
     const pourer = floor.actor(step.who)
     this.t += dt
     if (this.phase === 'walk') {
-      if (!pourer.travelling) { this.enter('pour'); pourer.turn('n'); pourer.pose = 'bow' }
+      if (!pourer.travelling) { this.enter('pour'); pourer.turn('e'); pourer.pose = 'bow' }
     } else if (this.phase === 'pour') {
+      const [x, z] = step.spots[this.i].over
+      floor.pour = { x: x + 0.5, z: z + 0.5, k: Math.min(1, this.t / POUR.seconds) }
       if (this.t < POUR.seconds) return false
+      floor.pour = null
       floor.show(step.spots[this.i].thing)
       floor.sounds.push('pour')
       this.enter('cue')
@@ -73,11 +76,9 @@ export class Count implements Activity {
       if (!controls.press && this.t < POUR.cue) { floor.prompt = { label: step.label }; return false }
       floor.float(floor.hero.who, step.words[this.i], true)
       pourer.pose = 'stand'
-      if (++this.i < step.spots.length) { this.enter('walk'); this.go() } else this.enter('last')
-    } else if (this.t > POUR.beat) {
-      // 沒有第十二杯，按鍵卻照同樣的節奏再亮一次
-      floor.prompt = { label: step.label }
-      return controls.press || this.t > POUR.beat + POUR.lastCue
+      if (++this.i === step.spots.length) return true
+      this.enter('walk')
+      this.go()
     }
     return false
   }
@@ -89,4 +90,4 @@ export class Count implements Activity {
 }
 
 /** 數茶的節奏，單位是秒。 */
-export const POUR = { pace: 3.8, seconds: 0.35, cue: 2, beat: 1.4, lastCue: 4 } as const
+export const POUR = { pace: 3.8, seconds: 0.7, cue: 2 } as const

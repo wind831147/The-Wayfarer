@@ -1,5 +1,5 @@
 import { GameMap, MAPS, type Pt } from '../maps/index.ts'
-import type { ActFloor, Activity, Controls, DrillPanel, DriveOptions, Float, Hint, Mark, Prompt, Ring } from './activity.ts'
+import type { ActFloor, Activity, Controls, DrillPanel, DriveOptions, Float, Hint, Mark, Pour, Prompt, Ring } from './activity.ts'
 import { Actor } from './actor.ts'
 import { Drill } from './drill.ts'
 import { linesFor, meets } from './flags.ts'
@@ -62,6 +62,7 @@ export class ActRun implements ActFloor {
   marks: Mark[] = []
   ring: Ring | null = null
   drill: DrillPanel | null = null
+  pour: Pour | null = null
   meter: number | null = null
   dark = 0
   view: CameraView | null = null
@@ -286,7 +287,7 @@ export class ActRun implements ActFloor {
         return null
       case 'hint':
         this.soon(step.after, () => {
-          this.hint = { text: step.text, flash: 0 }
+          this.hint = { text: step.text, ...(step.touch ? { touch: step.touch } : {}), flash: 0 }
           this.lesson = typeof step.until === 'number' ? { until: 'time', left: step.until, shown: 0 } : { until: step.until, left: THREE_STEPS, shown: 0 }
         })
         return null
