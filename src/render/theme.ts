@@ -11,13 +11,18 @@ export interface SeasonTheme {
   bush: Ramp
   flowers: string[]
   fog: string
+  /** 霧從離鏡頭幾格開始、幾格全白。 */
+  fogRange?: [near: number, far: number]
   sun: { color: string; intensity: number; dir: [number, number, number] }
   hemi: { sky: string; ground: string; intensity: number }
   /** 燈籠、窗戶等人造光強度（0 = 白天熄燈）。 */
   lamps: number
   bloom: { strength: number; threshold: number }
-  grade: { tint: string; saturation: number; contrast: number; vignette: number }
+  /** black、white 是最暗與最亮的顏色；寫了就會保住暖色與藍色，不跟著一起變灰。 */
+  grade: { tint: string; saturation: number; contrast: number; vignette: number; black?: string; white?: string }
   particles: { colors: string[]; count: number; size: number; fall: number; drift: number; glow: boolean }
+  /** 天空與兩層遠山，只有放低的鏡頭看得到。四季的鏡頭看不到天空，所以沒有。 */
+  sky?: { top: string; mid: string; low: string; hills: [color: string, opacity: number][] }
 }
 
 const WOOD: Ramp = ['#3d2519', '#5b3a26', '#7a5133', '#976a43', '#b58658']

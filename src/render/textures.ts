@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { createRng, noise2 } from '../core/index.ts'
 import { makeCanvas, PPU, toTexture } from './pixel.ts'
 import type { Ramp, SeasonTheme } from './theme.ts'
+import { bankTile, slabTile } from './town/paint.ts'
 
 /** 地面貼圖覆蓋 4x4 格後重複。 */
 export const TILE_SPAN = 4
@@ -138,7 +139,8 @@ function fringe(r: Ramp, seed: number, tones: [number, number]): HTMLCanvasEleme
 
 export type GroundKey = 'grass' | 'path' | 'soil' | 'sand' | 'stone' | 'water' | 'ice' | 'wood' | 'cliff' | 'roof' | 'plaster' | 'fringe' | 'foam'
 
-export function createGroundTextures(theme: SeasonTheme, snowy: boolean): Record<GroundKey, THREE.Texture> {
+/** town 是城鎮的地面：石板路與夾石的土坎；四季用原本的泥路與磚。 */
+export function createGroundTextures(theme: SeasonTheme, snowy: boolean, town: boolean): Record<GroundKey, THREE.Texture> {
   const R = theme.ramps
   const tile = (paint: (ctx: Ctx) => void) => {
     const [canvas, ctx] = makeCanvas(S, S)
@@ -154,17 +156,17 @@ export function createGroundTextures(theme: SeasonTheme, snowy: boolean): Record
   }
   return {
     grass: tile((c) => grass(c, R.grass, 11, snowy)),
-    path: tile((c) => speckled(c, R.path, 22, 90)),
+    path: town ? toTexture(slabTile(), true) : tile((c) => speckled(c, R.path, 22, 90)),
     soil: tile((c) => soil(c, R.soil, 33)),
     sand: tile((c) => speckled(c, R.sand, 44, 40)),
     stone: tile((c) => bricks(c, R.stone, 55, 12, 10, 20)),
     water: tile((c) => water(c, R.water, 66)),
     ice: tile((c) => ice(c, R.ice, 77)),
     wood: tile((c) => planks(c, R.wood, 88)),
-    cliff: tile((c) => bricks(c, R.cliff, 99, 8, 7, 18)),
+    cliff: town ? toTexture(bankTile(), true) : tile((c) => bricks(c, R.cliff, 99, 8, 7, 18)),
     roof: tile((c) => bricks(c, R.roof, 111, 6, 5, 7)),
     plaster: tile((c) => base(c, R.plaster, 122, 2, 3)),
     fringe: strip(fringe(R.grass, 133, [1, 2])),
-    foam: strip(fringe(['#ffffff', '#d9f3f7', '#ffffff', '#ffffff', '#ffffff'], 144, [1, 2])),
+    foam: strip(fringe(town ? [R.water[3], R.water[2], R.water[3], R.water[3], R.water[4]] : ['#ffffff', '#d9f3f7', '#ffffff', '#ffffff', '#ffffff'], 144, [1, 2])),
   }
 }

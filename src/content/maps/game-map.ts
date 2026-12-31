@@ -1,6 +1,6 @@
 import { createRng, noise2 } from '../../core/index.ts'
 import { PROP_DEFS } from './props.ts'
-import type { Dir, MapOp, MapRecipe, PlacedProp, PropKind, Pt, TerrainId } from './types.ts'
+import type { Build, Dir, MapOp, MapRecipe, PlacedProp, PropKind, Pt, TerrainId } from './types.ts'
 
 export const DIRS: Record<Dir, Pt> = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] }
 const OPPOSITE: Record<Dir, Dir> = { n: 's', s: 'n', e: 'w', w: 'e' }
@@ -41,6 +41,7 @@ export class GameMap {
     this.solid = new Array<boolean>(n).fill(false)
     const rng = createRng(recipe.seed)
     for (const op of recipe.ops) this.apply(op, rng)
+    for (const b of recipe.builds ?? []) this.build(b)
   }
 
   arenaCells(): Pt[] {
@@ -169,6 +170,22 @@ export class GameMap {
       if (PROP_DEFS[kind].solid.length) this.solid[i] = true
     }
     this.props.push({ kind, x: at[0], z: at[1], scale })
+  }
+
+  private build({ kind, name, at, size, open = 0 }: Build): void {
+    if (kind === 'eaves') return
+    const label = `${name ?? kind} @ (${at})`
+    const base = this.inside(...at) ? this.height[this.idx(...at)] : 0
+    const side = (size[0] - open) / 2
+    for (let z = at[1]; z < at[1] + size[1]; z++) for (let x = at[0]; x < at[0] + size[0]; x++) {
+      if (!this.inside(x, z)) { this.issues.push(`${label} 超出地圖`); return }
+      const i = this.idx(x, z)
+      if (this.height[i] !== base) { this.issues.push(`${label} 地基高低不同 (${x},${z})`); return }
+      if (open && x >= at[0] + side && x < at[0] + size[0] - side) continue
+      if (this.solid[i]) this.issues.push(`${label} 與其他物件重疊 (${x},${z})`)
+      if (this.terrain[i] === 'stairs') this.issues.push(`${label} 不能放在石階上`)
+      this.solid[i] = true
+    }
   }
 
   private scatter(op: Extract<MapOp, { op: 'scatter' }>, rng: () => number): void {

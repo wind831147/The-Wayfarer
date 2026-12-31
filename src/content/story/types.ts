@@ -32,6 +32,8 @@ export interface ChapterDef {
   title: string
   subtitle: string
   mapId: string
+  /** 早期的暫定章節：編號不重排，也不接在正式章節後面，只能從開發網址進去。 */
+  draft?: boolean
   /** 章節情感基調，作為美術、音樂、對白的共同依據。 */
   mood: string
   npcs: NpcPlacement[]
@@ -42,4 +44,6 @@ export interface ChapterDef {
   beats: StoryBeat[]
   /** 有這一欄的章節照一關一關走，上面的人物、敵人、段落都不用填。 */
   acts?: ActDef[]
+  /** 最後一關做完，全黑畫面上的那一行字。 */
+  ending?: string
 }

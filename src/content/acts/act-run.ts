@@ -47,6 +47,8 @@ export class ActRun implements ActFloor {
   readonly flags: Flags
   readonly hero: Actor
   readonly cast = new Map<string, Actor>()
+  /** 還沒到場的人。 */
+  private readonly wings = new Map<string, Actor>()
   /** 看得到的小物。 */
   readonly things: Set<string>
   goal = ''
@@ -71,7 +73,7 @@ export class ActRun implements ActFloor {
   private readonly frames: Frame[]
   private fences: Fence[] = []
   private waiting: Float[] = []
-  private readonly later: { left: number; who: string; text: string }[] = []
+  private readonly later: { left: number; run: () => void }[] = []
   private readonly nagged = new Map<string, number>()
   /** 目前的提示要怎麼收：走幾格、跑幾格，或還剩幾秒。 */
   private lesson: { until: 'walk' | 'run' | 'time'; left: number; shown: number } | null = null
@@ -85,7 +87,7 @@ export class ActRun implements ActFloor {
     this.speed = speed
     this.map = before?.map ?? new GameMap(MAPS[def.map])
     this.hero = before?.hero ?? new Actor(this.map, def.hero)
-    for (const stand of def.cast) this.cast.set(stand.who, before?.cast.get(stand.who) ?? new Actor(this.map, stand))
+    for (const stand of def.cast) (stand.away ? this.wings : this.cast).set(stand.who, before?.cast.get(stand.who) ?? new Actor(this.map, stand))
     this.things = new Set((def.things ?? []).filter((t) => !t.hidden).map((t) => t.id))
     this.goal = before?.goal ?? ''
     this.floats = before?.floats ?? []
@@ -96,7 +98,7 @@ export class ActRun implements ActFloor {
   }
 
   actor(who: string): Actor {
-    return who === this.hero.who ? this.hero : this.cast.get(who)!
+    return who === this.hero.who ? this.hero : (this.cast.get(who) ?? this.wings.get(who))!
   }
 
   update(dt: number, controls: Controls = HALT): void {
@@ -151,7 +153,17 @@ export class ActRun implements ActFloor {
     if (!this.free) return false
     const { activity } = this.frames.at(-1)!
     const at: Pt = (activity instanceof Points && activity.tap(x, z)) || [Math.floor(x), Math.floor(z)]
-    return this.hero.walker.goTo(at)
+    return this.around(at)
+  }
+
+  /** 找路時繞過站著的人，不然會一直走到他面前停住。目的地就是那個人時不繞。 */
+  private around(at: Pt): boolean {
+    const { map, hero } = this
+    const held = [...this.cast.values()].map((a) => a.walker.cell).filter(([x, z]) => (x !== at[0] || z !== at[1]) && map.walkable(x, z)).map(([x, z]) => map.idx(x, z))
+    for (const i of held) map.solid[i] = true
+    const found = hero.walker.goTo(at)
+    for (const i of held) map.solid[i] = false
+    return found || hero.walker.goTo(at)
   }
 
   // ── 給步驟用的 ──
@@ -186,6 +198,8 @@ export class ActRun implements ActFloor {
     }
     walker.update(dt, dir, pace !== undefined ? Math.min(pace, this.speed.walk) : run && this.def.run ? this.speed.run : this.speed.walk)
     if (!walker.moving) return
+    // 蹲著的人一走就站起來
+    this.hero.pose = 'stand'
     const no = block?.(walker.x, walker.z, fromX, fromZ)
     const fence = this.fences.find(({ zone, keep }) => inZone(zone, walker.x, walker.z) !== !!keep && inZone(zone, fromX, fromZ) === !!keep)
     if (no) this.float(this.hero.who, no)
@@ -248,6 +262,7 @@ export class ActRun implements ActFloor {
       case 'move': return this.move(step)
       case 'put': {
         const actor = this.actor(step.who)
+        if (this.wings.delete(step.who)) this.cast.set(step.who, actor)
         actor.jump(step.at[0] + 0.5, step.at[1] + 0.5)
         if (step.face) actor.turn(step.face)
         if (step.lamp !== undefined) actor.lamp = step.lamp
@@ -267,12 +282,13 @@ export class ActRun implements ActFloor {
         return null
       }
       case 'float':
-        if (step.after) this.later.push({ left: step.after, who: step.who, text: step.text })
-        else this.float(step.who, step.text)
+        this.soon(step.after, () => this.float(step.who, step.text))
         return null
       case 'hint':
-        this.hint = { text: step.text, flash: 0 }
-        this.lesson = typeof step.until === 'number' ? { until: 'time', left: step.until, shown: 0 } : { until: step.until, left: THREE_STEPS, shown: 0 }
+        this.soon(step.after, () => {
+          this.hint = { text: step.text, flash: 0 }
+          this.lesson = typeof step.until === 'number' ? { until: 'time', left: step.until, shown: 0 } : { until: step.until, left: THREE_STEPS, shown: 0 }
+        })
         return null
       case 'fence':
         this.fences = step.fences
@@ -325,12 +341,18 @@ export class ActRun implements ActFloor {
     return { update: (dt) => { if (actor === this.hero) actor.update(dt); return there } }
   }
 
+  /** 幾秒後才做；沒寫就馬上做。 */
+  private soon(after: number | undefined, run: () => void): void {
+    if (after) this.later.push({ left: after, run })
+    else run()
+  }
+
   /** 浮字一句一句出來；同一個人上一句說完才說下一句。 */
   private speak(dt: number): void {
-    for (const line of this.later) line.left -= dt
-    while (this.later[0]?.left <= 0) {
-      const { who, text } = this.later.shift()!
-      this.float(who, text)
+    for (const next of this.later) next.left -= dt
+    for (const next of this.later.filter((l) => l.left <= 0)) {
+      this.later.splice(this.later.indexOf(next), 1)
+      next.run()
     }
     for (const f of this.floats) f.left -= dt
     this.floats = this.floats.filter((f) => f.left > 0)

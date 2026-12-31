@@ -2,11 +2,12 @@ import { keepsakeFlag, type Passage, type PictureDef } from '../content/acts/ind
 import { CHAPTERS, type EnemyPlacement, KEEPSAKES, type StoryTrigger } from '../content/story/index.ts'
 import type { Input, Settings } from '../core/index.ts'
 import type { SaveData, SaveStore } from '../save/index.ts'
-import type { ActPanel, Hud, Menu, PictureView, SystemMenu, TitleScreen } from '../ui/index.ts'
+import type { ActPanel, EndingScreen, Hud, Menu, PictureView, Sounds, SystemMenu, TitleScreen } from '../ui/index.ts'
 import type { Field } from './field.ts'
 import { BattleMode } from './modes/battle.ts'
 import { DialogueMode } from './modes/dialogue.ts'
 import { DuelMode } from './modes/duel.ts'
+import { EndingMode } from './modes/ending.ts'
 import { ExploreMode } from './modes/explore.ts'
 import { ActMode } from './modes/act.ts'
 import type { Action, Director, Mode } from './modes/mode.ts'
@@ -25,6 +26,8 @@ export interface Parts {
   menu: Menu
   system: SystemMenu
   title: TitleScreen
+  ending: EndingScreen
+  sounds: Sounds
   /** null 代表不存檔（開發用網址）。 */
   saves: SaveStore | null
   /** 開發版才有跳章與自動行走。 */
@@ -48,11 +51,13 @@ export class Game implements Director {
   private readonly acting: ActMode
   private readonly picture: PictureMode
   private readonly dueling: DuelMode
+  private readonly ending: EndingMode
+  private readonly sounds: Sounds
   private readonly dialogue = new DialogueMode(this)
   private readonly battle = new BattleMode(this)
   private mode: Mode
 
-  constructor({ session, field, hud, panel, picture, input, menu, system, title, saves, dev }: Parts) {
+  constructor({ session, field, hud, panel, picture, input, menu, system, title, ending, sounds, saves, dev }: Parts) {
     this.session = session
     this.field = field
     this.hud = hud
@@ -65,6 +70,8 @@ export class Game implements Director {
     this.acting = new ActMode(this, input, panel)
     this.picture = new PictureMode(picture)
     this.dueling = new DuelMode(this, panel)
+    this.ending = new EndingMode(ending, () => void this.cut(() => this.showTitle()))
+    this.sounds = sounds
     panel.onPress = () => { if (!this.busy && !this.paused) this.acting.press() }
     panel.onChoice = (choice) => { if (!this.busy && !this.paused) (this.mode === this.dueling ? this.dueling : this.acting).choose(choice) }
     this.bind(input, title, dev)
@@ -246,11 +253,21 @@ export class Game implements Director {
   nextAct(): void {
     const { session } = this
     const { upcoming } = session
-    // 後面還沒有內容，先回標題
-    if (!upcoming) void this.cut(() => this.showTitle())
+    if (!upcoming) {
+      void this.cut(() => {
+        const { ending } = session.chapter
+        if (!ending) return this.showTitle()
+        this.to(this.ending)
+        this.ending.show(ending)
+        this.sound('whistle-far')
+      })
+    }
     else if (!upcoming.seamless) void this.cut(() => this.advance())
     else {
-      this.advance()
+      // 場景與鏡頭都留在原地，只有事情往下走
+      session.nextAct()
+      this.field.load(session)
+      this.walk()
       this.save()
     }
   }
@@ -302,6 +319,10 @@ export class Game implements Director {
 
   gain(keepsake: string): void {
     this.hud.toast(`拿到了${KEEPSAKES[keepsake].name}`)
+  }
+
+  sound(id: string): void {
+    this.sounds.play(id)
   }
 
   private speak(passage: Passage, done: () => void): void {

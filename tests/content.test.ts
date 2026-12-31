@@ -1,7 +1,9 @@
-import { expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { CHARACTERS } from '../src/characters/index.ts'
 import { MAPS } from '../src/content/maps/index.ts'
-import { CHAPTERS } from '../src/content/story/index.ts'
+import type { ActDef, Step } from '../src/content/acts/index.ts'
+import { GameMap, type Pt, reachable } from '../src/content/maps/index.ts'
+import { CHAPTERS, KEEPSAKES } from '../src/content/story/index.ts'
 import { EQUIPMENT, ITEMS } from '../src/items/index.ts'
 
 it('索引鍵與 id 一致', () => {
@@ -16,8 +18,9 @@ it('角色身上的裝備存在且欄位正確', () => {
 
 it('章節編號連續，並引用存在的地圖、景點與角色', () => {
   const beatIds = new Set<string>()
-  CHAPTERS.forEach((ch, i) => {
-    expect(ch.number).toBe(i + 1)
+  // 暫定的四季自己編號，不和正式章節接在一起
+  for (const list of [CHAPTERS.filter((c) => !c.draft), CHAPTERS.filter((c) => c.draft)]) expect(list.map((c) => c.number)).toEqual(list.map((_, i) => i + 1))
+  CHAPTERS.forEach((ch) => {
     const map = MAPS[ch.mapId]
     expect(map, ch.mapId).toBeDefined()
     for (const npc of ch.npcs) expect(CHARACTERS[npc.character], npc.character).toBeDefined()
@@ -47,4 +50,54 @@ it('requires 只引用存在的 beat，且不會互相卡死', () => {
     }
   }
   expect(beats.filter((b) => !unlocked.has(b.id)).map((b) => b.id)).toEqual([])
+})
+
+/** 一關裡所有的步驟，連分岔與調查點裡面的都攤平。 */
+function* flatten(steps: Step[]): Generator<Step> {
+  for (const s of steps) {
+    yield s
+    if (s.do === 'when') yield* flatten([...s.then, ...(s.else ?? [])])
+    if (s.do === 'points') yield* flatten([...s.points.flatMap((p) => p.steps), ...Object.values(s.tally ?? {}).flat()])
+    if (s.do === 'drill') yield* flatten([...s.spill, ...s.clean])
+  }
+}
+/** 這一步會讓人站上去的格子。 */
+const feet = (s: Step): Pt[] => {
+  switch (s.do) {
+    case 'move': return s.stops
+    case 'put': return [s.at]
+    case 'points': return s.points.flatMap((p) => (p.at ? [p.at] : []))
+    case 'follow': return [...s.route, ...s.stops.flatMap((stop) => (stop.kind === 'lantern' ? [stop.at, stop.back] : [stop.at]))]
+    case 'race': return [...s.route, ...s.calls]
+    case 'count': return s.spots.map((p) => p.at)
+    default: return []
+  }
+}
+
+const ACTS: ActDef[] = CHAPTERS.flatMap((c) => c.acts ?? [])
+it('關的 id 不重複', () => {
+  expect(new Set(ACTS.map((a) => a.id)).size).toBe(ACTS.length)
+})
+describe.each(ACTS.map((act) => ({ act, id: act.id })))('關卡 $id', ({ act }) => {
+  const steps = [...flatten(act.steps)]
+
+  it('地圖、角色、小物、隨身物都存在', () => {
+    expect(MAPS[act.map], act.map).toBeDefined()
+    const people = [act.hero, ...act.cast].map((s) => s.who)
+    for (const who of people) expect(CHARACTERS[who], who).toBeDefined()
+    const things = new Set((act.things ?? []).map((t) => t.id))
+    for (const s of steps) {
+      if ('who' in s) expect(people, `${s.do} ${s.who}`).toContain(s.who)
+      if (s.do === 'say') for (const { speaker } of s.passage.lines) if (speaker) expect(CHARACTERS[speaker], speaker).toBeDefined()
+      if (s.do === 'thing') for (const id of [...(s.show ?? []), ...(s.hide ?? [])]) expect(things, id).toContain(id)
+      if (s.do === 'gain') expect(KEEPSAKES[s.keepsake], s.keepsake).toBeDefined()
+      if (s.do === 'points') for (const id of s.need) expect(s.points.map((p) => p.id), id).toContain(id)
+    }
+  })
+
+  it('每個站位都走得到', () => {
+    const map = new GameMap(MAPS[act.map])
+    const seen = reachable(map, act.hero.at)
+    for (const at of [...act.cast.map((c) => c.at), ...steps.flatMap(feet)]) expect(seen.has(map.idx(...at)), `${at}`).toBe(true)
+  })
 })

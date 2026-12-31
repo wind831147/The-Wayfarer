@@ -31,6 +31,8 @@ export interface Stand {
   face?: Face
   /** 手上提著亮著的燈籠。 */
   lamp?: boolean
+  /** 這一關開始時還沒到場，用 put 才上場。 */
+  away?: boolean
 }
 
 /** 身體的姿勢；站著以外的都由步驟指定。 */
@@ -116,14 +118,14 @@ export type Step =
   | { do: 'thing'; show?: string[]; hide?: string[] }
   /** 一個人照路線走。wait 是等他走到；leave 是走到之後離場。 */
   | { do: 'move'; who: string; stops: Pt[]; speed?: number; face?: Face; wait?: boolean; leave?: boolean }
-  /** 直接換位置，黑幕中或看不到的時候用。 */
+  /** 直接換位置，黑幕中或看不到的時候用。還沒到場的人也用它上場。 */
   | { do: 'put'; who: string; at: Pt; face?: Face; lamp?: boolean }
   /** 玩家自由走，等他走進範圍。 */
   | { do: 'reach'; zone: Zone }
   /** 頭上一行字，不停住操作。after 是幾秒後才出現。 */
   | { do: 'float'; who: string; text: string; after?: number }
-  /** 系統提示。until：walk、run 是走或跑了三步就收；數字是停留幾秒。 */
-  | { do: 'hint'; text: string; until: 'walk' | 'run' | number }
+  /** 系統提示。until：walk、run 是走或跑了三步就收；數字是停留幾秒。after 是幾秒後才出現。 */
+  | { do: 'hint'; text: string; until: 'walk' | 'run' | number; after?: number }
   /** 從現在起走不出去的地方，取代之前的。 */
   | { do: 'fence'; fences: Fence[] }
   /** 玩家自由走，把 need 裡的點都做完才往下。tally 是做完第幾個時多發生的事。 */

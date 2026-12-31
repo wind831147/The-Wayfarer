@@ -42,8 +42,17 @@ export class Walker {
   goTo(target: Pt): boolean {
     const path = findPath(this.map, this.cell, target)
     // 先回到目前格心，之後每一段都走在格心連線上，不會卡牆角
-    this.route = path ? [this.cell, ...path] : []
+    this.route = path ? (this.towards(path[0]) ? path : [this.cell, ...path]) : []
     return path !== null
+  }
+
+  /** 已經在往下一格的格心連線上，不必退回格心；否則走到一半再點一次會往回抖。 */
+  private towards(next: Pt | undefined): boolean {
+    if (!next) return false
+    const [cx, cz] = this.cell
+    const [dx, dz] = [this.x - cx - 0.5, this.z - cz - 0.5]
+    const [sx, sz] = [next[0] - cx, next[1] - cz]
+    return Math.abs(dx * sz - dz * sx) < 1e-6 && dx * sx + dz * sz >= 0
   }
 
   /** dir 有值時由玩家操控，並取消自動路徑。 */

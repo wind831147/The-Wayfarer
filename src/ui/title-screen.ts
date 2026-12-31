@@ -34,7 +34,9 @@ export class TitleScreen {
     this.confirm(false)
     if (save.status === 'ok') {
       const ch = CHAPTERS.find((c) => c.id === save.data.chapter)!
-      el('title-note').textContent = `${ch.title}・${ch.subtitle}　${save.data.level} 級　${new Date(save.data.savedAt).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`
+      // 照關卡走的章節沒有等級，寫停在哪一關
+      const act = ch.acts?.find((a) => a.id === save.data.act)
+      el('title-note').textContent = `${ch.title}・${ch.subtitle}　${act ? act.title : `${save.data.level} 級`}　${new Date(save.data.savedAt).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`
     } else el('title-note').textContent = save.status === 'broken' ? '先前的存檔無法讀取。只要不清除瀏覽器資料，備份都會留著。' : ''
     ;(this.hasSave ? el('title-continue') : el('title-new')).focus()
   }

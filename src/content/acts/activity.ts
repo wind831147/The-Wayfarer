@@ -28,8 +28,8 @@ export interface Hint { text: string; flash: number }
 export interface Prompt { label: string; held?: number }
 /** 地上的光點：可以做事的地方。near 是已經走到旁邊。 */
 export interface Mark { at: Pt; near: boolean }
-/** 燈籠照到的圈。hot 是正在判定；next 是馬上要變成多大。 */
-export interface Ring { x: number; z: number; r: number; hot: boolean; next?: number }
+/** 燈籠照到的圈。hot 是正在判定；next 是馬上要變成多大；aside 是照著別處，不判定，不用畫圈。 */
+export interface Ring { x: number; z: number; r: number; hot: boolean; next?: number; aside?: boolean }
 /** 原地對練的畫面：對手的動作描述，或這一下的結果。 */
 export interface DrillPanel {
   tell: string

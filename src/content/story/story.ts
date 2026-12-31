@@ -1,8 +1,12 @@
+import { CHILDHOOD } from './wuling/childhood.ts'
 import type { ChapterDef } from './types.ts'
 
-/** 暫定四章，以季節為骨架；只有春天放了暫定對白，用來驗證系統，劇情定案後會重寫。陣列順序即遊玩順序。 */
+/** 陣列順序即遊玩順序。霧嶺村是正式的第一章；四季是早期用來驗證系統的暫定章節。 */
 export const CHAPTERS: ChapterDef[] = [
-  { id: 'ch1', number: 1, title: '春', subtitle: '櫻霞之里', mapId: 'spring', mood: '啟程、相遇、好奇',
+  { id: 'wuling', number: 1, title: '第一章', subtitle: '霧嶺村', mapId: 'wuling-town', mood: '靜、好奇、好玩，最後一口氣涼一下',
+    npcs: [], enemies: [], beats: [], acts: CHILDHOOD, ending: '第一章　霧嶺村　試玩到這裡',
+  },
+  { id: 'ch1', draft: true, number: 1, title: '春', subtitle: '櫻霞之里', mapId: 'spring', mood: '啟程、相遇、好奇',
     npcs: [
       { character: 'elder', at: [12, 16] },
       { character: 'flower-child', at: [24, 20] },
@@ -59,7 +63,7 @@ export const CHAPTERS: ChapterDef[] = [
       ] },
     ],
   },
-  { id: 'ch2', number: 2, title: '夏', subtitle: '蒼浪海岸', mapId: 'summer', mood: '熱情、冒險、羈絆', npcs: [], enemies: [], beats: [] },
-  { id: 'ch3', number: 3, title: '秋', subtitle: '楓金梯田', mapId: 'autumn', mood: '收穫、離別、真相', npcs: [], enemies: [], beats: [] },
-  { id: 'ch4', number: 4, title: '冬', subtitle: '白夜雪峰', mapId: 'winter', mood: '孤獨、抉擇、希望', npcs: [], enemies: [], beats: [] },
+  { id: 'ch2', draft: true, number: 2, title: '夏', subtitle: '蒼浪海岸', mapId: 'summer', mood: '熱情、冒險、羈絆', npcs: [], enemies: [], beats: [] },
+  { id: 'ch3', draft: true, number: 3, title: '秋', subtitle: '楓金梯田', mapId: 'autumn', mood: '收穫、離別、真相', npcs: [], enemies: [], beats: [] },
+  { id: 'ch4', draft: true, number: 4, title: '冬', subtitle: '白夜雪峰', mapId: 'winter', mood: '孤獨、抉擇、希望', npcs: [], enemies: [], beats: [] },
 ]

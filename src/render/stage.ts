@@ -7,11 +7,24 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import type { Settings } from '../core/index.ts'
 import type { WorldView } from './world-view.ts'
 
-/** 鏡頭：field 為探索，battle 壓低並拉近。 */
-const SHOTS = {
-  field: { pitch: THREE.MathUtils.degToRad(37), distance: 25 },
-  battle: { pitch: THREE.MathUtils.degToRad(25), distance: 16 },
+/** 鏡頭的擺法。lift 是對準的點離地幾格；far 是霧從幾格外開始、幾格外全白。 */
+interface Frame { pitch: number; distance: number; fov: number; lift: number; near: number; far: number }
+type Shot = 'field' | 'wide' | 'battle'
+type Lens = Omit<Frame, 'near' | 'far'>
+
+/** 鏡頭：field 為探索，battle 壓低並拉近，wide 是遠遠看出去。四季與城鎮的比例不同，各有一套。 */
+const SEASON: Record<Shot, Lens> = {
+  field: { pitch: 37, distance: 25, fov: 28, lift: 0 },
+  wide: { pitch: 37, distance: 25, fov: 28, lift: 0 },
+  battle: { pitch: 25, distance: 16, fov: 28, lift: 0 },
 }
+const TOWN: Record<Shot, Lens> = {
+  field: { pitch: 16, distance: 30, fov: 28, lift: 1.2 },
+  wide: { pitch: 7, distance: 33.8, fov: 30, lift: 4.5 },
+  battle: { pitch: 5.2, distance: 27.5, fov: 22, lift: 2.9 },
+}
+/** 劇情指定的鏡頭，沒寫的部分照平常走路。look 是固定對準的地面。 */
+export interface Direction { shot?: Shot; look?: THREE.Vector3; dist?: number; fog?: [near: number, far: number]; seconds?: number }
 const VERTEX = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }'
 
 /** 移軸模糊：畫面中央水平帶清晰，上下漸糊，形成微縮模型感。 */
@@ -33,14 +46,19 @@ const TiltShift = {
 }
 
 const Grade = {
-  uniforms: { tDiffuse: { value: null }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uSat: { value: 1 }, uContrast: { value: 1 }, uVignette: { value: 0.3 } },
+  uniforms: { tDiffuse: { value: null }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uSat: { value: 1 }, uContrast: { value: 1 }, uVignette: { value: 0.3 }, uBlack: { value: new THREE.Vector3() }, uWhite: { value: new THREE.Vector3(1, 1, 1) }, uKeep: { value: 0 } },
   vertexShader: VERTEX,
   fragmentShader: `
-    varying vec2 vUv; uniform sampler2D tDiffuse; uniform vec3 uTint; uniform float uSat, uContrast, uVignette;
+    varying vec2 vUv; uniform sampler2D tDiffuse; uniform vec3 uTint, uBlack, uWhite; uniform float uSat, uContrast, uVignette, uKeep;
     void main() {
       vec3 c = texture2D(tDiffuse, vUv).rgb * uTint;
-      c = mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), c, uSat);
+      // 燈火與藍衣不跟著變灰
+      float warm = smoothstep(0.1, 0.34, c.r - c.b);
+      float blue = smoothstep(0.03, 0.12, c.b - max(c.r, c.g * 0.98));
+      float sat = mix(uSat, max(uSat, 0.98), max(warm, blue) * uKeep);
+      c = mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), c, sat);
       c = (c - 0.5) * uContrast + 0.5;
+      c = uBlack + clamp(c, 0.0, 1.0) * (uWhite - uBlack);
       vec2 q = vUv - 0.5;
       c *= 1.0 - uVignette * smoothstep(0.25, 0.85, length(q * vec2(1.1, 1.0)));
       gl_FragColor = vec4(c, 1.0);
@@ -57,7 +75,7 @@ const QUALITY = {
 /** 渲染器、鏡頭與後製鏈。 */
 export class Stage {
   readonly renderer: THREE.WebGLRenderer
-  readonly camera = new THREE.PerspectiveCamera(28, 1, 1, 90)
+  readonly camera = new THREE.PerspectiveCamera(28, 1, 1, 260)
   /** 畫面的 CSS 尺寸。不用 window.innerWidth：手機上它會被過寬的內容撐大。 */
   width = 1
   height = 1
@@ -70,8 +88,13 @@ export class Stage {
   private readonly blurH = new ShaderPass(TiltShift)
   private readonly blurV = new ShaderPass(TiltShift)
   private readonly grade = new ShaderPass(Grade)
-  private shot: keyof typeof SHOTS = 'field'
+  private shot: Shot = 'field'
   private readonly look = new THREE.Vector3()
+  private direction: Direction = {}
+  /** 現在的擺法，以及從哪個擺法移過來、移了幾成。 */
+  private frame: Frame = { ...SEASON.field, near: 27, far: 50 }
+  private from: { frame: Frame; look: THREE.Vector3 } | null = null
+  private moved = 0
 
   constructor(container: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' })
@@ -112,8 +135,6 @@ export class Stage {
     this.composer.setPixelRatio(this.renderer.getPixelRatio())
     this.composer.setSize(w, h)
     this.camera.aspect = w / h
-    // 直式螢幕放寬視角，否則左右看不到路
-    this.camera.fov = w / h < 1 ? 40 : 28
     this.camera.updateProjectionMatrix()
     const strength = 1.05 / 900
     this.blurH.uniforms.uStep.value.set((strength * h) / w, 0)
@@ -132,21 +153,68 @@ export class Stage {
     this.grade.uniforms.uSat.value = grade.saturation
     this.grade.uniforms.uContrast.value = grade.contrast
     this.grade.uniforms.uVignette.value = grade.vignette
+    for (const [uniform, hex, plain] of [['uBlack', grade.black, 0], ['uWhite', grade.white, 1]] as const) {
+      const c = hex ? new THREE.Color().setStyle(hex, THREE.LinearSRGBColorSpace) : null
+      this.grade.uniforms[uniform].value.set(c?.r ?? plain, c?.g ?? plain, c?.b ?? plain)
+    }
+    this.grade.uniforms.uKeep.value = grade.black ? 1 : 0
   }
 
-  setShot(shot: keyof typeof SHOTS): void {
+  setShot(shot: 'field' | 'battle'): void {
     this.shot = shot
+  }
+
+  /** 換成劇情指定的鏡頭，花 seconds 秒移過去；null 是回到平常。 */
+  direct(direction: Direction | null): void {
+    this.direction = direction ?? { seconds: 0 }
+    this.from = this.direction.seconds ? { frame: this.frame, look: this.look.clone() } : null
+    this.moved = 0
+  }
+
+  private get goal(): Frame {
+    const { direction, view } = this
+    const lens = (view?.town ? TOWN : SEASON)[direction.shot ?? this.shot]
+    const [near, far] = direction.fog ?? view?.fogRange ?? [27, 50]
+    // 直式螢幕放寬視角，否則左右看不到路
+    const upright = this.camera.aspect < 1
+    return { ...lens, fov: upright ? lens.fov * 1.43 : lens.fov, distance: direction.dist ?? (upright && this.shot === 'battle' ? lens.distance * 1.35 : lens.distance), near, far }
   }
 
   /** 平滑跟隨；snap 用於換地圖時直接就位。 */
   follow(target: THREE.Vector3, dt: number, snap = false): void {
-    if (snap) this.look.copy(target)
-    else this.look.lerp(target, 1 - Math.exp(-6 * dt))
-    const { pitch, distance } = SHOTS[this.shot]
-    // 直式螢幕較窄，戰鬥時退後才能同時看到雙方
-    const d = this.shot === 'battle' && this.width < this.height ? distance * 1.35 : distance
-    this.camera.position.set(this.look.x, this.look.y + Math.sin(pitch) * d, this.look.z + Math.cos(pitch) * d)
-    this.camera.lookAt(this.look)
+    const { goal, from, look, direction } = this
+    const aim = direction.look ?? target
+    if (snap) this.from = null
+    if (from && !snap) {
+      this.moved = Math.min(1, this.moved + dt / direction.seconds!)
+      const k = THREE.MathUtils.smoothstep(this.moved, 0, 1)
+      this.frame = Object.fromEntries((Object.keys(goal) as (keyof Frame)[]).map((key) => [key, THREE.MathUtils.lerp(from.frame[key], goal[key], k)])) as unknown as Frame
+      look.lerpVectors(from.look, aim, k)
+      if (this.moved === 1) this.from = null
+    } else {
+      this.frame = goal
+      if (snap || direction.look) look.copy(aim)
+      else look.lerp(aim, 1 - Math.exp(-6 * dt))
+    }
+    this.place()
+  }
+
+  private place(): void {
+    const { camera, look, frame, view } = this
+    const pitch = THREE.MathUtils.degToRad(frame.pitch)
+    const y = look.y + frame.lift
+    camera.position.set(look.x, y + Math.sin(pitch) * frame.distance, look.z + Math.cos(pitch) * frame.distance)
+    camera.lookAt(look.x, y, look.z)
+    if (camera.fov !== frame.fov) {
+      camera.fov = frame.fov
+      camera.updateProjectionMatrix()
+    }
+    if (!view) return
+    const fog = view.scene.fog as THREE.Fog
+    fog.near = frame.near
+    fog.far = frame.far
+    view.setHorizon(look)
+    view.dimBeacons(camera.position)
   }
 
   render(dt: number): void {

@@ -6,12 +6,13 @@ export const CHOICES = {
   quality: ['high', 'medium', 'low'],
   text: ['normal', 'fast', 'instant'],
   blur: ['on', 'off'],
+  sound: ['on', 'off'],
 } as const
 
 export type Settings = { [K in keyof typeof CHOICES]: (typeof CHOICES)[K][number] }
 
 export function defaultSettings(touch: boolean): Settings {
-  return { quality: touch ? 'medium' : 'high', text: 'normal', blur: 'on' }
+  return { quality: touch ? 'medium' : 'high', text: 'normal', blur: 'on', sound: 'on' }
 }
 
 /** 逐項檢查，壞掉的欄位退回預設值。 */

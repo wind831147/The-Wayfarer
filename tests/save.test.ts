@@ -121,8 +121,8 @@ describe('設定', () => {
   it('可存取，壞掉的欄位退回預設', () => {
     const m = new Memory()
     expect(loadSettings(m, true).quality).toBe('medium')
-    saveSettings(m, { quality: 'low', text: 'fast', blur: 'off' })
-    expect(loadSettings(m, false)).toEqual({ quality: 'low', text: 'fast', blur: 'off' })
+    saveSettings(m, { quality: 'low', text: 'fast', blur: 'off', sound: 'off' })
+    expect(loadSettings(m, false)).toEqual({ quality: 'low', text: 'fast', blur: 'off', sound: 'off' })
     m.setItem('four-seasons:settings', '{"quality":"ultra","text":"instant"}')
     expect(loadSettings(m, false)).toEqual({ ...defaultSettings(false), text: 'instant' })
     for (const bad of ['null', '{', '3']) {

@@ -6,11 +6,15 @@ import type { Dialogue } from '../../src/content/dialogue/index.ts'
 import { type Pt, Walker } from '../../src/content/maps/index.ts'
 import { defaultSettings, type Input } from '../../src/core/index.ts'
 import { SAVE_KEY, type SaveData, SaveStore } from '../../src/save/index.ts'
-import type { ActPanel, Hud, Menu, PictureView, SystemMenu, TitleScreen } from '../../src/ui/index.ts'
+import type { BattleScene } from '../../src/battle/index.ts'
+import type { ActPanel, EndingScreen, Hud, Menu, PictureView, Sounds, SystemMenu, TitleScreen } from '../../src/ui/index.ts'
 
 /** 玩家按住的方向與跑步鍵。 */
 export interface Pad { dir: { x: number; z: number } | null; run: boolean }
 export type Play = ReturnType<typeof start>
+
+/** 單純的資料才記得下來；關卡、進度這種物件會互相指來指去。 */
+const plain = (v: unknown) => typeof v !== 'object' || v === null || Object.getPrototypeOf(v) === Object.prototype
 
 /** 用空的畫面與介面，在 Node 裡跑整個遊戲。停在標題畫面；給 save 則有一份存檔。 */
 export function start(save?: Partial<SaveData>) {
@@ -19,7 +23,7 @@ export function start(save?: Partial<SaveData>) {
   const written: SaveData[] = []
   /** 沒指定的方法都只記下名稱，什麼也不做。 */
   const stub = <T extends object>(own: Partial<T>): T => new Proxy(own, {
-    get: (o, key) => (key in o ? Reflect.get(o, key) : (...args: unknown[]) => { calls.push(args.length ? `${String(key)} ${JSON.stringify(args[0])}` : String(key)) }),
+    get: (o, key) => (key in o ? Reflect.get(o, key) : (...args: unknown[]) => { calls.push(args.length && plain(args[0]) ? `${String(key)} ${JSON.stringify(args[0])}` : String(key)) }),
   }) as T
 
   const session = new Session()
@@ -37,18 +41,27 @@ export function start(save?: Partial<SaveData>) {
   const menu = stub<Menu>({ open: false } as Partial<Menu>)
   const system = stub<SystemMenu>({ open: false, settings: defaultSettings(false) } as Partial<SystemMenu>)
   const title = stub<TitleScreen>({})
-  const panel = stub<ActPanel>({ holding: false, running: false, selected: 'attack' })
+  let bout: BattleScene | null = null
+  const panel = stub<ActPanel>({ holding: false, running: false, selected: 'attack', drawDuel: (_: unknown, scene: BattleScene) => { bout = scene } })
+  let curtain: string | null = null
+  const ending = stub<EndingScreen>({ show: (text: string) => { curtain = text }, hide: () => { curtain = null } })
+  const sounds = stub<Sounds>({})
   const picture = stub<PictureView>({})
   const field = stub<Field>({ aboveNpc: () => ({ x: 0, y: 0 }), aboveActor: () => ({ x: 0, y: 0 }), aboveFighter: () => ({ x: 0, y: 0 }) })
   const pad: Pad = { dir: null, run: false }
   const input = { onPress: (code: string, fn: (e: KeyboardEvent) => void) => { keys.set(code, fn) }, direction: () => pad.dir, get running() { return pad.run }, holding: () => false } as unknown as Input
-  const game = new Game({ session, field, hud, panel, picture, input, menu, system, title, saves, dev: true })
+  const game = new Game({ session, field, hud, panel, picture, input, menu, system, title, ending, sounds, saves, dev: true })
   game.showTitle()
 
   const play = {
     pad, panel, picture, game, session, title, system, menu, hud, calls, messages, written,
     /** 正在播的對話，格式是「段落 id:第幾句:已顯示的字」；沒有對話時是 null。 */
     get line() { return line },
+    /** 正在比武的那一場。 */
+    get bout() { return bout },
+    /** 結束畫面上的字；沒有就是 null。 */
+    get curtain() { return curtain },
+    ending,
     press: (code: string) => keys.get(code)!({ preventDefault: () => {} } as KeyboardEvent),
     tick: () => { game.update(1 / 60); game.render(1, 1 / 60) },
     /** 讓黑幕走完：全黑時換場面，再亮起來。 */

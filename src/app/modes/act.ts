@@ -41,6 +41,7 @@ export class ActMode implements Mode {
       press: pressed, hold: panel.holding || input.holding('KeyE', 'Space', 'Enter'), choice,
     })
     for (const keepsake of run.gained.splice(0)) game.gain(keepsake)
+    for (const id of run.sounds.splice(0)) game.sound(id)
     const { request } = run
     if (request?.ask === 'say') game.say(request.passage, () => run.resume())
     else if (request?.ask === 'picture') game.show(request.picture, () => run.resume())

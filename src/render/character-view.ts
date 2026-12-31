@@ -37,6 +37,8 @@ export class CharacterView {
   stance: BodyStance = 'carry'
   /** 正在用多快的速度移動（格／秒），決定步伐。 */
   speed = 0
+  /** 舉手揮著，要人跟上。 */
+  waving = false
   private readonly body = new THREE.Group()
   private readonly trunk = new THREE.Group()
   private readonly limbs = new Map<Limb, THREE.Group>()
@@ -204,7 +206,7 @@ export class CharacterView {
     this.limb('legL', -now.legs + swing)
     this.limb('legR', now.legs * (this.stance === 'down' || this.stance === 'sit' ? -1 : 1) - swing)
     this.limb('armL', now.armL - swing * 0.8)
-    this.limb('armR', now.armR + swing * 0.8)
+    this.limb('armR', this.waving ? -2.7 + Math.sin(time * 13) * 0.35 : now.armR + swing * 0.8)
     // 髮帶與馬尾往後飄
     this.limb('tail', 0.12 - Math.min(0.5, this.speed * 0.07) + Math.sin(time * 3.2) * 0.1 + Math.sin(this.stride * 2) * 0.12)
   }

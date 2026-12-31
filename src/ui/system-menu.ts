@@ -5,6 +5,7 @@ const LABELS: { [K in keyof Settings]: { title: string; names: Record<Settings[K
   quality: { title: '畫質', names: { high: '高', medium: '中', low: '低' } },
   text: { title: '文字速度', names: { normal: '普通', fast: '快', instant: '立即' } },
   blur: { title: '景深模糊', names: { on: '開', off: '關' } },
+  sound: { title: '聲音', names: { on: '開', off: '關' } },
 }
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T

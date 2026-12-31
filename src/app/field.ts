@@ -1,10 +1,10 @@
 import * as THREE from 'three'
 import type { BattleScene, Side } from '../battle/index.ts'
 import { CHARACTERS } from '../characters/index.ts'
-import type { Actor, ActRun } from '../content/acts/index.ts'
+import type { Actor, ActRun, CameraView } from '../content/acts/index.ts'
 import type { GameMap, Pt, Walker } from '../content/maps/index.ts'
 import type { EnemyPlacement } from '../content/story/index.ts'
-import { ActView, type BodyStance, CharacterView, type Stage, WorldView } from '../render/index.ts'
+import { ActView, type BodyStance, CharacterView, type Direction, type Stage, WorldView } from '../render/index.ts'
 import { HERO, type Session } from './session.ts'
 
 /** 畫面上的位置，單位是 CSS 像素。 */
@@ -33,6 +33,9 @@ export class Field {
   /** 照關卡走時多畫的東西。 */
   private extras: ActView | null = null
   private map!: GameMap
+  private tone: string | undefined
+  /** 已經交給鏡頭的那一個指示。 */
+  private viewed: CameraView | null = null
   /** 戰鬥中的對手。 */
   private foe: EnemyPlacement | null = null
   private readonly focus = new THREE.Vector3()
@@ -45,13 +48,17 @@ export class Field {
 
   /** 換上 session 目前這一章的地圖、NPC 與敵人。 */
   load(session: Session): void {
+    const { run } = session
+    const tone = run?.def.tone
+    // 緊接著的一關是同一張地圖、同一個時刻，場景留著用，畫面才不會頓一下
+    if (run && this.map === run.map && this.tone === tone) { this.populate(session); return }
+    this.tone = tone
     const old = this.view
     if (old) {
       // 主角先離開，才不會跟著舊場景一起被釋放
       old.scene.remove(this.player.object)
       old.dispose()
     }
-    const { run } = session
     const playing = run?.hero.who ?? HERO.id
     if (playing !== this.playing) {
       this.player.dispose()
@@ -59,17 +66,32 @@ export class Field {
       this.playing = playing
     }
     this.map = session.walker.map
-    this.view = new WorldView(this.map)
+    this.view = new WorldView(this.map, tone)
     this.view.scene.add(this.player.object)
     this.extras = run && new ActView(this.map)
     if (this.extras) this.view.scene.add(this.extras.object)
     this.npcs.clear()
-    for (const [who, actor] of run?.cast ?? []) this.npcs.set(who, this.stand(who, actor.walker.cell))
-    for (const { character, at } of session.chapter.npcs) this.npcs.set(character, this.stand(character, at))
     this.enemies.clear()
+    this.populate(session)
+    this.viewed = run?.view ?? null
+    this.stage.setView(this.view)
+    this.stage.direct(this.viewed && this.aim(this.viewed, 0))
+  }
+
+  /** 讓這一章或這一關的人與小物就位。還在場上的人留著。 */
+  private populate(session: Session): void {
+    const { run } = session
+    this.extras?.setThings(run?.def.things ?? [], this.view.materials)
+    for (const [who, view] of run ? this.npcs : []) {
+      if (run!.def.cast.some((c) => c.who === who)) continue
+      this.view.scene.remove(view.object)
+      view.dispose()
+      this.npcs.delete(who)
+    }
+    for (const { who, at } of run?.def.cast ?? []) if (!this.npcs.has(who)) this.npcs.set(who, this.stand(who, at))
+    for (const { character, at } of session.chapter.npcs) this.npcs.set(character, this.stand(character, at))
     for (const { id, character, at } of session.enemies) this.enemies.set(id, this.stand(character, at))
     for (const i of session.tour.visited) this.view.markVisited(i)
-    this.stage.setView(this.view)
   }
 
   /** 讓一個人物站上地圖的某一格。 */
@@ -98,8 +120,7 @@ export class Field {
   placeWalker({ walker, run }: Session, alpha: number): void {
     this.put(this.player, walker, alpha)
     this.focus.copy(this.player.object.position)
-    this.focus.y += 0.6
-    if (!run) return
+    if (!run) { this.focus.y += 0.6; return }
     this.dress(this.player, run.hero)
     for (const [who, view] of this.npcs) {
       const actor: Actor | undefined = run.cast.get(who)
@@ -108,10 +129,30 @@ export class Field {
       this.put(view, actor.walker, alpha)
       this.dress(view, actor)
     }
-    this.extras!.update(this.time, run.ring, run.marks)
+    this.extras!.update(this.time, run)
+    this.light(run)
+    if (run.view === this.viewed) return
+    this.viewed = run.view
+    this.stage.direct(run.view && this.aim(run.view))
   }
 
-  private dress(view: CharacterView, { angle, pose, lamp, lampUp, lampBack, sway }: Actor): void {
+  /** 劇情寫的鏡頭換成世界座標。 */
+  private aim({ look, ...rest }: CameraView, seconds = rest.seconds): Direction {
+    return { ...rest, seconds, ...(look ? { look: this.spot(look) } : {}) }
+  }
+
+  /** 提著燈籠的人照亮四周。 */
+  private light(run: ActRun): void {
+    const holder = [run.hero, ...run.cast.values()].find((a) => a.lamp)
+    const view = holder && (holder === run.hero ? this.player : this.npcs.get(holder.who))
+    const at = view ? view.lampAt(new THREE.Vector3()) : null
+    // 照路時燈往後提，亮的是整段石階
+    if (at && run.ring?.aside) at.lerp(new THREE.Vector3(run.ring.x, this.map.heightAt(run.ring.x, run.ring.z) + 2.6, run.ring.z + 1.2), 0.8)
+    this.view.setLantern(at, run.ring?.r ?? 3)
+  }
+
+  private dress(view: CharacterView, { angle, pose, lamp, lampUp, lampBack, sway, waving }: Actor): void {
+    view.waving = waving
     view.face(angle)
     view.stance = BODY[pose]
     view.setLamp({ lit: lamp, up: lampUp, back: lampBack, sway }, 1 / 60)
@@ -241,7 +282,7 @@ export class Field {
   /** 從主角往畫面上這一點走的方向；點在腳邊回傳 null。 */
   heading(x: number, y: number): { x: number; z: number } | null {
     const feet = this.player.object.position
-    this.aim(x, y)
+    this.point(x, y)
     const at = this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -feet.y), new THREE.Vector3())
     if (!at) return null
     const [dx, dz] = [at.x - feet.x, at.z - feet.z]
@@ -249,7 +290,7 @@ export class Field {
     return far < 0.4 ? null : { x: dx / far, z: dz / far }
   }
 
-  private aim(x: number, y: number): void {
+  private point(x: number, y: number): void {
     this.raycaster.setFromCamera(new THREE.Vector2((x / this.stage.width) * 2 - 1, 1 - (y / this.stage.height) * 2), this.stage.camera)
   }
 
@@ -262,7 +303,7 @@ export class Field {
 
   /** 畫面上這一點是哪一格，以及是否點在某個 NPC 身上；沒點到地面回傳 null。 */
   pick(x: number, y: number): { at: Pt; npc: string | null } | null {
-    this.aim(x, y)
+    this.point(x, y)
     const hit = this.raycaster.intersectObject(this.view.ground)[0]
     if (!hit) return null
     const at: Pt = [Math.floor(hit.point.x), Math.floor(hit.point.z)]

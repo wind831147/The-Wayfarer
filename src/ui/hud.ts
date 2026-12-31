@@ -56,7 +56,7 @@ export class Hud {
     this.buttons = CHAPTERS.map((ch, i) => {
       const b = document.createElement('button')
       b.textContent = ch.title
-      b.title = `第${NUMERALS[i]}章 ${ch.subtitle}`
+      b.title = ch.subtitle
       b.addEventListener('click', () => { b.blur(); this.onChapter(i) })
       el('chapters').append(b)
       return b
@@ -70,7 +70,7 @@ export class Hud {
     if (ch.acts) return
     el('chapter-name').textContent = `第${NUMERALS[index]}章　${ch.title}`
     el('map-name').textContent = ch.subtitle
-    this.buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(i === index)))
+    this.buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(CHAPTERS[i] === ch)))
     const card = el('title-card')
     el('card-number').textContent = `第${NUMERALS[index]}章`
     el('card-season').textContent = ch.title

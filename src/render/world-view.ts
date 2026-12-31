@@ -1,15 +1,21 @@
 import * as THREE from 'three'
-import type { GameMap, PlacedProp, PropKind } from '../content/maps/index.ts'
+import type { GameMap, PlacedProp, PropKind, Tone } from '../content/maps/index.ts'
 import { hash2 } from '../core/index.ts'
+import { createHorizon } from './backdrop.ts'
 import { createParticles } from './particles.ts'
 import { PPU, toTexture } from './pixel.ts'
 import { SPRITES } from './sprites.ts'
 import { type StructureKit, STRUCTURES } from './structures.ts'
 import { buildTerrain, SKIRT } from './terrain.ts'
 import { createGroundTextures, type GroundKey } from './textures.ts'
-import { type SeasonTheme, THEMES } from './theme.ts'
+import type { SeasonTheme } from './theme.ts'
+import { themeFor } from './tones.ts'
+import type { Mats } from './town/build.ts'
+import { buildScenery } from './town/scenery.ts'
 
 const MAX_LIGHTS = 6
+/** 四季的霧。 */
+const FOG: [number, number] = [27, 50]
 
 /** 一張地圖的全部 3D 內容；換地圖時整個 dispose。 */
 export class WorldView {
@@ -26,15 +32,27 @@ export class WorldView {
   /** 景點標記與出口光柱，戰鬥時隱藏。 */
   readonly guides = new THREE.Group()
   private beams: THREE.Object3D[] = []
-  private ring!: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>
+  private ring: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial> | null = null
   private readonly particles: ReturnType<typeof createParticles>
+  /** 是不是照新比例做的城鎮：鏡頭、霧、陰影範圍都不同。 */
+  readonly town: boolean
+  readonly fogRange: [near: number, far: number]
+  /** 城鎮共用的材質，劇情小物也用這一套。 */
+  readonly materials: Mats | null = null
+  /** 提在手上的燈籠。數量固定，沒有人提燈時亮度是 0。 */
+  private readonly lantern = new THREE.PointLight('#ff9f4a', 0, 14, 1.3)
+  private readonly beacons: { material: THREE.Material & { opacity: number }; opacity: number; at: THREE.Vector3 }[] = []
+  private readonly horizon: THREE.Group | null = null
 
-  constructor(map: GameMap) {
+  constructor(map: GameMap, tone: Tone = 'qing') {
     this.map = map
-    this.theme = THEMES[map.recipe.season]
+    this.theme = themeFor(map.recipe, tone)
+    this.town = map.recipe.season === 'wuling'
+    this.fogRange = this.theme.fogRange ?? FOG
     const { theme, scene } = this
     scene.background = new THREE.Color(theme.fog)
-    scene.fog = new THREE.Fog(theme.fog, 27, 50)
+    scene.fog = new THREE.Fog(theme.fog, ...this.fogRange)
+    if (theme.sky) scene.add(this.horizon = createHorizon(theme.sky))
 
     this.sun = new THREE.DirectionalLight(theme.sun.color, theme.sun.intensity)
     this.sun.castShadow = true
@@ -42,21 +60,36 @@ export class WorldView {
     this.sun.shadow.bias = -0.0006
     this.sun.shadow.normalBias = 0.03
     const cam = this.sun.shadow.camera
-    cam.left = cam.bottom = -20
-    cam.right = cam.top = 20
+    // 低角度的鏡頭看得比較遠，影子要多畫一段
+    cam.left = cam.bottom = this.town ? -26 : -20
+    cam.right = cam.top = this.town ? 26 : 20
     cam.near = 1
     cam.far = 90
     scene.add(this.sun, this.sun.target, new THREE.HemisphereLight(theme.hemi.sky, theme.hemi.ground, theme.hemi.intensity))
 
-    this.textures = createGroundTextures(theme, map.recipe.season === 'winter')
+    this.textures = createGroundTextures(theme, map.recipe.season === 'winter', this.town)
     const materials = this.createMaterials()
     this.ground = buildTerrain(map, materials)
     scene.add(this.ground)
 
     this.kit = { theme, ground: materials, tickers: [], lamps: [] }
-    this.addProps()
-    this.addMarkers()
-    for (let i = 0; i < Math.min(MAX_LIGHTS, this.kit.lamps.length); i++) {
+    if (this.town) {
+      const { object, materials: mats, lamps, beacons } = buildScenery(map, theme.lamps > 0)
+      this.materials = mats
+      this.kit.lamps.push(...lamps)
+      scene.add(object)
+      object.updateMatrixWorld(true)
+      for (const o of beacons) {
+        const { material } = o as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>
+        this.beacons.push({ material, opacity: material.opacity, at: o.getWorldPosition(new THREE.Vector3()) })
+      }
+    } else {
+      this.addProps()
+      this.addMarkers()
+    }
+    // 燈籠另外佔一盞，全部加起來不超過六盞
+    if (this.town) scene.add(this.lantern)
+    for (let i = 0; i < Math.min(MAX_LIGHTS - (this.town ? 1 : 0), this.kit.lamps.length); i++) {
       const light = new THREE.PointLight('#ffffff', 0, 7, 1.6)
       this.lights.push(light)
       scene.add(light)
@@ -206,8 +239,30 @@ export class WorldView {
     this.kit.tickers.push((t) => { outer.scale.setScalar(1 + Math.sin(t * 2.5) * 0.08) })
   }
 
+  /** 燈籠照亮周圍。at 是燈籠在哪，null 是沒有人提燈；reach 是照多遠。 */
+  setLantern(at: THREE.Vector3 | null, reach: number): void {
+    const { lantern } = this
+    lantern.intensity = at ? 9 + reach * 3 : 0
+    if (!at) return
+    lantern.position.copy(at)
+    lantern.distance = 5 + reach * 2.4
+  }
+
+  /** 窗裡的燈：平常跟著霧淡掉；霧往後推的那一幕，離得再遠都看得見。 */
+  dimBeacons(camera: THREE.Vector3): void {
+    const { near, far } = this.scene.fog as THREE.Fog
+    const clear = THREE.MathUtils.smoothstep(far, 60, 80)
+    for (const { material, opacity, at } of this.beacons) material.opacity = opacity * Math.max(clear, THREE.MathUtils.clamp((far - at.distanceTo(camera)) / (far - near), 0, 1))
+  }
+
+  /** 天空與遠山跟著鏡頭走。 */
+  setHorizon({ x, y, z }: THREE.Vector3): void {
+    this.horizon?.position.set(x, y, z)
+  }
+
   /** 出口未開啟時只剩地上暗淡的圓環。 */
   setPortal(open: boolean): void {
+    if (!this.ring) return
     for (const b of this.beams) b.visible = open
     this.ring.material.color.set(open ? '#c8f6ff' : '#5b6470')
   }
@@ -230,7 +285,7 @@ export class WorldView {
 
     // 陰影相機跟著玩家，並對齊格點以免陰影邊緣游移
     const sx = Math.round(focus.x)
-    const sz = Math.round(focus.z)
+    const sz = Math.round(focus.z) - (this.town ? 6 : 0)
     const [dx, dy, dz] = this.theme.sun.dir
     this.sun.target.position.set(sx, 0, sz)
     this.sun.position.set(sx + dx * 32, dy * 32, sz + dz * 32)
@@ -249,7 +304,7 @@ export class WorldView {
 
   dispose(): void {
     this.scene.traverse((o) => {
-      if (o instanceof THREE.Mesh || o instanceof THREE.Points) {
+      if (o instanceof THREE.Mesh || o instanceof THREE.Points || o instanceof THREE.Sprite) {
         o.geometry.dispose()
         for (const m of [o.material].flat() as THREE.MeshLambertMaterial[]) {
           m.map?.dispose()

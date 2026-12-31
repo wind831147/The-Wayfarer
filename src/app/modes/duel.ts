@@ -23,6 +23,7 @@ export class DuelMode implements Mode {
     const scene = new BattleScene(new Battle(CHARACTERS[run.hero.who], CHARACTERS[foe]))
     scene.onShout = (text) => run.float(foe, text)
     scene.onPopup = (popup) => {
+      game.sound(popup.side === 'hero' ? 'bump' : 'knock')
       const { x, y } = game.field.aboveActor(popup.side === 'hero' ? run.hero.who : foe)
       game.hud.popup(popup, x, y)
     }

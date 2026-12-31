@@ -3,7 +3,7 @@ import { CHAPTERS } from '../content/story/index.ts'
 import { browserStorage, Input, loadSettings, startLoop } from '../core/index.ts'
 import { Stage } from '../render/index.ts'
 import { SaveStore } from '../save/index.ts'
-import { ActPanel, Hud, Menu, PictureView, SystemMenu, TitleScreen } from '../ui/index.ts'
+import { ActPanel, EndingScreen, Hud, Menu, PictureView, Sounds, SystemMenu, TitleScreen } from '../ui/index.ts'
 import { Field } from './field.ts'
 import { Game } from './game.ts'
 import { Session } from './session.ts'
@@ -23,13 +23,18 @@ function boot(): void {
   const stage = new Stage(document.getElementById('game')!)
   const system = new SystemMenu(settings, storage)
   stage.apply(settings)
-  system.onChange = (s) => stage.apply(s)
+  const sounds = new Sounds()
+  sounds.on = settings.sound === 'on'
+  system.onChange = (s) => {
+    stage.apply(s)
+    sounds.on = s.sound === 'on'
+  }
 
   const session = new Session()
   const input = new Input()
   input.watch(stage.renderer.domElement)
   const game = new Game({
-    session, system, field: new Field(stage), input, hud: new Hud(), panel: new ActPanel(), picture: new PictureView(), menu: new Menu(session.progress), title: new TitleScreen(),
+    session, system, field: new Field(stage), input, hud: new Hud(), panel: new ActPanel(), picture: new PictureView(), menu: new Menu(session.progress), title: new TitleScreen(), ending: new EndingScreen(), sounds,
     dev, saves: map || act ? null : new SaveStore(storage),
   })
   stage.renderer.domElement.addEventListener('pointerdown', (e) => game.click(e.clientX, e.clientY))

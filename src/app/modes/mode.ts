@@ -55,6 +55,8 @@ export interface Director {
   duel(foe: string, then: (won: boolean) => void): void
   /** 拿到一樣隨身的東西。 */
   gain(keepsake: string): void
+  /** 發一個聲音。 */
+  sound(id: string): void
   /** 黑幕後開戰。 */
   fight(enemy: EnemyPlacement): void
   /** 立刻回到走路。 */
@@ -63,7 +65,7 @@ export interface Director {
   cutToWalk(change: () => void): void
   /** 黑幕後進入第 index 章。 */
   travel(index: number): void
-  /** 這一關結束，進入下一關。 */
+  /** 這一關結束，進入下一關；沒有下一關就是結束畫面。 */
   nextAct(): void
   /** 自動存檔；場面不允許或黑幕中會略過。 */
   save(): void

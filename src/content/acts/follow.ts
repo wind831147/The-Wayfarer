@@ -209,7 +209,7 @@ export class Follow implements Activity {
     const stairs = this.stops[this.next]?.stairs
     // 照路的燈往後提，亮的是石階；這一圈不判定
     const back = leader.lampBack && stairs ? this.track.at((stairs.from + stairs.to) / 2) : null
-    run.ring = back ? { ...back, r: LANTERN.wide - 2, hot: false } : { x: leader.x, z: leader.z, r, hot, ...(warn ? { next: LANTERN.wide } : {}) }
+    run.ring = back ? { ...back, r: LANTERN.wide - 2, hot: false, aside: true } : { x: leader.x, z: leader.z, r, hot, ...(warn ? { next: LANTERN.wide } : {}) }
   }
 
   /** 畫面暗半秒：他退回去，她也退到他前面，再走一次。 */

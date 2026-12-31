@@ -1,6 +1,8 @@
 export { ActPanel } from './act-panel.ts'
+export { EndingScreen } from './ending-screen.ts'
 export { Hud } from './hud.ts'
 export { Menu } from './menu.ts'
 export { PictureView } from './picture-view.ts'
+export { Sounds } from './sounds.ts'
 export { SystemMenu } from './system-menu.ts'
 export { TitleScreen } from './title-screen.ts'
