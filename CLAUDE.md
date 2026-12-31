@@ -20,9 +20,14 @@
 
 ## 公開與不公開
 
-完整紀錄只在本機。GitHub 上是**公開版**，由 `scripts/publish.ts` 從完整紀錄產生，只含它的 `PUBLIC` 清單；`docs/`、`.claude/` 有後面的劇情，不公開。
+有兩個 GitHub repo：
 
-- 不要替這個資料夾加遠端，也不要直接 `git push`：完整紀錄一推上去，劇情就公開了。
+| repo | 內容 | 怎麼推 |
+|---|---|---|
+| `The-Wayfarer-private`（私人，遠端 `origin`） | 完整紀錄，備份與換電腦開發用 | `git push` |
+| `The-Wayfarer`（公開，會更新網頁） | 公開版，由 `scripts/publish.ts` 從完整紀錄產生，只含它的 `PUBLIC` 清單 | `npm run publish:web -- --push` |
+
+- `docs/`、`.claude/` 有後面的劇情，不公開。不要把公開的 repo 加成遠端，也不要用 `git push` 推到那裡。
 - 會公開的檔案（`src/` 的註解、測試、`README.md`、各 `CLAUDE.md`）與動到它們的提交說明，不要寫玩家還玩不到的劇情。
 
 ## 模組
