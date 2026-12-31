@@ -89,8 +89,8 @@ export class ActMode implements Mode {
   }
 
   click(x: number, y: number): void {
-    // 手指碰到搖桿就先站住：正走去點過的地方時，燈舉起來了要停得下來
-    if (this.input.stick?.base) this.game.session.walker.stop()
+    // 手指碰到搖桿就先站住：正走去點過的地方時，燈舉起來了要停得下來。劇情安排他走的路不能停，停了就接不下去
+    if (this.input.stick?.base && this.game.session.run!.free) this.game.session.walker.stop()
     this.dragged = 0
     this.pointer = { x, y }
   }

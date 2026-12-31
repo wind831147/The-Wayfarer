@@ -17,6 +17,8 @@ export class Actor {
   sway = 0
   waving = false
   private readonly stops: Pt[] = []
+  /** 最後要到的地方。 */
+  private goal: Pt | null = null
   private speed = 0
   private arrive: (() => void) | null = null
 
@@ -56,6 +58,7 @@ export class Actor {
   travel(stops: Pt[], speed: number, arrive?: () => void): void {
     this.walker.stop()
     this.stops.splice(0, Infinity, ...stops)
+    this.goal = stops.at(-1) ?? null
     this.speed = speed
     this.arrive = arrive ?? null
   }
@@ -73,8 +76,21 @@ export class Actor {
   /** 沿著路線走一格。沒有路要走就站好。 */
   update(dt: number): void {
     const { walker } = this
-    if (!this.travelling) { walker.hold(); return }
-    if (!walker.following && !walker.goTo(this.stops.shift()!)) return
+    if (!this.travelling) {
+      if (!this.arrive || !this.goal) { walker.hold(); return }
+      // 還沒走到，路卻斷了：劇情在等他，重新找路；真的走不到就直接過去，不能讓整關停住
+      this.stops.push(this.goal)
+    }
+    if (!walker.following) {
+      const next = this.stops.shift()!
+      if (!walker.goTo(next)) {
+        if (this.stops.length) return
+        const { arrive } = this
+        this.jump(next[0] + 0.5, next[1] + 0.5)
+        arrive?.()
+        return
+      }
+    }
     walker.update(dt, null, this.speed)
     this.faceForward()
     if (!this.travelling && this.arrive) {
