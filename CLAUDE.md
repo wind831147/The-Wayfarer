@@ -81,6 +81,16 @@
 - **測規則**：`tests/flow.test.ts`、`tests/session.test.ts`、`tests/save.test.ts` 用測試專用的小世界（`tests/support/tiny-world.ts`），不受正式內容影響。加流程規則的測試時照著用，不要寫死正式內容的名單、座標或步數。
 - **測內容**：只改資料時會跑到的是 `tests/{content,maps,dialogue,battle,boss,inventory}.test.ts`（設定、走得到、平衡），以及 `tests/playthrough.test.ts`（第一章能從標題自動走完）。這些失敗，先檢查剛加的資料。
 
+### 手機實玩要這樣測
+
+真的 iPhone 上出過「發燙、停住、走不過去」，當時的自動測試全過。所以：
+
+- **用搖桿走，不要只用點地面**：點地面會自己找路繞過人，搖桿不會。有 `points` 的關卡要加進 `tests/stick-walk.test.ts`。
+- **開著畫面、照真實速度跑**：關掉繪製或快轉只能證明流程走得通，測不出停頓與發燙。回報時要寫明是哪一種。
+- **玩到一半不能重編著色程式**：不要在途中開關影子、增減光源、改取樣數。改到畫質或燈光時，要量切換那一格花多久、`linkProgram` 有沒有被呼叫。
+- **站著的人不能擋在目標之間的路上**；玩家不能動的段落要有提示，不然會以為當機。
+- 模擬的手機測不出發燙與真實格數，要請使用者用 iPhone 確認，沒確認前不要說修好了。
+
 ## 接下來的新功能放哪裡
 
 都還沒做。編號是 [09-systems.md](docs/story-drafts/ch1-production/09-systems.md) 的編號，各模組說明的「還沒做的」有自己那一份。
