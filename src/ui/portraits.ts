@@ -13,6 +13,7 @@ export const PORTRAITS: Record<string, Record<string, string>> = {
   bo: { [CALM]: 'calm' },
   dou: { [CALM]: 'calm' },
   ma: { [CALM]: 'calm' },
+  thief: { [CALM]: 'calm' },
   // 他定案時就沒有「平常」這張：平常就是一臉得意
   ch9: { [CALM]: 'smug', 得意: 'smug', 心虛: 'guilty', 不服: 'defiant' },
 }

@@ -37,6 +37,8 @@ class Block implements CharacterView {
     this.object.add(this.body)
   }
 
+  wear(): void {}
+
   lampAt(target: THREE.Vector3): THREE.Vector3 {
     return target.copy(this.object.position).setY(this.object.position.y + this.height * 0.5)
   }

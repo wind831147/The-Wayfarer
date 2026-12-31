@@ -17,16 +17,17 @@ const TIMING: Record<BattleEvent['kind'], { length: number; impact: number }> = 
   broken: { length: 0.75, impact: 0.1 },
   phase: { length: 1.9, impact: 0.5 },
   verdict: { length: 1.7, impact: 0.05 },
+  snap: { length: 0.7, impact: 0.05 },
   end: { length: 0.9, impact: 0.1 },
 }
 const LUNGE = 3.1
 /** 比武時對手每個動作往前站多少（格）：看腳就分得出來，而且「腳先動了」一定是往前。 */
 const FOOTING: Record<Intent, number> = { strike: 0.5, charge: -0.35, heavy: 0.6, brace: 0, open: 0.75 }
 const AUTO_THINK = 0.4
-/** 有招式頁的比武：寫招名要多久，打中時停住多久（秒）。 */
+/** 不寫字的比武：寫招名要多久，打中時停住多久（秒）。 */
 const NAMING = 1.05
 /** 這種打法不停下來讀字，一來一往要接得上。 */
-const QUICK: Partial<typeof TIMING> = { hit: { length: 0.62, impact: 0.24 }, charge: { length: 0.45, impact: 0.2 }, brace: { length: 0.4, impact: 0.15 }, skill: { length: NAMING, impact: 0.05 }, verdict: { length: 0.22, impact: 0.05 } }
+const QUICK: Partial<typeof TIMING> = { hit: { length: 0.62, impact: 0.24 }, charge: { length: 0.45, impact: 0.2 }, brace: { length: 0.4, impact: 0.15 }, skill: { length: NAMING, impact: 0.05 }, verdict: { length: 0.22, impact: 0.05 }, phase: { length: 0.8, impact: 0.2 } }
 const [STOP, BIG_STOP] = [0.05, 0.14]
 
 /** 比武時的身體：站好、腳先動、往後拉、壓過來、站不穩、出手、擋、坐倒。 */
@@ -51,7 +52,9 @@ export class BattleScene {
   onMove: (skill: string, name: string) => void = () => {}
   /** 打中的那一刻；big 是招式或重擊。 */
   onStrike: (strike: { by: Side; big: boolean; guarded: boolean }) => void = () => {}
-  /** 招式多到要另開一頁的比武，用仙俠式的演出。先在一場試做，其他場照舊。 */
+  /** 兵器斷掉的那一刻。 */
+  onSnap: () => void = () => {}
+  /** 不寫字的比武，用仙俠式的版面與演出。 */
   readonly grand: boolean
   /** 打中時整個停住還剩幾秒。 */
   private stop = 0
@@ -78,7 +81,7 @@ export class BattleScene {
     this.qi = battle.qi
     const { bout } = battle.enemy.def
     this.talk = bout ? new BoutTalk(bout) : null
-    this.grand = !!bout && battle.skills.length > 2
+    this.grand = !!bout?.wordless
   }
 
   /** 是否正在等玩家下指令。 */
@@ -209,7 +212,8 @@ export class BattleScene {
     } else if (e.kind === 'phase') {
       this.intent = 'strike'
       this.phase = e.index
-    } else if (e.kind === 'broken') {
+    } else if (e.kind === 'snap') this.onSnap()
+    else if (e.kind === 'broken') {
       this.intent = 'strike'
       this.onPopup({ side: 'enemy', text: '打斷', tone: 'insight' })
     } else if (e.kind === 'verdict') {

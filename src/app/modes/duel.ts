@@ -37,6 +37,12 @@ export class DuelMode implements Mode {
       game.field.jolt(guarded ? 0.08 : big ? 0.55 : 0.16)
       if (big && !guarded) game.sound('snap')
     }
+    scene.onSnap = () => {
+      run.hero.look = 'yuBare'
+      run.float(run.hero.who, '啪！', true)
+      game.sound('snap')
+      game.field.jolt(0.4)
+    }
     this.foe = foe
     this.scene = scene
     this.done = done

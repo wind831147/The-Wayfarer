@@ -10,6 +10,7 @@ export class Actor {
   readonly walker: Walker
   angle: number
   lamp: boolean
+  look: string | undefined
   pose: Pose = 'stand'
   // 以下給畫面用：燈往後照、燈舉高、晃了幾下、正在揮手
   lampBack = false
@@ -22,11 +23,12 @@ export class Actor {
   private speed = 0
   private arrive: (() => void) | null = null
 
-  constructor(map: GameMap, { who, at, face = 's', lamp = false }: Stand) {
+  constructor(map: GameMap, { who, at, face = 's', lamp = false, look }: Stand) {
     this.who = who
     this.walker = new Walker(map, at)
     this.angle = ANGLE[face]
     this.lamp = lamp
+    this.look = look
   }
 
   get x(): number {

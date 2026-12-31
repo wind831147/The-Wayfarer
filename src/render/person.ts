@@ -34,6 +34,15 @@ export const PEOPLE: Record<string, Sheets> = {
   // 彎腰撿紙的時候
   boPick: { field: 'bo/field', busy: 'boPick/busy' },
   xu: { field: 'xuUp/field', busy: 'xu/busy' },
+  thief: { field: 'thief/field', battle: 'thief/battle' },
+  // 以下是換造型用的：竹竿斷了、多一把傘、只剩傘、挑水、抱著紙
+  yuBare: { field: 'yuBare/field', battle: 'yuBare/battle' },
+  yuUmb: { field: 'yuUmb/field', battle: 'yuUmb/battle' },
+  yuGo: { field: 'yuGo/field', battle: 'yuUmb/battle' },
+  yuPails: { field: 'yuPails/field', busy: 'yuPails/busy' },
+  yuPailsFull: { field: 'yuPailsFull/field', busy: 'yuPails/busy' },
+  maPaper: { field: 'maPaper/field' },
+  ...Object.fromEntries(['bo', 'cai', 'cheng', 'ding', 'dou', 'fang', 'he', 'luo', 'xu'].map((who) => [`${who}Lamp`, { field: `${who}Lamp/field` }])),
   mom: { field: 'momDay/field', busy: 'momDay/busy', lamp: 'mom/field' },
 }
 
@@ -57,6 +66,14 @@ const HURT = 0.34
 /** 受光照向上偏的面算，立牌才不會因為正對鏡頭而整片發暗。 */
 const NORMAL = [-0.1, 0.75, 0.65]
 
+type Loaded = Record<keyof Sheets, { atlas: Atlas | null } | null>
+function loadSheets({ field, battle, busy, lamp }: Sheets): Loaded {
+  const load = (name?: string) => (name ? loadAtlas(name) : null)
+  return { field: load(field), battle: load(battle), busy: load(busy), lamp: load(lamp) }
+}
+/** 先載好待會要換的造型。 */
+export const preloadLook = (look: string): void => { loadSheets(PEOPLE[look]) }
+
 type Row = 'front' | 'back' | 'right' | 'left'
 const plane = () => {
   const g = new THREE.PlaneGeometry(1, 1)
@@ -71,7 +88,10 @@ export class Person implements CharacterView {
   speed = 0
   waving = false
   light = 0.1
-  private readonly sheets: Record<keyof Sheets, { atlas: Atlas | null } | null>
+  private sheets: Loaded
+  private readonly own: Loaded
+  private look: string | undefined
+  private next: Loaded | null = null
   /** 立牌。腳底在原點，傾斜繞著腳底。 */
   private readonly card = new THREE.Group()
   private readonly body: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshLambertMaterial>
@@ -96,8 +116,7 @@ export class Person implements CharacterView {
   private warm = 0
 
   constructor(def: CharacterDef, sheets: Sheets, silhouette: boolean) {
-    const load = (name?: string) => (name ? loadAtlas(name) : null)
-    this.sheets = { field: load(sheets.field), battle: load(sheets.battle), busy: load(sheets.busy), lamp: load(sheets.lamp) }
+    this.sheets = this.own = loadSheets(sheets)
     const material = new THREE.MeshLambertMaterial({ alphaTest: 0.5, shadowSide: THREE.DoubleSide, emissive: '#ffffff' })
     material.onBeforeCompile = (shader) => {
       shader.uniforms.uFlash = this.flash
@@ -147,6 +166,12 @@ export class Person implements CharacterView {
     this.raised += ((lamp.up ? 1 : 0) - this.raised) * (1 - Math.exp(-9 * dt))
   }
 
+  wear(look: string | undefined): void {
+    if (look === this.look) return
+    this.look = look
+    this.next = look ? loadSheets(PEOPLE[look]) : this.own
+  }
+
   setColor(): void {}
 
   pose(scaleX = 1, scaleY = 1, flash = 0): void {
@@ -178,6 +203,7 @@ export class Person implements CharacterView {
       if (this.stance === 'strike') this.heavy = this.last === 'press'
       this.last = this.stance
     }
+    if (this.next?.field?.atlas && (!this.next.battle || this.next.battle.atlas)) { this.sheets = this.next; this.next = null }
     const { atlas, clip, row } = this.pick()
     this.card.visible = this.shade.visible = !!atlas
     if (!atlas || !clip) return
@@ -197,6 +223,7 @@ export class Person implements CharacterView {
   /** 現在該播哪一張圖集的哪個動作。 */
   private pick(): { atlas: Atlas | null; clip?: Clip; row: Row } {
     const { field, battle, busy, lamp } = this.sheets
+    if ((this.stance === 'draw' || this.stance === 'pour') && busy?.atlas) return { atlas: busy.atlas, clip: busy.atlas.clips[this.stance], row: this.side }
     // 撿紙只有側面，要撿三次
     if (this.stance === 'busy' && busy?.atlas) return { atlas: busy.atlas, clip: busy.atlas.clips.busy ?? busy.atlas.clips.pick3, row: 'front' in busy.atlas.rows ? 'front' : this.side }
     const bout = BOUT[this.stance]

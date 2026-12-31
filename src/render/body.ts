@@ -1,7 +1,7 @@
 import type * as THREE from 'three'
 
 /** 身體擺成什麼樣子。carry 是平常；其餘是劇情與比武用的。 */
-export type BodyStance = 'carry' | 'idle' | 'step' | 'windup' | 'press' | 'open' | 'strike' | 'guard' | 'down' | 'crouch' | 'sit' | 'bow' | 'busy' | 'burst' | 'breathe'
+export type BodyStance = 'carry' | 'idle' | 'step' | 'windup' | 'press' | 'open' | 'strike' | 'guard' | 'down' | 'crouch' | 'sit' | 'bow' | 'busy' | 'burst' | 'breathe' | 'draw' | 'pour'
 /** 手上燈籠的樣子。 */
 export interface LampState { lit: boolean; up: boolean; back: boolean; sway: number }
 
@@ -18,6 +18,8 @@ export interface CharacterView {
   /** 燈籠在世界裡的位置，用來放光。 */
   lampAt(target: THREE.Vector3): THREE.Vector3
   setLamp(lamp: LampState, dt: number): void
+  /** 換一套造型；不給就換回自己的。新的圖載好才換。 */
+  wear(look: string | undefined): void
   setColor(hex: string): void
   /** 戰鬥姿勢：縮放整體並以白光表示受擊；不帶參數即復原。 */
   pose(scaleX?: number, scaleY?: number, flash?: number): void

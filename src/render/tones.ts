@@ -12,7 +12,7 @@ const WULING: Pick<SeasonTheme, 'ramps' | 'leaves' | 'pine' | 'bush' | 'flowers'
 
 /** 霧嶺村在不同時刻的光、霧與調色。數值從畫風樣張 mood.ts 來，太陽與飽和在遊戲裡調過。 */
 type Mood = Omit<SeasonTheme, keyof typeof WULING>
-const TONES: Record<Exclude<Tone, 'dusk'>, Omit<SeasonTheme, keyof typeof WULING>> = {
+const TONES: Record<Exclude<Tone, 'dusk' | 'pale'>, Omit<SeasonTheme, keyof typeof WULING>> = {
   // 清麗：晨光從左上斜進來，茶綠與天色都透一點
   qing: {
     fog: '#cfe3df', fogRange: [33, 54],
@@ -57,7 +57,10 @@ function between<T>(a: T, b: T, k: number): T {
 const DUSK: Mood = between<Mood>(TONES.qing, TONES.night, 0.58)
 DUSK.particles.count = Math.round(DUSK.particles.count)
 
+/** 最後一個清晨：和白天同一個太陽，幾乎沒有顏色。 */
+const PALE: Mood = { ...TONES.qing, grade: { ...TONES.qing.grade, tint: '#f4f7f8', saturation: 0.22, contrast: 1.02 } }
+
 /** 這張圖在這個時刻的樣子。四季沒有時刻之分。 */
 export function themeFor({ season }: MapRecipe, tone: Tone): SeasonTheme {
-  return season === 'wuling' ? { ...WULING, ...(tone === 'dusk' ? DUSK : TONES[tone]) } : THEMES[season]
+  return season === 'wuling' ? { ...WULING, ...(tone === 'dusk' ? DUSK : tone === 'pale' ? PALE : TONES[tone]) } : THEMES[season]
 }

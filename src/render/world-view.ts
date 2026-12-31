@@ -259,11 +259,14 @@ export class WorldView {
     lantern.distance = 5 + reach * 2.4
   }
 
+  /** 窗裡有沒有點燈。 */
+  windows = true
+
   /** 窗裡的燈：平常跟著霧淡掉；霧往後推的那一幕，離得再遠都看得見。 */
   dimBeacons(camera: THREE.Vector3): void {
     const { near, far } = this.scene.fog as THREE.Fog
     const clear = THREE.MathUtils.smoothstep(far, 52, 70)
-    for (const { material, opacity, at } of this.beacons) material.opacity = opacity * Math.max(clear, THREE.MathUtils.clamp((far - at.distanceTo(camera)) / (far - near), 0, 1))
+    for (const { material, opacity, at } of this.beacons) material.opacity = (this.windows ? 1 : 0) * opacity * Math.max(clear, THREE.MathUtils.clamp((far - at.distanceTo(camera)) / (far - near), 0, 1))
   }
 
   /** 擋在鏡頭與這個人中間的東西變淡。 */
@@ -319,7 +322,7 @@ export class WorldView {
       light.color.set(lamp.color)
       // 接近切換距離時淡出，避免燈光突然跳動
       const fade = THREE.MathUtils.clamp((15 - lamp.pos.distanceTo(focus)) / 4, 0, 1)
-      light.intensity = lamp.power * fade * (0.94 + 0.06 * Math.sin(time * 9 + lamp.pos.x))
+      light.intensity = (this.town && !this.windows ? 0 : 1) * lamp.power * fade * (0.94 + 0.06 * Math.sin(time * 9 + lamp.pos.x))
     })
   }
 

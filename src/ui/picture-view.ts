@@ -79,7 +79,7 @@ export class PictureView {
       at(scrap, match.at)
       scrap.style.backgroundImage = `url(${asset(`paper/${match.image}`)})`
       scrap.style.backgroundSize = `${100 / sw}% ${100 / sh}%`
-      scrap.style.backgroundPosition = `${(x / (1 - sw)) * 100}% ${(y / (1 - sh)) * 100}%`
+      scrap.style.backgroundPosition = `${(x / (1 - sw) || 0) * 100}% ${(y / (1 - sh) || 0) * 100}%`
     }
     place.replaceChildren(...words, ...(scrap ? [scrap] : []))
   }

@@ -29,7 +29,7 @@ describe('第一章・霧嶺村', () => {
     const log = heard(play)
     const spent = await playActs(play, () => { log.note(); return !!play.curtain }, { choose: careful() })
     expect(Object.keys(spent)).toEqual(acts!.map((a) => a.id))
-    expect(play.curtain).toBe('第一章　霧嶺村　試玩到這裡')
+    expect(play.curtain).toBe('第一章　霧嶺村')
     const main = ['c1-01-a', 'c1-01-b', 'c1-01-c', 'c1-02-a', 'c1-02-b', 'c1-03-a', 'c1-03-b', 'c1-03-c', 'c1-03-d', 'c1-03-d2']
     expect(log.ids.filter((id) => main.includes(id))).toEqual(main)
     const saved = play.written.at(-1)!

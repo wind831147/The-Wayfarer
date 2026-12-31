@@ -55,6 +55,7 @@ export const CHARACTERS: Record<string, CharacterDef> = {
   boPick: npc('boPick', '程伯', '彎著腰撿紙', '#565c60', [0.7, 2]),
   pig: { ...npc('pig', '豬', '跑得比較快的那隻', '#c79a8c', [1, 1.1]), move: { walk: 6, run: 8 } },
   wen: npc('wen', '溫老爹', '窗後的聲音', '#565c60', [0.7, 2]),
+  thief: grown('thief', '扛鏟子的客人', '比人高的長鏟、圓布袋，說話時先拱手', '#7a6248', [0.75, 2.2]),
   luo: npc('luo', '羅嬸', '圓身、寬袖，手上一把算盤', '#7a5a3a', [0.8, 2]),
 
   // ── 四季原型 ──

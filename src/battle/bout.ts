@@ -19,7 +19,8 @@ export class BoutTalk {
 
   /** 他擺出下一個動作時喊的話。 */
   brag(intent: Intent): string | null {
-    return intent === 'charge' && !this.said.has('charge') ? this.shout('charge') : null
+    const when = intent === 'charge' ? 'charge' : intent === 'brace' ? 'shield' : null
+    return when && (this.bout.chatty || !this.said.has(when)) ? this.shout(when) : null
   }
 
   /** intent 是這一回合開始時他擺出的動作。 */
@@ -34,7 +35,7 @@ export class BoutTalk {
     // 被撞飛的那一句本來就是輸的樣子，不用換
     const felled = last?.kind === 'hit' && (last.by === 'hero' ? this.bout.won : intent === 'heavy' && command !== 'defend' ? null : this.bout.lost)
     const text = felled || (shift?.kind === 'phase' ? shift.line : calm ?? results?.[answer] ?? results?.attack ?? '')
-    return { text, shout: called ? this.shout('limit') : shift ? null : this.react(intent, command, events) }
+    return { text, shout: called ? this.shout('limit') : shift ? this.shout('phase') : this.react(intent, command, events) }
   }
 
   private react(intent: Intent, command: Command, events: BattleEvent[]): string | null {
@@ -42,6 +43,7 @@ export class BoutTalk {
     if (intent === 'charge' && guarded) return this.shout(this.said.has('early') ? 'earlyAgain' : 'early')
     if (intent === 'brace' && command === 'attack' && !this.said.has('braced')) return this.shout('braced')
     if (events.some((e) => e.kind === 'broken')) return this.said.has('broken') ? null : this.shout('broken')
+    if (this.bout.shouts.hurt && intent !== 'heavy' && events.some((e) => e.kind === 'hit' && e.by === 'hero' && !e.guarded)) return this.shout('hurt')
     if (intent !== 'heavy' || !events.some((e) => e.kind === 'hit' && e.by === 'enemy')) return null
     return this.shout(guarded ? 'blocked' : 'heavy')
   }

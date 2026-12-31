@@ -107,7 +107,8 @@ export const HOLES = { x: 28.55, y: 2.48, step: 7 / PPU, count: 14 }
 const FURNITURE: Partial<Record<BuildKind, Maker>> = {
   grave, fence, wall, gate,
   desk: (M, { size: [w] }) => group(box(w - 0.1, 0.09, 0.8, M.wood, w / 2, 0.92, 0.5), ...[0.15, w - 0.15].flatMap((x) => [box(0.1, 0.92, 0.1, M.post, x, 0, 0.2), box(0.1, 0.92, 0.1, M.post, x, 0, 0.8)])),
-  table: (M, { size: [w] }) => group(barrel(M.stone, 0.32, 0.26, 0.8, w / 2, 0, 0.5), barrel(M.stone, 0.85, 0.85, 0.14, w / 2, 0.8, 0.5, 18)),
+  // 茶具還擺著，積了灰
+  table: (M, { size: [w] }) => group(propCard(M, 'stone-table', [w / 2, 0, 0.7])),
   vat: (M) => group(propCard(M, 'water-jar', [0.5, 0, 0.6])),
   urn: (M) => group(barrel(M.clay, 0.26, 0.4, 0.55, 0.5, 0, 0.5, 14), barrel(M.clay, 0.4, 0.22, 0.25, 0.5, 0.55, 0.5, 14), barrel(M.clay, 0.28, 0.28, 0.07, 0.5, 0.8, 0.5, 14)),
   firewood: (M, { size: [w, d] }, seed) => {

@@ -29,6 +29,8 @@ export interface Stand {
   who: string
   at: Pt
   face?: Face
+  /** 換一套造型，是 render 的 PEOPLE 裡的名字。 */
+  look?: string
   /** 手上提著亮著的燈籠。 */
   lamp?: boolean
   /** 這一關開始時還沒到場，用 put 才上場。 */
@@ -38,7 +40,7 @@ export interface Stand {
 }
 
 /** 身體的姿勢；站著以外的都由步驟指定。 */
-export type Pose = 'breathe' | 'stand' | 'crouch' | 'sit' | 'guard' | 'lunge' | 'bow' | 'busy'
+export type Pose = 'breathe' | 'stand' | 'crouch' | 'sit' | 'guard' | 'lunge' | 'bow' | 'busy' | 'draw' | 'pour'
 
 /** 走不出去的地方。踏進範圍就退回來，冒一行浮字。 */
 export interface Fence {
@@ -213,7 +215,11 @@ export type Step =
   /** 拿到一樣留在身上的東西，之後選單看得到。 */
   | { do: 'gain'; keepsake: string }
   | { do: 'camera'; view: CameraView | null }
+  /** 換造型：拿起水桶、撐著傘。不寫 look 是換回自己的。 */
+  | { do: 'look'; who: string; look?: string; lamp?: boolean }
   | { do: 'pose'; who: string; pose: Pose; face?: Face }
+  /** 主角家的窗亮起來或暗下去，夜裡才看得出來。 */
+  | { do: 'home'; lit: boolean }
   /** 發一個聲音。 */
   | { do: 'sound'; id: string }
   /** 依旗標二選一。 */
@@ -249,6 +255,8 @@ export interface ActDef {
   hero: Stand
   cast: Stand[]
   things?: Thing[]
+  /** 主角家的窗這一關開始時是暗的。 */
+  dark?: boolean
   /** 這一關可不可以跑。 */
   run?: boolean
   /** 不能跑的關，第一次按跑步鍵時主角說的話。 */

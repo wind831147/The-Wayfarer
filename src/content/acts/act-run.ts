@@ -36,6 +36,8 @@ const REMIND = 2
 
 /** 浮字停多久：兩秒，長的句子多一點。 */
 export const floatTime = (text: string): number => Math.max(2, 0.9 + text.length * 0.16)
+/** 這一關會用到的造型，進場時先載好，換的時候才不會空一格。 */
+export const looksOf = (def: ActDef): string[] => [...new Set([...JSON.stringify(def).matchAll(/"look":"(\w+)"/g)].map((m) => m[1]))]
 /** 拿到隨身的東西，記成這個旗標。 */
 export const keepsakeFlag = (id: string): string => `got_${id}`
 
@@ -77,6 +79,8 @@ export class ActRun implements ActFloor {
   meter: number | null = null
   dark = 0
   view: CameraView | null = null
+  /** 主角家的窗亮著。 */
+  homeLit: boolean
   readonly sounds: string[] = []
   /** 剛拿到的隨身東西，等畫面報出來。 */
   readonly gained: string[] = []
@@ -104,6 +108,7 @@ export class ActRun implements ActFloor {
     for (const stand of def.cast) (stand.away ? this.wings : this.cast).set(stand.who, before?.cast.get(stand.who) ?? new Actor(this.map, stand))
     this.things = new Set((def.things ?? []).filter((t) => !t.hidden).map((t) => t.id))
     this.goal = before?.goal ?? ''
+    this.homeLit = !def.dark
     this.notes = before?.notes ?? []
     this.floats = before?.floats ?? []
     this.view = before?.view ?? null
@@ -284,6 +289,12 @@ export class ActRun implements ActFloor {
         if (step.lamp !== undefined) actor.lamp = step.lamp
         return null
       }
+      case 'look': {
+        const actor = this.actor(step.who)
+        actor.look = step.look
+        if (step.lamp !== undefined) actor.lamp = step.lamp
+        return null
+      }
       case 'pose': {
         const actor = this.actor(step.who)
         actor.pose = step.pose
@@ -339,6 +350,9 @@ export class ActRun implements ActFloor {
         return null
       case 'camera':
         this.view = step.view
+        return null
+      case 'home':
+        this.homeLit = step.lit
         return null
       case 'sound':
         this.sounds.push(step.id)

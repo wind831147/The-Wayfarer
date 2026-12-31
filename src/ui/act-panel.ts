@@ -104,7 +104,8 @@ export class ActPanel {
   /** 大字面板讓出來給人站的地方，從畫面第幾個像素到第幾個。電腦的面板在下面，手機的動作描述在上面、指令在兩個角落。 */
   get boutRoom(): Room {
     const page = el('bout-page')
-    if (this.grand) return { top: el('bout-qi').offsetTop + el('bout-qi').offsetHeight, bottom: page.hidden ? el('bout').offsetHeight - 24 : page.offsetTop }
+    const top = el('bout-qi').hidden ? el('bout-vitals').firstElementChild as HTMLElement : el('bout-qi')
+    if (this.grand) return { top: top.offsetTop + top.offsetHeight, bottom: page.hidden ? el('bout').offsetHeight - 24 : page.offsetTop }
     if (!page.hidden) return { top: this.stick ? el('bout-tell').offsetTop + el('bout-tell').offsetHeight : 0, bottom: el('bout').offsetTop + page.offsetTop }
     if (!this.stick) return { top: 0, bottom: el('bout').offsetTop }
     const tell = el('bout-tell')
@@ -283,7 +284,7 @@ export class ActPanel {
     document.body.classList.toggle('grand', scene.grand)
     const { text, result } = scene.tell
     const { battle } = scene
-    this.showBout(text, scene.awaiting, scene.move as Choice | null, result, ['attack', 'defend', ...(scene.grand ? ['moves'] : battle.skills.map((s) => s.id))], (c) => c === 'moves' || battle.can(c))
+    this.showBout(text, scene.awaiting, scene.move as Choice | null, result, ['attack', 'defend', ...(scene.grand && battle.skills.length > 1 ? ['moves'] : battle.skills.map((s) => s.id))], (c) => c === 'moves' || battle.can(c))
     this.drawPage(scene)
     const qi = el('bout-qi')
     qi.hidden = !battle.skills.length
@@ -301,7 +302,7 @@ export class ActPanel {
 
   /** 招式頁：招名、要幾口氣、做什麼用。氣不夠的變暗。 */
   private drawPage({ grand, awaiting, battle }: BattleScene): void {
-    const ids = grand ? battle.skills.map((s) => s.id).join(' ') : ''
+    const ids = grand && battle.skills.length > 1 ? battle.skills.map((s) => s.id).join(' ') : ''
     if (ids !== this.listed) {
       this.listed = ids
       this.page = []

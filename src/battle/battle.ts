@@ -23,6 +23,7 @@ export class Battle {
   private step = 0
   /** 第幾回合，第一回合是 1。 */
   round = 0
+  private snapped = false
   /** 沒防住而挨了幾次重擊。 */
   private heavies = 0
   /** 看破：下一次攻擊加倍。 */
@@ -109,6 +110,11 @@ export class Battle {
     this.stunned = false // 打斷與變招只影響當回合
     const called = !!bout?.limit && !this.result && this.round >= bout.limit
     if (called) this.result = bout.judged && this.left(this.hero) >= this.left(this.enemy) ? 'win' : 'lose'
+    const hits = events.some((e) => e.kind === 'hit' && e.by === 'hero')
+    if (bout?.snapAt && !this.snapped && (this.result || (hits && this.left(this.enemy) <= bout.snapAt))) {
+      this.snapped = true
+      events.push({ kind: 'snap' })
+    }
     if (this.result) events.push({ kind: 'end', result: this.result, ...(called ? { called } : {}) })
     return events
   }

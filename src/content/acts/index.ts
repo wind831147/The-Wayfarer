@@ -3,7 +3,7 @@ export type { Controls, DrillPanel, Float, Hint, Mark, Prompt, Ring } from './ac
 export type { Request } from './act-run.ts'
 export type { Choosing } from './activity.ts'
 export { Actor } from './actor.ts'
-export { ActRun, keepsakeFlag } from './act-run.ts'
+export { ActRun, keepsakeFlag, looksOf } from './act-run.ts'
 export { linesFor, meets } from './flags.ts'
 export { LANTERN } from './follow.ts'
 export { Picture } from './picture.ts'

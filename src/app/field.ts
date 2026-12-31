@@ -1,10 +1,10 @@
 import * as THREE from 'three'
 import type { BattleScene, Side } from '../battle/index.ts'
 import { type CharacterDef, CHARACTERS } from '../characters/index.ts'
-import type { Actor, ActRun, CameraView } from '../content/acts/index.ts'
+import { type Actor, type ActRun, type CameraView, looksOf } from '../content/acts/index.ts'
 import type { GameMap, Pt, Walker } from '../content/maps/index.ts'
 import type { EnemyPlacement } from '../content/story/index.ts'
-import { ActView, type BodyStance, type CharacterView, characterView, type Direction, type Stage, WorldView } from '../render/index.ts'
+import { ActView, type BodyStance, type CharacterView, characterView, type Direction, preloadLook, type Stage, WorldView } from '../render/index.ts'
 import type { Room } from '../ui/index.ts'
 import { HERO, type Session } from './session.ts'
 
@@ -19,7 +19,7 @@ const STANCE = 2.2
 /** 離主角這麼近的人，算是同一個畫面裡的。 */
 const TOGETHER = 9
 /** 劇情裡的姿勢，畫出來是哪一種。 */
-const BODY: Record<Actor['pose'], BodyStance> = { breathe: 'breathe', stand: 'carry', crouch: 'crouch', sit: 'sit', bow: 'bow', busy: 'busy', guard: 'guard', lunge: 'strike' }
+const BODY: Record<Actor['pose'], BodyStance> = { breathe: 'breathe', stand: 'carry', crouch: 'crouch', sit: 'sit', bow: 'bow', busy: 'busy', draw: 'draw', pour: 'pour', guard: 'guard', lunge: 'strike' }
 
 /**
  * 場上的 3D：地圖、主角、NPC、敵人的模型，鏡頭要看哪裡，以及格子與畫面座標的換算。
@@ -89,6 +89,7 @@ export class Field {
   private populate(session: Session): void {
     const { run } = session
     this.hidden = new Map((run?.def.cast ?? []).filter((c) => c.unseen).map((c) => [c.who, c.at]))
+    for (const look of run ? looksOf(run.def) : []) preloadLook(look)
     this.extras?.setThings(run?.def.things ?? [], this.view.materials)
     for (const [who, view] of run ? this.npcs : []) {
       if (run!.def.cast.some((c) => c.who === who)) continue
@@ -149,6 +150,7 @@ export class Field {
     }
     this.extras!.update(this.time, run)
     this.light(run)
+    this.view.windows = run.homeLit
     if (run.view === this.viewed) return
     this.viewed = run.view
     this.stage.direct(run.view && this.aim(run.view))
@@ -169,7 +171,8 @@ export class Field {
     this.view.setLantern(at, run.ring?.r ?? 3)
   }
 
-  private dress(view: CharacterView, { angle, pose, lamp, lampUp, lampBack, sway, waving }: Actor): void {
+  private dress(view: CharacterView, { angle, pose, lamp, lampUp, lampBack, sway, waving, look }: Actor): void {
+    view.wear(look)
     view.waving = waving
     view.face(angle)
     view.stance = BODY[pose]
@@ -230,6 +233,7 @@ export class Field {
     for (const [side, who, view] of [['hero', run.hero.who, this.player], ['enemy', foe, this.npcs.get(foe)!]] as const) {
       const { walker } = run.actor(who)
       const pose = scene.pose(side)
+      view.wear(run.actor(who).look)
       this.put(view, walker, 1)
       view.object.position.x += side === 'hero' ? pose.x : -pose.x
       view.face(side === 'hero' ? Math.PI / 2 : -Math.PI / 2)

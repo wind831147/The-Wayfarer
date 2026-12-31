@@ -36,6 +36,11 @@ export const letter: PictureDef = {
   ].map((sheet, i) => ({ name: `第${'一二三四五'[i]}頁`, text: i ? '' : '（後面那個字被潮氣糊掉了。）', sheet, next: '翻頁' })),
 }
 
+/** 信的落款和圖上的落款並排。 */
+export const signature: PictureDef = { ...letter, id: 'letter-sign', must: [0], panels: [{ ...letter.panels[4], text: '知、名、不、具。　一筆一劃，都一樣。' }] }
+/** 信的第二頁，停在路單那一行。 */
+export const opening: PictureDef = { ...letter, id: 'letter-opening', must: [0], panels: [letter.panels[1]] }
+
 /** 留在身上的東西。拿到後記在旗標裡，有 picture 的可以從選單重看。icon 是 public/props/icons/ 裡的圖。 */
 export const KEEPSAKES: Record<string, { name: string; icon: string; picture?: PictureDef }> = {
   chart: { name: '小人圖', icon: 'figures', picture: chart },
@@ -43,5 +48,8 @@ export const KEEPSAKES: Record<string, { name: string; icon: string; picture?: P
   basket: { name: '竹籃', icon: 'basket' },
   letter: { name: '第一封信', icon: 'letter', picture: letter },
   bead: { name: '算盤珠', icon: 'bead' },
+  half: { name: '斷竹竿', icon: 'pole-broken' },
+  shoes: { name: '新鞋', icon: 'shoes' },
+  umbrella: { name: '傘', icon: 'umbrella' },
   soil: { name: '芋葉包的土', icon: 'soil' },
 }

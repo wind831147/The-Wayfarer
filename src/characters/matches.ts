@@ -16,27 +16,48 @@ const CHENG: Omit<BoutDef, 'limit' | 'shouts'> = {
 }
 const HIDE_AND_HIT: Intent[] = ['brace', 'strike', 'brace', 'charge', 'heavy']
 
+/** 長大以後不寫字：看不懂姿勢也打得下去，看懂了剩的體力多很多。 */
+const WORDLESS: Partial<BoutDef> = { wordless: true, trades: true, counterPower: 1.2, heavyPower: 1.8 }
+const THIEF: Omit<BoutDef, 'shouts'> = {
+  ...WORDLESS, openPower: 2.2, judged: true, chatty: true,
+  tells: { strike: '鏟子橫著掃過來', charge: '鏟子往後拖，吸了一口氣', heavy: '連人帶鏟壓過來', brace: '縮到鏟子後面', open: '鏟子卡在土裡，拔不出來' },
+  results: RESULTS, calm: CHENG.calm, won: '他一屁股坐到地上，還不忘拱手。', lost: CHENG.lost,
+}
+
 /**
- * 長大以後的每一場。體力、出招照規格的能力表，全部有回合上限，時間到比誰剩得多。
+ * 長大以後的每一場。能力照規格的能力表，打起來的數字照試算調過；大多有回合上限，時間到比誰剩得多。
  * 圖還是場上那個人的，這裡只換數字與說的話。
  */
 export const MATCHES: Record<string, MatchDef> = {
   'cheng-10': {
     hero: { stats: { hp: 70, atk: 9, def: 5, spd: 10 }, skills: [] },
-    foe: { stats: { hp: 30, atk: 9, def: 5, spd: 9 }, phases: [{ from: 1, pattern: HIDE_AND_HIT }], bout: { ...CHENG, limit: 5, shouts: { braced: '看吧！我說你打不到！' } } },
+    foe: { stats: { hp: 34, atk: 9, def: 5, spd: 9 }, phases: [{ from: 1, pattern: HIDE_AND_HIT }], bout: { ...CHENG, ...WORDLESS, limit: 9, shouts: { braced: '看吧！我說你打不到！' } } },
   },
   'cheng-13': {
     hero: { stats: { hp: 80, atk: 10, def: 6, spd: 10 }, skills: ['disrupt'], qi: 2 },
-    foe: { stats: { hp: 36, atk: 10, def: 6, spd: 9 }, phases: [{ from: 1, pattern: HIDE_AND_HIT }], bout: { ...CHENG, limit: 5, shouts: { broken: '你偷跑！' } } },
+    foe: { stats: { hp: 49, atk: 9, def: 6, spd: 9 }, phases: [{ from: 1, pattern: HIDE_AND_HIT }], bout: { ...CHENG, ...WORDLESS, limit: 9, shouts: { broken: '你偷跑！' } } },
   },
   // 打兩回合手就沒力了，輸贏不算
   'cheng-16': {
     hero: { stats: { hp: 90, atk: 10, def: 7, spd: 10 }, skills: ['disrupt'] },
-    foe: { stats: { hp: 36, atk: 10, def: 6, spd: 9 }, phases: [{ from: 1, pattern: ['strike', 'charge'] }], bout: { ...CHENG, limit: 2, shouts: {} } },
+    foe: { stats: { hp: 48, atk: 10, def: 6, spd: 9 }, phases: [{ from: 1, pattern: ['strike', 'charge'] }], bout: { ...CHENG, ...WORDLESS, limit: 2, shouts: {} } },
   },
-  // 照仙劍一的打法試做：不寫字，看不懂姿勢也打得贏，看懂了剩的體力多很多
   'cheng-16b': {
     hero: { stats: { hp: 90, atk: 10, def: 7, spd: 10 }, skills: ['surge', 'disrupt', 'renew'], hp: 0.4, qi: 3 },
-    foe: { stats: { hp: 48, atk: 11, def: 7, spd: 9 }, phases: [{ from: 1, pattern: ['strike', 'brace', 'charge', 'heavy', 'strike'] }], bout: { ...CHENG, limit: 16, heavyPower: 1.8, counterPower: 1.2, trades: true, shouts: {} } },
+    foe: { stats: { hp: 48, atk: 11, def: 7, spd: 9 }, phases: [{ from: 1, pattern: ['strike', 'brace', 'charge', 'heavy', 'strike'] }], bout: { ...CHENG, ...WORDLESS, limit: 16, shouts: {} } },
+  },
+  // 蓄力是整個人張開，架盾是縮起來：要看清楚再選
+  'digger': {
+    hero: { stats: { hp: 100, atk: 10, def: 8, spd: 10 }, skills: ['surge', 'disrupt', 'renew'] },
+    foe: { stats: { hp: 80, atk: 13, def: 6, spd: 9 }, phases: [{ from: 1, pattern: ['strike', 'charge', 'heavy', 'brace', 'charge', 'heavy', 'brace'] }], bout: { ...THIEF, limit: 20, snapAt: 0.5, shouts: { shield: '您請，您請。', charge: '得罪，得罪。', hurt: '好身手，好身手。' } } },
+  },
+  // 全章的總複習。太長他就自己放下竹竿
+  'cheng-19': {
+    hero: { stats: { hp: 100, atk: 10, def: 8, spd: 10 }, skills: ['surge', 'disrupt', 'renew'] },
+    foe: {
+      stats: { hp: 80, atk: 13, def: 6, spd: 9 },
+      phases: [{ from: 1, pattern: ['strike', 'charge', 'heavy', 'strike', 'brace'] }, { from: 0.5, pattern: ['charge', 'heavy', 'brace', 'charge', 'heavy', 'strike'] }],
+      bout: { ...CHENG, ...WORDLESS, limit: 15, shouts: { open: '先說好，輸的不准走！', phase: '……算了，輸的也可以走。', blocked: '從八歲開始，你就會這招。', limit: '天要亮了。算我贏一點點。' } },
+    },
   },
 }

@@ -44,7 +44,7 @@ export const PROPS = {
   target: { cell: [104, 70], anchor: [40, 62], states: 2 },
   sprig: { cell: [22, 28], anchor: [7, 23], states: 2 },
   'gate-holes': { cell: [101, 11], anchor: [50, 5], states: 1 },
-  'gate-lock': { cell: [44, 36], anchor: [22, 9], states: 1 },
+  'gate-lock': { cell: [44, 36], anchor: [22, 9], states: 3 },
   'water-jar': { cell: [46, 46], anchor: [23, 42], states: 1 },
   // 背包圖示，平放在桌上用
   inkstone: { cell: [24, 24], anchor: [12, 12], states: 1, icon: true },
@@ -54,6 +54,12 @@ export const PROPS = {
   basket: { cell: [24, 24], anchor: [12, 22], states: 1, icon: true },
   jar: { cell: [60, 44], anchor: [30, 38], states: 3 },
   'jar-lid': { cell: [30, 18], anchor: [15, 15], states: 2 },
+  bundle: { cell: [56, 32], anchor: [28, 27], states: 2 },
+  'stone-table': { cell: [100, 44], anchor: [50, 40], states: 1 },
+  'grave-lamp': { cell: [30, 32], anchor: [13, 28], states: 3 },
+  buckets: { cell: [76, 34], anchor: [38, 30], states: 2 },
+  umbrella: { cell: [24, 24], anchor: [12, 23], states: 1, icon: true },
+  shoes: { cell: [24, 24], anchor: [12, 20], states: 1, icon: true },
   'dug-soil': { cell: [120, 30], anchor: [60, 24], states: 2 },
 } as const
 /** PROPS 的一張圖放在 public/props/ 的哪裡。 */

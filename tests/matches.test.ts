@@ -30,9 +30,26 @@ describe('長大以後的比武', () => {
     for (const c of ['attack', 'surge'] as const) expect(winRate('cheng-16b', (b) => (b.can(c) ? c : 'attack'))).toBeLessThan(0.1)
   })
 
-  it.each(['cheng-10', 'cheng-13'])('%s：看懂動作一定贏，一直按攻擊幾乎都輸', (id) => {
+  it.each(['cheng-10', 'cheng-13'])('%s：看懂動作一定贏，一直按攻擊贏的不到一半，但還有機會', (id) => {
     expect(winRate(id, read)).toBeGreaterThan(0.97)
+    expect(winRate(id, () => 'attack')).toBeLessThan(0.5)
+    expect(winRate(id, () => 'attack')).toBeGreaterThan(0.2)
+  })
+
+  it.each(['digger', 'cheng-19'])('%s：看懂一定贏，隨便打也多半贏，只按攻擊贏不了', (id) => {
+    const careless = (b: Battle): Command => (b.hero.hp >= b.hero.stats.hp * 0.45 && b.can('surge') ? 'surge' : b.hero.hp < b.hero.stats.hp * 0.45 && b.can('renew') ? 'renew' : 'attack')
+    expect(winRate(id, read)).toBeGreaterThan(0.97)
+    expect(winRate(id, careless)).toBeGreaterThan(0.75)
     expect(winRate(id, () => 'attack')).toBeLessThan(0.1)
+  })
+
+  it('竹竿一定會斷：打到一半斷一次，還沒斷就輸了也會斷', () => {
+    for (const policy of [read, (): Command => 'attack', (): Command => 'defend']) {
+      const b = open('digger')
+      let snaps = 0
+      while (!b.result) snaps += b.act(policy(b)).filter((e) => e.kind === 'snap').length
+      expect(snaps).toBe(1)
+    }
   })
 
   it('每一場只出現當時會的指令，開場的體力與氣照規格', () => {
@@ -54,7 +71,7 @@ describe('長大以後的比武', () => {
     expect(dealt('surge', 'brace').damage).toBeLessThan(dealt('attack', 'strike').damage)
   })
 
-  it('寫招名、打中停一下的演出只用在招式多的那一場', () => {
+  it('寫招名、打中停一下的演出用在每一場不寫字的比武', () => {
     const play = (id: string) => {
       const scene = new BattleScene(open(id))
       const seen: string[] = []
@@ -64,15 +81,14 @@ describe('長大以後的比武', () => {
       while (!scene.awaiting && !scene.finished) scene.update(1 / 60, false)
       return seen
     }
-    expect(play('cheng-13')).toEqual([])
-    expect(play('cheng-16b').slice(0, 2)).toEqual(['破勢', 'hero重'])
+    for (const id of ['cheng-13', 'cheng-16b']) expect(play(id).slice(0, 2)).toEqual(['破勢', 'hero重'])
   })
 
   it('時間到就停，比剩下的比例；沒有人倒下', () => {
     const b = open('cheng-10')
     let last = b.act('defend')
     while (!b.result) last = b.act('defend')
-    expect([b.round, last.at(-1)]).toEqual([5, { kind: 'end', result: 'lose', called: true }])
+    expect([b.round, last.at(-1)]).toEqual([9, { kind: 'end', result: 'lose', called: true }])
     const scene = new BattleScene(open('cheng-16'))
     while (!scene.finished) {
       if (scene.awaiting) scene.command('attack')

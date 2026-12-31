@@ -110,7 +110,7 @@ export class ActView {
     for (const view of this.things.values()) {
       this.object.remove(view)
       // 材質是整張地圖共用的，只收幾何
-      view.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose() })
+      view.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); else if (o instanceof THREE.Sprite) { o.material.map?.dispose(); o.material.dispose() } })
     }
     this.things.clear()
     this.pole = null

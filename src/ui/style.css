@@ -546,7 +546,7 @@ body.story.grand #bout #bout-commands button { position: absolute; bottom: calc(
 .grand #bout #bout-commands #bout-defend { left: calc(var(--west, 0px) + 10px); }
 .grand #bout #bout-commands #bout-attack { right: calc(var(--east, 0px) + 10px); }
 /* 右邊不疊按鍵：對手往後拉的時候會退到那裡，那是最該看清楚的動作 */
-body.story.grand #bout #bout-commands #bout-moves { left: calc(var(--west, 0px) + 10px); right: auto; bottom: calc(var(--foot, 0px) + 20px + var(--key, 116px)); }
+body.story.grand #bout #bout-commands :is(#bout-moves, #bout-disrupt) { left: calc(var(--west, 0px) + 10px); right: auto; bottom: calc(var(--foot, 0px) + 20px + var(--key, 116px)); }
 body.story.grand #controls { top: max(8px, var(--top, 0px)); left: 50%; right: auto; translate: -50%; }
 /* 出手的時候按鍵退下去，畫面全留給招式 */
 body.story.grand #bout #bout-commands button { transition: opacity 0.18s; }

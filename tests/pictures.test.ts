@@ -22,7 +22,7 @@ describe('人物的圖集', () => {
     expect((Math.max(...cols) + 1) * atlas.cell[0]).toBeLessThanOrEqual(w)
     expect((Math.max(...Object.values(atlas.rows)) + 1) * atlas.cell[1]).toBeLessThanOrEqual(h)
     for (const c of Object.values(atlas.clips)) expect(c.ms).toHaveLength(c.cols.length)
-    const need = { field: ['stand', 'walk'], lamp: ['stand', 'walk'], battle: ['idle', 'attack', 'hurt', 'down'], busy: [who === 'boPick' ? 'pick3' : 'busy'] }[kind]!
+    const need = { field: ['stand', 'walk'], lamp: ['stand', 'walk'], battle: ['idle', 'attack', 'hurt', 'down'], busy: who.startsWith('yuPails') ? ['draw', 'pour'] : [who === 'boPick' ? 'pick3' : 'busy'] }[kind]!
     expect(Object.keys(atlas.clips)).toEqual(expect.arrayContaining(need))
   })
 
@@ -54,6 +54,7 @@ describe('小物的圖', () => {
       ...Object.values(KEEPSAKES).flatMap(({ icon, picture }) => [`icons/${icon}`, ...(picture ? [`paper/${picture.image}`, ...picture.panels.flatMap((p) => (p.sheet ? [`paper/${p.sheet.image}`] : []))] : [])]),
       ...[...steps.matchAll(/"do":"page","image":"([^"]+)"/g)].map(([, image]) => `paper/${image}`),
       ...[...steps.matchAll(/"sheet":\{"image":"([^"]+)"/g)].map(([, image]) => `paper/${image}`),
+      ...[...steps.matchAll(/"match":\{"image":"([^"]+)"/g)].map(([, image]) => `paper/${image}`),
       ...[...steps.matchAll(/"do":"card","image":"([^"]+)"/g)].map(([, image]) => `field/${image}`),
       ...[...readFileSync(new URL('../index.html', PUBLIC), 'utf8').matchAll(/\/props\/([\w/-]+)\.png/g)].map(([, name]) => name),
     ]
@@ -68,7 +69,7 @@ describe('半身像', () => {
   JSON.parse(JSON.stringify(CHAPTERS.flatMap((c) => c.acts ?? [])), (_, v) => { if (typeof v?.speaker === 'string') spoken.push(v); return v })
 
   /** 只在人群裡喊一句的村民沒有半身像，對話框只寫名字。 */
-  const CROWD = ['ding', 'fang', 'cai']
+  const CROWD = ['ding', 'fang', 'cai', 'xu']
 
   it('照關卡走時，每句話都有圖，寫了表情的都對得上', () => {
     expect(spoken.length).toBeGreaterThan(30)

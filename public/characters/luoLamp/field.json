@@ -1,0 +1,25 @@
+{
+  "id": "luoLamp",
+  "kind": "field",
+  "rows": {
+    "front": 0,
+    "back": 1,
+    "right": 2,
+    "left": 3
+  },
+  "clips": {
+    "stand": {
+      "cols": [0],
+      "ms": [1000],
+      "loop": true
+    },
+    "walk": {
+      "cols": [1, 2, 3, 4, 5, 6],
+      "ms": [120, 120, 120, 120, 120, 120],
+      "loop": true
+    }
+  },
+  "image": "field.png",
+  "cell": [72, 74],
+  "anchor": [36, 71]
+}

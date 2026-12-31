@@ -24,6 +24,12 @@ export interface BoutDef {
   heavyPower?: number
   /** 打在架勢上，反擊的威力；不寫照一般規則。 */
   counterPower?: number
+  /** 不寫字的打法：只看得到對手的姿勢，畫面與節奏也換一套。 */
+  wordless?: boolean
+  /** 每次擺出架勢都喊話，不是只喊第一次。 */
+  chatty?: boolean
+  /** 對手剩這麼多比例以下，主角下一次出手打完，兵器就斷。還沒斷就輸了，最後一下也會斷。 */
+  snapAt?: number
   /** 硬拚重擊時，自己那一下還是打得到。 */
   trades?: boolean
   /** 重擊被接住，他下一回合站不穩：不出手，而且挨打的傷害乘上這個倍數。 */
@@ -45,8 +51,8 @@ export interface BoutDef {
   lost: string
   shouts: Partial<Record<BoutShout, string>>
 }
-/** 喊話的時機：開打、第一次蓄力、重擊打中、太早防禦、又太早防禦、重擊被防住、喊停、第一次打在架盾上、第一次被破勢打斷。 */
-export type BoutShout = 'open' | 'charge' | 'heavy' | 'early' | 'earlyAgain' | 'blocked' | 'limit' | 'braced' | 'broken'
+/** 喊話的時機：開打、第一次蓄力、重擊打中、太早防禦、又太早防禦、重擊被防住、喊停、第一次打在架盾上、第一次被破勢打斷、架起來、挨打、變招。 */
+export type BoutShout = 'open' | 'charge' | 'heavy' | 'early' | 'earlyAgain' | 'blocked' | 'limit' | 'braced' | 'broken' | 'shield' | 'hurt' | 'phase'
 
 /** 同一個對手的某一場：兩個人這時的能力、出招與說的話，取代角色自己的。 */
 export interface MatchDef {
