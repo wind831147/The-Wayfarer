@@ -41,7 +41,7 @@ export function start(save?: Partial<SaveData>) {
   game.showTitle()
 
   const play = {
-    game, session, title, system, menu, calls, messages, written,
+    game, session, title, system, menu, hud, calls, messages, written,
     /** 正在播的對話，格式是「段落 id:第幾句:已顯示的字」；沒有對話時是 null。 */
     get line() { return line },
     press: (code: string) => keys.get(code)!({ preventDefault: () => {} } as KeyboardEvent),

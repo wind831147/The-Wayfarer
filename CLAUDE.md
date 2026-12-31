@@ -59,7 +59,7 @@
 
 ## 測試
 
-- **測規則**：`tests/flow.test.ts`、`tests/session.test.ts` 用測試專用的小世界（`tests/support/tiny-world.ts`），不受正式內容影響。加流程規則的測試時照著用，不要寫死正式內容的名單、座標或步數。
+- **測規則**：`tests/flow.test.ts`、`tests/session.test.ts`、`tests/save.test.ts` 用測試專用的小世界（`tests/support/tiny-world.ts`），不受正式內容影響。加流程規則的測試時照著用，不要寫死正式內容的名單、座標或步數。
 - **測內容**：只改資料時會跑到的是 `tests/{content,maps,dialogue,battle,boss,inventory}.test.ts`（設定、走得到、平衡），以及 `tests/playthrough.test.ts`（第一章能從標題自動走完）。這些失敗，先檢查剛加的資料。
 
 ## 接下來的新功能放哪裡

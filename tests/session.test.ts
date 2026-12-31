@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { Session } from '../src/app/session.ts'
 import { expToNext } from '../src/characters/index.ts'
+import { EQUIPMENT } from '../src/items/index.ts'
 import { parseSave, type SaveData } from '../src/save/index.ts'
 import { CHAPTERS, foe, GEAR, ITEM, SKILL } from './support/tiny-world.ts'
 
@@ -64,12 +65,14 @@ describe('進入一章', () => {
 })
 
 it('存出再讀回，內容完全相同', () => {
+  // 要和原本的存檔比。兩次存出的互比，漏存的東西兩邊都沒有，永遠相同
+  const data = saved({
+    chapter: 't1', at: [12, 5], level: 2, exp: 3, hp: 50, gear: [GEAR], equipped: { [EQUIPMENT[GEAR].slot]: GEAR }, bag: { [ITEM]: 2 },
+    seen: ['arrive'], visited: ['樹下', '井邊'], defeated: ['north', 'gate'], cleared: ['t1'],
+  })
   const s = new Session()
-  s.restore(saved({ at: [12, 5], level: 2, exp: 3, hp: 50, gear: [GEAR], bag: { [ITEM]: 2 }, seen: ['arrive'], visited: ['樹下', '井邊'], defeated: ['north'], cleared: ['t1'] }))
-  const first = s.snapshot()
-  const again = new Session()
-  again.restore(parseSave(JSON.stringify(first)))
-  expect({ ...again.snapshot(), savedAt: 0 }).toEqual({ ...first, savedAt: 0 })
+  s.restore(data)
+  expect({ ...s.snapshot(), savedAt: 0 }).toEqual({ ...data, savedAt: 0 })
 })
 
 describe('戰鬥結果', () => {

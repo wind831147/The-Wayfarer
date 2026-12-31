@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { type Play, start, steadyLuck } from './support/play.ts'
-import { foe } from './support/tiny-world.ts'
+import { foe, ITEM } from './support/tiny-world.ts'
 
 // 測的是流程規則，所以用測試專用的小世界；正式內容走不走得完在 playthrough.test.ts
 vi.mock('../src/characters/characters.ts', () => import('./support/tiny-world.ts'))
@@ -131,6 +131,42 @@ describe('換場面', () => {
     expect(play.written.at(-1)!.defeated).toEqual(['gate'])
   })
 
+  it('有存檔時按新的旅程，舊進度全部清掉', async () => {
+    const play = start({ chapter: 't2', at: [5, 6], level: 5, seen: ['arrive'], cleared: ['t1'], bag: { [ITEM]: 3 } })
+    await play.begin()
+    const { chapter, at, level, seen, cleared, bag } = play.written.at(-1)!
+    expect({ chapter, at, level, seen, cleared, bag }).toEqual({ chapter: 't1', at: [2, 6], level: 1, seen: [], cleared: [], bag: {} })
+  })
+
+  it('逃跑後留在原地不會馬上又開戰，走遠再回來才會', async () => {
+    const play = start({ seen: ['arrive'] })
+    await play.resume()
+    play.stand(foe('north').at)
+    await play.screen()
+    const battles = () => play.calls.filter((c) => c.startsWith('enterBattle')).length
+    expect(battles()).toBe(1)
+    play.hud.onCommand('flee')
+    await play.until(() => play.session.escaped === foe('north') && !play.game.busy)
+    for (let i = 0; i < 120; i++) play.tick()
+    await play.screen()
+    expect(battles()).toBe(1)
+    play.stand([10, 6])
+    play.stand(foe('north').at)
+    await play.screen()
+    expect(battles()).toBe(2)
+  })
+
+  it('頭目還在時，走到出口只會提醒一次，不能離開', async () => {
+    const play = start({ seen: ['arrive', 'stop'] })
+    await play.resume()
+    play.session.escaped = foe('gate') // 站在出口就在他旁邊，先不算碰到
+    play.stand([21, 6])
+    for (let i = 0; i < 30; i++) play.tick()
+    await play.screen()
+    expect(play.session.index).toBe(0)
+    expect(play.messages.filter((m) => m.includes('光柱沒有反應'))).toHaveLength(1)
+  })
+
   it('自動行走打輸頭目就停手，回到休息處並補滿體力', async () => {
     const play = start({ seen: ['arrive', 'stop'], hp: 1 })
     await play.resume()
@@ -148,8 +184,11 @@ describe('換場面', () => {
     await play.begin()
     play.game.setAuto(true)
     await play.until(() => play.line !== null)
+    const before = play.written.length
     play.system.onTitle()
     const saved = play.written.length
+    expect(saved).toBe(before + 1)
+    expect(play.written.at(-1)!.at).toEqual(play.session.walker.cell)
     await play.screen()
     play.game.save()
     expect([play.game.auto, play.line, play.written.length]).toEqual([false, null, saved])

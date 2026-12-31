@@ -1,8 +1,14 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { CHARACTERS, Progress } from '../src/characters/index.ts'
-import { MAPS } from '../src/content/maps/index.ts'
 import { defaultSettings, type KeyValue, loadSettings, saveSettings } from '../src/core/index.ts'
+import { EQUIPMENT, ITEMS, type EquipSlot } from '../src/items/index.ts'
 import { parseSave, SAVE_VERSION, type SaveData, SaveStore } from '../src/save/index.ts'
+import { MAPS, SKILL } from './support/tiny-world.ts'
+
+// 用測試專用的小世界，不受正式內容影響
+vi.mock('../src/characters/characters.ts', () => import('./support/tiny-world.ts'))
+vi.mock('../src/content/maps/recipes/index.ts', () => import('./support/tiny-world.ts'))
+vi.mock('../src/content/story/story.ts', () => import('./support/tiny-world.ts'))
 
 class Memory implements KeyValue {
   data = new Map<string, string>()
@@ -16,10 +22,14 @@ class Blocked implements KeyValue {
   removeItem(): void {}
 }
 
+/** 某個部位的任一件裝備。 */
+const gearOf = (slot: EquipSlot) => Object.keys(EQUIPMENT).find((id) => EQUIPMENT[id].slot === slot)!
+const [WEAPON, BODY] = [gearOf('weapon'), gearOf('body')]
+const [ITEM, OTHER] = Object.keys(ITEMS)
 const save: SaveData = {
-  version: SAVE_VERSION, savedAt: 1000, chapter: 'ch1', at: [21, 18], level: 3, exp: 7, hp: 42,
-  gear: ['traveler-staff', 'spring-moss-mail'], equipped: { weapon: 'traveler-staff', body: 'spring-moss-mail' },
-  bag: { 'spring-nectar': 2 }, seen: ['ch1-enter'], visited: ['櫻川木橋'], defeated: ['stairs'], cleared: ['ch1'],
+  version: SAVE_VERSION, savedAt: 1000, chapter: 't1', at: [12, 5], level: 3, exp: 7, hp: 42,
+  gear: [WEAPON, BODY], equipped: { weapon: WEAPON, body: BODY },
+  bag: { [ITEM]: 2 }, seen: ['arrive'], visited: ['井邊'], defeated: ['north'], cleared: ['t1'],
 }
 const parse = (patch: Record<string, unknown>) => parseSave(JSON.stringify({ ...save, ...patch }))
 
@@ -43,11 +53,11 @@ describe('存檔', () => {
   })
 
   it('已移除的內容只略過該項', () => {
-    const data = parse({ gear: ['traveler-staff', 'gone'], equipped: { weapon: 'gone', body: 'traveler-staff' }, bag: { gone: 3, 'spring-tea': 1 }, visited: ['消失的橋', '櫻川木橋'], defeated: ['gone'] })!
-    expect(data.gear).toEqual(['traveler-staff'])
-    expect(data.equipped).toEqual({ weapon: 'traveler-staff' }) // 依裝備本身的部位歸位
-    expect(data.bag).toEqual({ 'spring-tea': 1 })
-    expect(data.visited).toEqual(['櫻川木橋'])
+    const data = parse({ gear: [WEAPON, 'gone'], equipped: { weapon: 'gone', body: WEAPON }, bag: { gone: 3, [OTHER]: 1 }, visited: ['消失的橋', '井邊'], defeated: ['gone'] })!
+    expect(data.gear).toEqual([WEAPON])
+    expect(data.equipped).toEqual({ weapon: WEAPON }) // 依裝備本身的部位歸位
+    expect(data.bag).toEqual({ [OTHER]: 1 })
+    expect(data.visited).toEqual(['井邊'])
     expect(data.defeated).toEqual([])
   })
 
@@ -56,10 +66,10 @@ describe('存檔', () => {
   })
 
   it('數值異常時退回合理範圍', () => {
-    const data = parse({ level: -5, exp: 'x', hp: null, at: [999, 'y'], bag: { 'spring-tea': 1e9, 'spring-nectar': -1 } })!
+    const data = parse({ level: -5, exp: 'x', hp: null, at: [999, 'y'], bag: { [OTHER]: 1e9, [ITEM]: -1 } })!
     expect([data.level, data.exp]).toEqual([1, 0])
-    expect(data.at).toEqual([MAPS.spring.size[0] - 1, MAPS.spring.spawn[1]])
-    expect(data.bag).toEqual({ 'spring-tea': 99 })
+    expect(data.at).toEqual([MAPS.field.size[0] - 1, MAPS.field.spawn[1]])
+    expect(data.bag).toEqual({ [OTHER]: 99 })
     const p = new Progress(CHARACTERS.hero)
     p.restore(data)
     expect(p.hp).toBe(p.stats.hp)
@@ -74,17 +84,18 @@ describe('存檔', () => {
   })
 
   it('還原進度後與存檔互不影響，重新開始會清空', () => {
-    const p = new Progress(CHARACTERS.hero)
+    const def = { ...CHARACTERS.hero, equipment: { weapon: WEAPON } }
+    const p = new Progress(def)
     const data = structuredClone(save)
     p.restore(data)
-    expect([p.level, p.exp, p.hp, p.skills]).toEqual([3, 7, 42, ['disrupt', 'renew']])
-    p.inventory.take('spring-nectar')
-    p.toggleGear('spring-moss-mail')
+    expect([p.level, p.exp, p.hp, p.skills]).toEqual([3, 7, 42, [SKILL]])
+    p.inventory.take(ITEM)
+    p.toggleGear(BODY)
     expect(data).toEqual(save)
     p.restore()
-    expect([p.level, p.inventory.gear, p.inventory.bag, p.hp]).toEqual([1, ['traveler-staff'], {}, 100])
-    p.toggleGear('traveler-staff')
-    expect(CHARACTERS.hero.equipment.weapon).toBe('traveler-staff')
+    expect([p.level, p.inventory.gear, p.inventory.bag, p.hp]).toEqual([1, [WEAPON], {}, p.stats.hp])
+    p.toggleGear(WEAPON)
+    expect(def.equipment.weapon).toBe(WEAPON) // 角色資料是共用的，不能被改到
   })
 })
 
