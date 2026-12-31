@@ -206,7 +206,7 @@ export class Scrub implements Activity {
   }
 
   private teach(): void {
-    this.floor.tell('按著方向鍵　繞圈刷', '推著搖桿　繞圈刷')
+    this.floor.tell('輪流按 ↑→↓← 繞圈刷，或按住滑鼠畫圈', '推著搖桿　繞圈刷')
     this.taught = true
   }
 

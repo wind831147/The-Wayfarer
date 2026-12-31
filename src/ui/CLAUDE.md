@@ -18,7 +18,7 @@
 | `title-screen.ts`、`ending-screen.ts` | `TitleScreen`：標題畫面。`EndingScreen`：全黑一行字，字浮出來後才收按鍵 |
 | `sounds.ts` | `Sounds`：程式合成的短音效，`play(id)`；沒有登記的 `id` 不出聲。切走時 `sleep()`，回來 `resume()`；iPhone 要到手指放開才准出聲，被來電搶走後的狀態也不是 `suspended`，所以只看是不是 `running` |
 | `focus.ts` | 視窗裡用方向鍵移動焦點 |
-| `cursor.ts` | 指令游標移到下一個能用的選項 |
+| `cursor.ts` | 指令游標移到下一個能用的選項；大場比武與招式頁的上下鍵照畫面位置走 |
 | `style.css` | 全部樣式，由 `app/main.ts` 載入 |
 
 **元素寫在根目錄的 `index.html`**，這裡用 `id` 取用；少數清單（指令、背包、設定、章節鈕）由程式產生。

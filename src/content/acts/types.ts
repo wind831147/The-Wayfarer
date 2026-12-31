@@ -186,7 +186,7 @@ export type Step =
   | { do: 'notes'; notes: Note[] }
   /** 記下到這裡為止的旗標：中途離開，從這一關的開頭接著玩時還在。開頭要自己跳過做過的事。 */
   | { do: 'keep' }
-  /** 從畫面外跑到主角面前。 */
+  /** 從畫面外跑到主角旁邊。 */
   | { do: 'come'; who: string; speed: number }
   /** 按著方向繞圈，繞滿幾圈。at 是繞到第幾圈時多發生的事。 */
   | { do: 'scrub'; turns: number; at?: Record<number, Step[]> }

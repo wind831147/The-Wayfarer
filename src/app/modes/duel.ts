@@ -81,7 +81,12 @@ export class DuelMode implements Mode {
     if (choice) this.choose(choice)
   }
 
-  moveCursor(step: number): void {
-    this.panel.moveChoice(step)
+  moveCursor(step: number, vertical = false): void {
+    this.panel.moveChoice(step, vertical)
+  }
+
+  /** 招式頁攤開時是返回；沒攤開就讓給系統選單。 */
+  cancel(): boolean {
+    return this.panel.closePage()
   }
 }

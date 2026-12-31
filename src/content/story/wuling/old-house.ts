@@ -23,8 +23,8 @@ const visitor: ActDef = {
     { do: 'points', need: ['table', 'scars'], points: [
       { id: 'lock', at: [32, 22], on: [32, 21, 1.6], label: '看', quiet: true, steps: [say('c1-07-lock', act('被撬斷了。斷口還是亮的。'))] },
       { id: 'holes', at: [28, 22], on: [28, 21.6, 2.2], label: '看', quiet: true, steps: [say('c1-07-holes', act('一排，手指粗細。最左邊那個，插著一根乾掉的竹枝。'), yu('第一筆。'))] },
-      { id: 'table', at: [33, 11], on: [33.5, 9.6, 1.3], label: '看', steps: [say('c1-07-table', act('茶具還在桌上，灰積得很厚。靠門那個位子，只剩一圈印子，沒有灰。'), yu('十一只都在。……這個位子少了一只。'))] },
-      { id: 'scars', at: [25, 8], on: [25, 6, 1.5], label: '看', steps: [say('c1-07-scars', act('刀痕有深有淺，有高有低。'), yu('不像一個人砍的。'))] },
+      { id: 'table', at: [33, 11], on: [33.5, 9.6, 1.3], label: '看', steps: [say('c1-07-table', act('茶具還在桌上，灰積得很厚。靠門那個位子，只剩一圈印子，沒有灰。'), yu('十一只都在。……這個位子少了一只。', '認真'))] },
+      { id: 'scars', at: [25, 8], on: [25, 6, 1.5], label: '看', steps: [say('c1-07-scars', act('刀痕有深有淺，有高有低。'), yu('不像一個人砍的。', '認真'))] },
       { id: 'thief', who: 'thief', label: '說話', again: true, quiet: true, steps: [float('thief', '您慢慢看。桌上、牆上，都還沒收。')] },
       { id: 'cliff', at: [12, 11], label: '看', quiet: true, steps: [float('yu', '好遠。')] },
     ], nudge: { seconds: 30, hints: [{ when: {}, steps: [sound('wind'), float('yu', '……門裡有聲音。')] }] } }, // 補：規格是石桌上飛起一點灰
@@ -32,8 +32,8 @@ const visitor: ActDef = {
     go('yu', [[31, 11]], { wait: true, face: 'w' }),
     { do: 'pose', who: 'thief', pose: 'stand', face: 'e' },
     say('c1-07-a',
-      guest('小兄弟，借過，借過。這是你家？'), yu('不是。'), guest('那就好。我最怕碰到主人。'),
-      yu('村口的甕，是你挖的？'), guest('我到的時候已經開了。這張桌子，也有人先來過。'), guest('大概是哪位同行。手腳真乾淨。')),
+      guest('小兄弟，借過，借過。這是你家？'), yu('不是。', '認真'), guest('那就好。我最怕碰到主人。'),
+      yu('村口的甕，是你挖的？', '認真'), guest('我到的時候已經開了。這張桌子，也有人先來過。'), guest('大概是哪位同行。手腳真乾淨。')),
     go('thief', [[30, 13], [30, 19], [32, 27]], { speed: 5.4, face: 's' }),
     goal('把東西要回來'),
     { do: 'points', need: [], until: [[23, 22], [16, 10]], points: [] },
@@ -41,7 +41,7 @@ const visitor: ActDef = {
     { do: 'camera', view: { shot: 'battle', look: [30, 27], dist: 23, seconds: 1.2 } },
     go('yu', [[29, 25], [27, 27]], { wait: true, face: 'e' }),
     go('thief', [[32, 27]], { speed: 5.4, wait: true, face: 'w' }),
-    say('c1-07-b', yu('袋子放下。那是人家家裡的。'), guest('人家都不在了。'), yu('他還在。他叫程不讓。')),
+    say('c1-07-b', yu('袋子放下。那是人家家裡的。', '認真'), guest('人家都不在了。'), yu('他還在。他叫程不讓。', '認真')),
     { do: 'duel', foe: 'thief', match: 'digger', won: { c1_robber_result: '贏' }, lost: { c1_robber_result: '輸' } },
     // 斷了就是斷了，換一關也一樣
     { do: 'look', who: 'yu', look: 'yuBare' },
@@ -65,12 +65,12 @@ const lock: ActDef = {
       say('c1-07-c2', act('（程不讓跑過來，喘著。）'), cheng('他是聽到我來才跑的！'), cheng('這場算我半勝。記上！')),
     ], [
       { do: 'put', who: 'cheng', at: [31, 28], face: 'e' }, sound('knock'),
-      say('c1-07-c3', act('（鏟子停在半空，被一根竹竿架住。）')), ...runs, wait(0.8),
+      say('c1-07-c3', act('（鏟子停在半空，被一根竹竿架住。）')), ...runs, wait(1.6), // 等他跑出畫面，才說「他就跑了」
       { do: 'pose', who: 'cheng', pose: 'stand', face: 'w' },
       say('c1-07-c4', cheng('我來了！他就跑了！'), cheng('這場算我一勝。你算半敗。記上！')),
     ]),
     { do: 'camera', view: null },
-    say('c1-07-c5', act('（程不讓看著他的手。）'), cheng('第一次看你沒拿竹竿。'), yu('斷了。')),
+    say('c1-07-c5', act('（程不讓看著他的手。）'), cheng('第一次看你沒拿竹竿。'), yu('斷了。', '認真')),
     { do: 'press', label: '撿起斷竹竿' },
     { do: 'pose', who: 'yu', pose: 'crouch' }, wait(0.5),
     { do: 'thing', hide: ['halves'] }, { do: 'gain', keepsake: 'half' }, { do: 'pose', who: 'yu', pose: 'stand' }, KEEP,
@@ -94,8 +94,8 @@ const lock: ActDef = {
     { do: 'thing', show: ['relocked'], hide: ['lock'] }, sound('knock'), wait(0.6),
     { do: 'pose', who: 'bo', pose: 'stand', face: 'e' }, { do: 'pose', who: 'yu', pose: 'stand', face: 'w' },
     { do: 'choose', ask: '問程伯', options: [
-      { text: '牆上的刀痕', again: true, once: true, steps: [say('c1-07-d1', bo('官府……先說是流寇，少說五、六個。後來又改口。'), yu('改成什麼？'), bo('……天黑了。'))] },
-      { text: '門上的小洞', again: true, once: true, steps: [say('c1-07-d2', yu('這些洞是做什麼的？'), bo('封門留的。別敲，瓦會掉。')), ...roofTile] },
+      { text: '牆上的刀痕', again: true, once: true, steps: [say('c1-07-d1', bo('官府……先說是流寇，少說五、六個。後來又改口。'), yu('改成什麼？', '認真'), bo('……天黑了。'))] },
+      { text: '門上的小洞', again: true, once: true, steps: [say('c1-07-d2', yu('這些洞是做什麼的？', '認真'), bo('封門留的。別敲，瓦會掉。')), ...roofTile] },
       { text: '下山', steps: [] }, // 補
     ] },
     { do: 'camera', view: null },

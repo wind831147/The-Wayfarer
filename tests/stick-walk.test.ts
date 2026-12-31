@@ -40,5 +40,5 @@ it('支線沒做完就回到曬場：先把它做完，1-8 才開始', () => {
   }
   expect(gathered).toBe(true)
   expect(run.flags).toMatchObject({ c1_bead: '答應', c1_bead_back: '有' })
-  expect([run.cast.get('he')!.x, run.cast.get('he')!.z].map(Math.floor)).toEqual([34, 37])
+  expect([run.cast.get('he')!.x, run.cast.get('he')!.z].map(Math.floor)).toEqual([36, 36])
 })

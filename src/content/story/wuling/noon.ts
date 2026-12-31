@@ -8,7 +8,7 @@ import type { ActDef, Fence, Flags, Line, Option, Point, Step } from '../../acts
  */
 
 const say = (id: string, ...lines: Line[]): Step => ({ do: 'say', passage: { id, lines } })
-const said = (speaker: string | null) => (text: string): Line => ({ speaker, text })
+const said = (speaker: string | null) => (text: string, face?: string): Line => ({ speaker, text, ...(face ? { face } : {}) })
 const [act, yu, mom, luo, ma, dou, bo, cai] = [null, 'yu', 'mom', 'luo', 'ma', 'dou', 'bo', 'cai'].map(said)
 const float = (who: string, text: string): Step => ({ do: 'float', who, text })
 const goal = (text: string): Step => ({ do: 'goal', text })
@@ -58,10 +58,10 @@ const LUO: Step[] = [
     float('yu', '刷好了。'), // 補
   ], [when({ c1_fact_field: '' }, [
     say('c1-06-b',
-      yu('甕裡那些紙，是什麼？'), luo('田！程家的田。人沒了，官府要收，一分都不留。'),
+      yu('甕裡那些紙，是什麼？', '認真'), luo('田！程家的田。人沒了，官府要收，一分都不留。'),
       luo('就剩不讓一個。他那幾天下山看病，撿回一條命。'), luo('八戶一人扛一塊，白紙黑字，等他長大連本帶利還！'),
-      yu('他十九歲了。'), act('（算盤聲停了。）'),
-      luo('……這話輪不到你去說。這筆帳是我們八戶的。'), yu('那輪到誰？')),
+      yu('他十九歲了。', '認真'), act('（算盤聲停了。）'),
+      luo('……這話輪不到你去說。這筆帳是我們八戶的。'), yu('那輪到誰？', '認真')),
     flag({ c1_fact_field: '有' }), KEEP, sound('paper'),
   ], [
     when({ c1_day_luo: '' }, [...asked('luo'), float('luo', '全村誰最缺錢？麻叔！算盤一打就知道！')]),
@@ -73,7 +73,7 @@ const LUO: Step[] = [
       say('c1-06-bead-back',
         act('（羅嬸的手按住了算盤。）'),
         luo('別裝！收著就好，又不跟你算錢。'), luo('少一顆，每次都會少算十文。'), luo('有幾家，本來就該少。你那筆不算，我用手算的。'),
-        yu('那妳記的時辰，也會少嗎？'), luo('錢我會少算，時辰不會。')),
+        yu('那妳記的時辰，也會少嗎？', '認真'), luo('錢我會少算，時辰不會。')),
       when({ c1_bead_way: '竹哨' }, [flag({ c1_bead: '竹哨' })], [flag({ c1_bead: '答應' })]), flag({ c1_bead_back: '有' }), KEEP,
     ], [float('luo', '珠子找到沒有？')])], [float('luo', '看什麼？去問！')])]), // 補
   ])]),
@@ -118,14 +118,14 @@ const MA: Step[] = [
     { do: 'put', who: 'pig', at: [30, 43], face: 'e' },
     say('c1-06-d',
       act('（豆子壓低聲音。）'), // 補：規格寫在名字後面的「小聲」
-      dou('我跟你說一件事，你要教我第一式。'), yu('好。'), dou('我爹昨天晚上偷偷出門。我有跟。'), yu('還看到什麼？'),
+      dou('我跟你說一件事，你要教我第一式。'), yu('好。'), dou('我爹昨天晚上偷偷出門。我有跟。'), yu('還看到什麼？', '認真'),
       act('（豆子搖頭，搖得很快。）'), dou('……小事。')),
     flag({ c1_promise_teach: '有', c1_pig: '有' }), KEEP,
     { do: 'move', who: 'dou', stops: [[44, 41]], speed: 5, face: 's' },
     { do: 'move', who: 'pig', stops: [[47, 41], [50, 33]], speed: 6 },
-    goal('把豬還給麻叔'), // 補
+    goal('把豬還給麻叔，再問清楚'), // 補
   ], [when({ c1_fact_open: '' }, [
-    say('c1-06-e', yu('你昨晚出過門。'), ma('沒有沒有。我，我一覺睡到天亮。'), ma('再說那甕半夜就開著了，哪輪得到我……小事。茶呢？')),
+    say('c1-06-e', yu('你昨晚出過門。', '認真'), ma('沒有沒有。我，我一覺睡到天亮。'), ma('再說那甕半夜就開著了，哪輪得到我……小事。茶呢？')),
     { do: 'choose', ask: '要問他哪一句？', options: [
       { text: '你家就在墳旁邊，沒聽見有人挖土？', again: true, steps: [say('c1-06-e1', ma('我打呼。我打呼比挖土大聲。'))] },
       { text: '你睡到天亮，怎麼知道半夜就開了？', right: true, steps: [] },
@@ -134,7 +134,7 @@ const MA: Step[] = [
     { do: 'thing', show: ['die-0', 'die-1', 'die-2'] }, sound('knock'),
     say('c1-06-e3', act('（他手上的骰子掉了一地。）'), ma('……我是去拿我那張紙的。田賣了，債就，債就清了。'), ma('我到的時候已經開了。真的。紙散了一地，我就跑了。')),
     { do: 'points', need: ['die-0', 'die-1', 'die-2'], points: dice.map((at, i): Point => ({ id: `die-${i}`, at, label: '撿骰子', steps: [sound('cup'), { do: 'thing', hide: [`die-${i}`] }] })) },
-    say('c1-06-e4', act('（麻叔不看他。）'), ma('你，你別說出去。那個……酒，我請。'), yu('我還沒想好。')),
+    say('c1-06-e4', act('（麻叔不看他。）'), ma('你，你別說出去。那個……酒，我請。'), yu('我還沒想好。', '認真')),
     flag({ c1_fact_open: '有' }), KEEP, sound('paper'), goal('去問羅嬸、麻叔、程伯'),
   ], [...asked('ma'), float('ma', '蔡順天天往外跑，天天。誰知道他……哎，我隨便說的。')])]),
 ]
@@ -159,17 +159,17 @@ const BO: Step[] = [
     flag({ c1_sheets: '有' }), KEEP,
   ]),
   flag({ c1_away: '' }),
-  sheet(1, '……靠溪，雨大會淹……', ['蔡順', '何師傅', '羅嬸'], '蔡順'),
+  sheet(1, '……靠溪，雨大會淹……', ['何師傅', '羅嬸', '蔡順'], '蔡順'),
   sheet(2, '……坡陡，須繫繩……', ['許阿公', '溫老爹', '丁二嫂'], '溫老爹'),
   sheet(3, '……向西，午後無蔭……', ['方大', '麻叔', '何師傅'], '方大'),
   when({ c1_sheet: '3', c1_fact_graves: '' }, [
     say('c1-06-g',
-      yu('……六、七、八。八張，一張也沒少。'), act('（程伯把裝紙的布包翻過來，抖了又抖。什麼也沒掉出來。）'), bo('……沒事。'),
-      act('（阿歸的手按著胸口。）'), yu('程伯，我——'), bo('……不急。你先問你要問的。')),
+      yu('……六、七、八。八張，一張也沒少。', '認真'), act('（程伯把裝紙的布包翻過來，抖了又抖。什麼也沒掉出來。）'), bo('……沒事。'),
+      act('（阿歸的手按著胸口。）'), yu('程伯，我——', '認真'), bo('……不急。你先問你要問的。')),
     { do: 'choose', ask: '問程伯', options: [
-      { text: '墳裡是誰？', again: true, once: true, steps: [say('c1-06-g1', bo('程家……十一口。一個一個，是我收的。'), yu('那不讓呢？'), bo('……他那幾天，不在山上。粥要滾了。')), flag({ c1_fact_graves: '有' }), KEEP] },
+      { text: '墳裡是誰？', again: true, once: true, steps: [say('c1-06-g1', bo('程家……十一口。一個一個，是我收的。'), yu('那不讓呢？', '認真'), bo('……他那幾天，不在山上。粥要滾了。')), flag({ c1_fact_graves: '有' }), KEEP] },
       { text: '為什麼不告訴他田的事？', again: true, once: true, steps: [say('c1-06-g2', bo('……兇手沒抓到。我不敢。'), bo('他一出頭，人家就知道，我們家還有人。'))] },
-      { text: '他們叫什麼名字？', again: true, once: true, steps: [say('c1-06-g3', bo('……我都記得。現在還不能刻。'), yu('那你先記好。我會來問。'))] },
+      { text: '他們叫什麼名字？', again: true, once: true, steps: [say('c1-06-g3', bo('……我都記得。現在還不能刻。'), yu('那你先記好。我會來問。', '認真'))] },
       { text: '就問到這裡', when: { c1_fact_graves: '有' }, steps: [] }, // 補
     ] },
     sound('paper'),
@@ -178,7 +178,7 @@ const BO: Step[] = [
 
 /* ------------------------------------------------ 整張圖 */
 
-const MOM: Step[] = [when({ c1_day_mom: '' }, [say('c1-06-mom', mom('飯在鍋裡。'), yu('他們說我是賊。'), mom('你是嗎？'), yu('不是。'), mom('那就去說。')), flag({ c1_day_mom: '有' })], [float('mom', '飯在鍋裡。')])]
+const MOM: Step[] = [when({ c1_day_mom: '' }, [say('c1-06-mom', mom('飯在鍋裡。'), yu('他們說我是賊。', '認真'), mom('你是嗎？'), yu('不是。', '認真'), mom('那就去說。')), flag({ c1_day_mom: '有' })], [float('mom', '飯在鍋裡。')])]
 const main = (who: string, steps: Step[], when: Flags): Point => ({ id: `ask-${who}`, who, label: '說話', again: true, must: true, steps, when })
 const side = (who: string, steps: Step[], when: Flags = {}): Point => ({ id: who, who, label: '說話', again: true, quiet: true, steps, when })
 const EVERYONE: Point[] = [
@@ -192,6 +192,8 @@ const EVERYONE: Point[] = [
   ...NEIGHBOURS,
 ]
 const FACTS: Flags = { c1_fact_field: '有', c1_fact_open: '有', c1_fact_graves: '有' }
+/** 往竹林的山徑口。 */
+const EDGE: Fence = { zone: [[6, 14], [7, 10]], who: 'yu', text: '還沒問完。' }
 const BRIDGE: Fence = { zone: [[73, 36], [5, 11]], who: 'yu', text: '今天又沒有要出門。' }
 /** 三件都問到以後，再讓玩家走動幾秒才有動靜；重來時不必再等。 */
 const roam = (seconds: number, done: Flags): Step => ({
@@ -216,7 +218,7 @@ const eight: ActDef = {
   things: [{ id: 'sheets', kind: 'paper-tray', at: [53, 20] }, ...dice.map((at, i) => ({ id: `die-${i}`, kind: 'die', at, hidden: true }))],
   steps: [
     ...['mom', 'ding', 'dou', 'he'].map((who): Step => ({ do: 'pose', who, pose: 'busy' })),
-    { do: 'fence', fences: [{ zone: [[6, 14], [7, 10]], who: 'yu', text: '還沒問完。' }, BRIDGE] },
+    { do: 'fence', fences: [EDGE, BRIDGE] },
     when({ c1_noon: '' }, [
       goal('回村裡問清楚'), // 補
       // 從墳前走出來一定經過井邊
@@ -226,14 +228,17 @@ const eight: ActDef = {
       flag({ c1_noon: '有' }), KEEP,
     ]),
     { do: 'notes', notes: [
-      { flag: 'c1_fact_field', name: '紙是什麼', text: '程家的田，八戶代管。說好要還' },
-      { flag: 'c1_fact_open', name: '誰先到過', text: '麻叔半夜去過，那時甕已經開了' },
+      { flag: 'c1_fact_field', name: '紙是什麼', text: '程家的田，八戶代管' },
+      { flag: 'c1_fact_open', name: '誰先到過', text: '麻叔到的時候，甕已經開了' },
       { flag: 'c1_fact_graves', name: '墳裡是誰', text: '程家，十一口' },
     ] },
     when(FACTS, [], [goal('去問羅嬸、麻叔、程伯'), roam(0, FACTS)]),
     when({ c1_gate_open: '' }, [
-      goal(''),
+      // 他還不知道要等誰來，但不能空著沒事做，也不能再說沒問完
+      goal('在村裡走走'), // 補
+      { do: 'fence', fences: [{ ...EDGE, text: '……再走走。' }, BRIDGE] }, // 補
       roam(10, {}),
+      goal(''),
       sound('bark'), wait(0.9),
       { do: 'come', who: 'cai', speed: 7.5 },
       say('c1-06-end', cai('第一！程家老宅那邊，鎖開了！'), cai('我沒進去。我是賣針線的，不賣命。')),
@@ -250,6 +255,6 @@ const eight: ActDef = {
 
 /** 支線還沒做完就回來的人，1-8 開始前先把它做完。 */
 export const ERRAND: Point[] = [
-  main('dou', DOU, { got_bead: '' }), side('dou', DOU, { got_bead: '有' }), main('luo', LUO, { got_bead: '有' }), side('luo', LUO, { got_bead: '' }),
+  main('dou', [...DOU, when({ got_bead: '有' }, [goal('把算盤珠還給羅嬸')])], { got_bead: '' }), side('dou', DOU, { got_bead: '有' }), main('luo', LUO, { got_bead: '有' }), side('luo', LUO, { got_bead: '' }),
 ]
 export const NOON: ActDef[] = [eight]

@@ -50,6 +50,14 @@ describe('少一顆珠', () => {
   })
 })
 
+it('三件事都問完，目標換成走走，不會空著，也不會還叫人去問', () => {
+  const run = begin({ ...AFTER, c1_fact_open: '有', c1_sheet: '3' })
+  expect(run.goal).not.toBe('')
+  visit(run, 'bo', ['墳裡是誰？', '就問到這裡'])
+  for (let i = 0; i < 60; i++) run.update(1 / 60)
+  expect([run.flags.c1_fact_graves, run.goal]).toEqual(['有', '在村裡走走'])
+})
+
 describe('程伯的三張契約', () => {
   it('可以先離開去問，回來從同一張接著認', () => {
     const run = begin(AFTER)
@@ -71,8 +79,8 @@ describe('程伯的三張契約', () => {
     let wrong = 0
     for (let i = 0; i < 60 * 30 && wrong < 4; i++) {
       if (run.request) { run.resume(); continue }
-      const pick = run.choosing && i % 30 === 0 ? 1 : null
-      if (pick) { wrong++; hints.push(run.choosing!.options[0].hint) }
+      const pick = run.choosing && i % 30 === 0 ? 0 : null
+      if (pick !== null) { wrong++; hints.push(run.choosing!.options.find((o) => o.text === '蔡順')!.hint) }
       run.update(1 / 60, { dir: null, run: false, press: i % 20 === 0, hold: false, choice: null, pick })
     }
     expect(hints).toEqual([false, false, false, true])

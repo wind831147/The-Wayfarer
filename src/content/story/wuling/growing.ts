@@ -108,7 +108,12 @@ const thirteenBout: ActDef = {
   id: 'c1-04c', title: '十三歲　比武', map: 'wuling-bamboo', tone: 'grove',
   hero: { who: 'yu13', at: [27, 27], face: 'e' }, cast: [{ who: 'ch13', at: [33, 27], face: 'w' }],
   things: [DOORS, { id: 'twigs', kind: 'twigs-full', at: [28, 21] }],
-  steps: [FACING, wait(0.8), ...bout('ch13', 'cheng-13', 'c1_thirteen_result', float('ch13', '褲帶不算兵器！'), float('ch13', '抓著褲子打，當然輸。')), wait(3)],
+  steps: [
+    FACING, wait(0.8),
+    // 補：氣怎麼來、破勢什麼時候用，只在這裡說一次
+    say('c1-04-c2', said('ch13')('先說好！打一下、擋一下，都會多一口氣。不准偷攢！'), said('ch13')('我手往後拉的時候，也不准搶先！……當我沒說。')),
+    ...bout('ch13', 'cheng-13', 'c1_thirteen_result', float('ch13', '褲帶不算兵器！'), float('ch13', '抓著褲子打，當然輸。')), wait(3),
+  ],
 }
 
 const [yu, cheng] = [said('yu'), said('cheng16')]
@@ -125,7 +130,7 @@ const sixteen: ActDef = {
     float('cheng16', '窮也不能只穿一隻！'),
     wait(1.6),
     { do: 'duel', foe: 'cheng16', match: 'cheng-16', won: {}, lost: {} },
-    { do: 'thing', show: ['pole'] }, sound('knock'),
+    { do: 'thing', show: ['pole'] }, { do: 'look', who: 'yu', look: 'yuEmpty' }, sound('knock'),
     { do: 'pose', who: 'yu', pose: 'crouch' },
     wait(1.4),
     { do: 'put', who: 'mom', at: [38, 33], face: 'w', lamp: true },
@@ -142,7 +147,7 @@ const sixteen: ActDef = {
       yu('娘，這個傷哪來的？'), mom('你還不會走路的時候。', '低頭'),
       yu('我是問怎麼來的。', '認真'), mom('……今年墳前的茶，你去換。十一杯。', '停住')),
     { do: 'pose', who: 'mom', pose: 'stand' },
-    { do: 'thing', hide: ['pole'] },
+    { do: 'thing', hide: ['pole'] }, { do: 'look', who: 'yu' },
     { do: 'camera', view: { shot: 'battle', look: [30, 27], dist: 23, seconds: 1.4 } },
     { do: 'move', who: 'mom', stops: [[32, 30], [36, 31]], speed: 3.4, wait: true, face: 'w' },
     sound('wind'),

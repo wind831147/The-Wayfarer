@@ -1,4 +1,4 @@
-import { keepsakeFlag, type Passage, type PictureDef } from '../content/acts/index.ts'
+import { imagesOf, keepsakeFlag, type Passage, type PictureDef } from '../content/acts/index.ts'
 import { CHAPTERS, type EnemyPlacement, KEEPSAKES, type StoryTrigger } from '../content/story/index.ts'
 import type { Input, Settings } from '../core/index.ts'
 import type { SaveData, SaveStore } from '../save/index.ts'
@@ -55,6 +55,7 @@ export class Game implements Director {
   private readonly explore: ExploreMode
   private readonly acting: ActMode
   private readonly picture: PictureMode
+  private readonly sheets: PictureView
   private readonly dueling: DuelMode
   private readonly ending: EndingMode
   private readonly sounds: Sounds
@@ -75,6 +76,7 @@ export class Game implements Director {
     this.mode = this.explore = new ExploreMode(this, input)
     this.acting = new ActMode(this, input, panel)
     this.picture = new PictureMode(picture)
+    this.sheets = picture
     this.dueling = new DuelMode(this, panel)
     this.ending = new EndingMode(ending, () => void this.cut(() => this.showTitle()))
     this.sounds = sounds
@@ -108,8 +110,8 @@ export class Game implements Director {
     press(['KeyW', 'ArrowUp'], () => this.mode.moveCursor?.(-1, true))
     press(['KeyS', 'ArrowDown'], () => this.mode.moveCursor?.(1, true))
     press(['Escape'], (e) => {
-      if (this.mode.cancel) this.mode.cancel()
-      else if (this.can('system')) {
+      if (!this.paused && this.mode.cancel && this.mode.cancel() !== false) return
+      if (this.can('system')) {
         // 否則瀏覽器會用同一次按鍵把剛打開的視窗關掉
         e.preventDefault()
         this.openSystem()
@@ -276,9 +278,15 @@ export class Game implements Director {
     this.stageChapter()
   }
 
+  /** 把場景換成 session 目前的章節或關卡，這一關要看的圖也先載好。 */
+  private enterField(): void {
+    this.field.load(this.session)
+    if (this.session.run) this.sheets.prepare(imagesOf(this.session.run.def))
+  }
+
   /** 依 session 目前的章節或關卡搭好整個場面，從走路開始。 */
   private stageChapter(): void {
-    this.field.load(this.session)
+    this.enterField()
     this.walk()
     if (!this.session.run) this.explore.reset()
     this.settle()
@@ -309,7 +317,7 @@ export class Game implements Director {
     else {
       // 場景與鏡頭都留在原地，只有事情往下走
       session.nextAct()
-      this.field.load(session)
+      this.enterField()
       this.walk()
       this.save()
     }
@@ -360,9 +368,9 @@ export class Game implements Director {
     this.to(this.dueling)
   }
 
-  gain(keepsake: string): void {
-    const { name, icon } = KEEPSAKES[keepsake]
-    this.hud.toast({ text: `拿到了${name}`, icon })
+  gain(...keepsakes: string[]): void {
+    const got = keepsakes.map((id) => KEEPSAKES[id])
+    this.hud.toast({ text: `拿到了${got.map((k) => k.name).join('和')}`, icon: got[0].icon })
   }
 
   sound(id: string): void {

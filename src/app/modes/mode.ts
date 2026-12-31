@@ -31,8 +31,8 @@ export interface Mode {
   click?(x: number, y: number): void
   /** 方向鍵移動選項游標，-1 往前、1 往後；vertical 是上下鍵。黑幕中也會收到。 */
   moveCursor?(step: number, vertical?: boolean): void
-  /** Esc。沒寫就是開系統選單。黑幕中也會收到。 */
-  cancel?(): void
+  /** Esc。沒寫、或回傳 false，就是開系統選單。黑幕中也會收到。 */
+  cancel?(): boolean | void
 }
 
 /** 場面能向 Game 要求的事。場面之間不互相引用，要換場面一律透過這裡。 */
@@ -54,7 +54,7 @@ export interface Director {
   /** 就地和一個人比武，打完回到走路，再做 then。 */
   duel(foe: string, match: string | undefined, then: (won: boolean) => void): void
   /** 拿到一樣隨身的東西。 */
-  gain(keepsake: string): void
+  gain(...keepsakes: string[]): void
   /** 發一個聲音。 */
   sound(id: string): void
   /** 黑幕後開戰。 */

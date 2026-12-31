@@ -38,6 +38,15 @@ const REMIND = 2
 export const floatTime = (text: string): number => Math.max(2, 0.9 + text.length * 0.16)
 /** 這一關會用到的造型，進場時先載好，換的時候才不會空一格。 */
 export const looksOf = (def: ActDef): string[] => [...new Set([...JSON.stringify(def).matchAll(/"look":"(\w+)"/g)].map((m) => m[1]))]
+/** 這一關會攤開的紙與過場圖（public/props/ 底下），進場時先載好，才不會先看到字浮在黑底上。 */
+export const imagesOf = (def: ActDef): string[] => {
+  const found = new Set<string>()
+  JSON.parse(JSON.stringify(def), (_, v) => {
+    if (typeof v?.image === 'string') found.add(`${v.do === 'card' ? 'field' : 'paper'}/${v.image}`)
+    return v
+  })
+  return [...found]
+}
 /** 拿到隨身的東西，記成這個旗標。 */
 export const keepsakeFlag = (id: string): string => `got_${id}`
 
@@ -418,11 +427,14 @@ export class ActRun implements ActFloor {
         line.push(to)
       }
     }
+    // 停在左右兩邊：從後面跑來的停在正後方，整個人會被主角擋住。兩邊都站不了才停在面前
+    const sides = ([[hx - 2, hz], [hx + 2, hz]] as Pt[]).filter(([x, z]) => far.has(map.idx(x, z)) && ![...this.cast.values()].some((a) => a !== actor && a.distanceTo(x + 0.5, z + 0.5) < 1))
+    const beside = sides.sort(([a], [b]) => Math.abs(a - from[0]) - Math.abs(b - from[0]))[0]
     actor.jump(from[0] + 0.5, from[1] + 0.5)
-    actor.travel([[hx, hz]], speed)
+    actor.travel([beside ?? [hx, hz]], speed)
     return {
       update: () => {
-        if (actor.travelling && actor.distanceTo(hero.x, hero.z) > 1.7) return false
+        if (actor.travelling && (beside || actor.distanceTo(hero.x, hero.z) > 1.7)) return false
         actor.jump(actor.x, actor.z)
         actor.lookAt(hero.x, hero.z)
         hero.lookAt(actor.x, actor.z)

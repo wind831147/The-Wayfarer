@@ -35,7 +35,8 @@ export const PEOPLE: Record<string, Sheets> = {
   boPick: { field: 'bo/field', busy: 'boPick/busy' },
   xu: { field: 'xuUp/field', busy: 'xu/busy' },
   thief: { field: 'thief/field', battle: 'thief/battle' },
-  // 以下是換造型用的：竹竿斷了、多一把傘、只剩傘、挑水、抱著紙
+  // 以下是換造型用的：竹竿脫手、竹竿斷了、多一把傘、只剩傘、挑水、抱著紙
+  yuEmpty: { field: 'yuEmpty/field', battle: 'yuEmpty/battle' },
   yuBare: { field: 'yuBare/field', battle: 'yuBare/battle' },
   yuUmb: { field: 'yuUmb/field', battle: 'yuUmb/battle' },
   yuGo: { field: 'yuGo/field', battle: 'yuUmb/battle' },

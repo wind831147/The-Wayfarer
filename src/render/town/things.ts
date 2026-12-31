@@ -1,6 +1,8 @@
 import * as THREE from 'three'
+import { toTexture } from '../pixel.ts'
 import { box, fuse, type Mats, propCard, tube } from './build.ts'
-import { halo, HOLES } from './scenery.ts'
+import { facadeGlow } from './paint.ts'
+import { EAVES, halo, HOLES } from './scenery.ts'
 
 /** 劇情裡會出現、消失的小物。原點在格子中央的地面。 */
 const group = (...parts: THREE.Object3D[]) => { const g = new THREE.Group(); g.add(...parts); return g }
@@ -77,5 +79,14 @@ export function buildThing(M: Mats, kind: string): THREE.Object3D {
   if (make) g.add(kind === 'pole' ? make(M) : fuse(group(make(M))))
   // 光暈不受光，遠遠看也是一盞燈
   if (kind === 'grave-lamp') { const glow = halo(2.6, 0.55); glow.position.set(CUP.x, 0.42, CUP.z + 0.3); g.add(glow) }
+  // 別人家的一扇窗。不是光源：會亮會滅，但不多一盞燈，也不用重編著色程式。擺在窗子前面那一格，圖稍微離開牆，才不會斜進牆裡
+  if (kind === 'window-light') {
+    const pane = new THREE.Sprite(new THREE.SpriteMaterial({ map: toTexture(facadeGlow(1.5, EAVES, 'w')), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }))
+    pane.scale.set(1.5, EAVES, 1)
+    pane.position.set(-0.5, EAVES / 2, -0.05)
+    const glow = halo(4.6, 0.5)
+    glow.position.set(-0.5, 2.2, 0.1)
+    g.add(pane, glow)
+  }
   return g
 }

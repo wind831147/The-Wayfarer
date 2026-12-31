@@ -2,6 +2,7 @@ import { BALANCE, type BattleScene } from '../battle/index.ts'
 import { CHARACTERS } from '../characters/index.ts'
 import type { ActRun, DrillPanel } from '../content/acts/index.ts'
 import type { Stick } from '../core/index.ts'
+import { along, intoColumns, updown } from './cursor.ts'
 import { InkView, type Spot } from './ink.ts'
 
 /** 會出現在大字面板上的指令，順序就是電腦上由左到右。 */
@@ -14,6 +15,8 @@ const KEYS = [...CHOICES, 'moves'] as const
 const BY_THUMB: Key[] = ['defend', 'moves', 'disrupt', 'renew', 'attack']
 /** 選過這麼多次，就不再寫怎麼操作。 */
 const TAUGHT = 3
+/** 大場比武在畫面上的位置：左邊由上到下，右邊只有攻擊。 */
+const GRAND: Key[][] = [['moves', 'disrupt', 'defend'], ['attack']]
 /** 畫面上直的一段，單位是 CSS 像素。 */
 export interface Room { top: number; bottom: number }
 
@@ -43,8 +46,8 @@ export class ActPanel {
   private grand = false
   private readonly floats = new Map<object, HTMLElement>()
   private flash = 0
-  /** 選過幾次了。頭幾次把怎麼選、怎麼出手寫出來。 */
-  private tries = 0
+  /** 選過幾次了。頭幾次把怎麼選、怎麼出手寫出來；大場比武的位置不一樣，另外算。 */
+  private readonly tries = { small: 0, grand: 0 }
   private asking = false
   /** 按著按鍵的是哪一隻手指；另一隻在推搖桿，放開它不能算放開按鍵。 */
   private finger: number | null = null
@@ -88,11 +91,18 @@ export class ActPanel {
       return null
     }
     if (selected === 'back') {
-      this.page = []
-      this.selected = 'moves'
+      this.closePage()
       return null
     }
     return selected
+  }
+
+  /** 收起招式頁；本來就沒攤開回傳 false。 */
+  closePage(): boolean {
+    if (!this.page.length) return false
+    this.page = []
+    this.selected = 'moves'
+    return true
   }
 
   /** 按鍵當作已經放開。 */
@@ -112,11 +122,13 @@ export class ActPanel {
     return { top: tell.offsetTop + tell.offsetHeight, bottom: el('bout-attack').offsetTop }
   }
 
-  /** 到底了就停住：連按同一個方向一定停在同一個，不用看著畫面選。 */
-  moveChoice(step: number): void {
-    const row: Key[] = this.page.length ? this.page : (this.stick || this.grand ? BY_THUMB : KEYS).filter((c) => !el(`bout-${c}`).hidden)
-    const at = row.indexOf(this.selected) + Math.sign(step)
-    this.selected = row[Math.min(row.length - 1, Math.max(0, at))]
+  /** 左右照順序走；大場比武與招式頁的上下照畫面上的位置走。 */
+  moveChoice(step: number, vertical = false): void {
+    const { page, selected } = this
+    const shown = (c: Key) => !el(`bout-${c}`).hidden
+    if (vertical && page.length) this.selected = updown(intoColumns(page, getComputedStyle(el('bout-page')).gridTemplateColumns.split(' ').length), selected, step)
+    else if (vertical && this.grand) this.selected = updown(GRAND.map((column) => column.filter(shown)), selected, step)
+    else this.selected = along(page.length ? page : (this.stick || this.grand ? BY_THUMB : KEYS).filter(shown), selected, step)
   }
 
   /** above 是某個人頭頂在畫面上的位置。給 null 就全部收起來。 */
@@ -286,6 +298,8 @@ export class ActPanel {
     const { battle } = scene
     this.showBout(text, scene.awaiting, scene.move as Choice | null, result, ['attack', 'defend', ...(scene.grand && battle.skills.length > 1 ? ['moves'] : battle.skills.map((s) => s.id))], (c) => c === 'moves' || battle.can(c))
     this.drawPage(scene)
+    // 一招都付不起時變淡，仍然可以打開看
+    el('bout-moves').classList.toggle('dry', scene.awaiting && !battle.skills.some((s) => battle.can(s.id)))
     const qi = el('bout-qi')
     qi.hidden = !battle.skills.length
     if (!qi.children.length) qi.append(...Array.from({ length: BALANCE.qiMax }, () => document.createElement('i')))
@@ -341,9 +355,10 @@ export class ActPanel {
   private showBout(text: string, awaiting: boolean, chosen: Choice | null, result: boolean, able: string[] = ['attack', 'defend'], can: (c: Key) => boolean = () => true): void {
     write('bout-text', text)
     el('bout-text').classList.toggle('result', result)
-    if (this.asking && !awaiting) this.tries++
+    const size = this.grand ? 'grand' : 'small'
+    if (this.asking && !awaiting) this.tries[size]++
     this.asking = awaiting
-    el('bout-how').hidden = this.tries >= TAUGHT
+    el('bout-how').hidden = this.tries[size] >= TAUGHT
     if (!able.includes(this.selected) && !this.page.includes(this.selected)) this.selected = able.includes('moves') && this.selected !== 'back' && !awaiting ? 'moves' : 'attack'
     for (const choice of KEYS) {
       const b = el<HTMLButtonElement>(`bout-${choice}`)

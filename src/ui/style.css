@@ -289,6 +289,8 @@ body.story button#goal[hidden] { display: none; }
 #notes li.known { color: #1c2124; background: #f1ecde; }
 #notes li.known b { margin-right: 0.8em; }
 #notes li.known b::before { content: '✓ '; color: #a8322a; }
+/* 紙攤開時會蓋到，念到一半被切掉像排版壞了 */
+.paged #notes { display: none; }
 #notes.stir { animation: tuck 7s both; }
 @keyframes tuck { 0%, 94% { opacity: 1; } 100% { opacity: 0; } }
 /* 選項：一項一行，選到的那一項有朱紅邊 */
@@ -401,6 +403,7 @@ body.story #bout #bout-page button.selected { background: #e2d8bd; }
 #bout-how kbd { font-size: 14px; }
 #bout button:disabled { cursor: default; opacity: 0.45; }
 #bout button:disabled.selected { opacity: 1; }
+#bout-moves.dry > * { opacity: 0.45; }
 
 #picture { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 18px; background: rgb(12 13 16 / 0.82); }
 #picture-sheet { position: relative; width: min(calc(100cqw - 36px), calc((100cqh - 200px) * var(--ratio, 1))); aspect-ratio: var(--ratio, 1); container-type: inline-size; background: center / 100% 100% no-repeat; filter: drop-shadow(0 8px 30px rgb(0 0 0 / 0.6)); }
@@ -408,7 +411,7 @@ body.story #bout #bout-page button.selected { background: #e2d8bd; }
 body.story #picture-sheet button { position: absolute; min-height: 0; padding: 0; background: rgb(226 208 164 / 0.62); border: 0; border-radius: 0; box-shadow: none; transition: background 0.2s; }
 body.story #picture-sheet button.seen { background: rgb(226 208 164 / 0.34); }
 body.story #picture-sheet button.at { background: none; outline: 3px solid var(--seal); }
-#picture-sheet p { position: absolute; margin: 0; writing-mode: vertical-rl; color: #24282a; }
+#picture-sheet p { position: absolute; margin: 0; writing-mode: vertical-rl; white-space: pre-line; color: #24282a; }
 #picture-sheet i { position: absolute; image-rendering: pixelated; outline: 2px solid var(--seal); animation: rise 0.9s ease-out; }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
 #picture-text { min-height: 1.5em; font-size: clamp(25px, 3.2cqw, 34px); font-weight: 700; text-align: center; color: #f1ecde; }
@@ -471,7 +474,7 @@ body.phone :is(#open-system, #open-menu, #auto, #menu-close) { min-width: 64px; 
 .phone #act-foot { display: contents; }
 .phone :is(#lesson, #meter) { position: absolute; left: 50%; bottom: calc(var(--foot) + 6px); translate: -50%; }
 .phone #lesson { padding: 6px 22px 7px; font-size: 20px; }
-body.phone #notes { top: calc(max(8px, var(--top)) + 47px); left: calc(var(--west) + 6px); gap: 5px; max-width: 72cqw; font-size: 14px; }
+body.phone #notes { top: calc(max(8px, var(--top)) + 47px); left: calc(var(--west) + 6px); gap: 5px; max-width: calc(100cqw - var(--west) - var(--east) - 80px); font-size: 16px; }
 .phone #notes li { padding: 1px 9px 2px; }
 .phone #choose { bottom: var(--foot); width: min(560px, calc(100cqw - var(--west) - var(--east) - 20px)); }
 .phone #choose-ask { margin-bottom: 6px; padding: 3px 18px 4px; font-size: 19px; }
@@ -480,6 +483,8 @@ body.phone #notes { top: calc(max(8px, var(--top)) + 47px); left: calc(var(--wes
 .phone #choose-list:has(button:nth-child(4)) { grid-template-columns: 1fr 1fr; }
 body.phone.story #choose button { min-height: 48px; padding: 3px 18px; font-size: 19px; }
 .phone.choosing #notes { display: none; }
+/* 游標是給鍵盤看的；用手指的人會以為那一項已經選好了 */
+body.phone.touch.story #choose button.selected { border-left-color: transparent; background: var(--paper); }
 .phone #meter { bottom: calc(var(--foot) + 58px); }
 /* 右手拇指的動作鈕 */
 body.phone.story #deed { position: absolute; right: calc(var(--east) + 6px); bottom: calc(var(--foot) + 14px); justify-content: center; width: 104px; min-height: 104px; padding: 6px 4px; font-size: 24px; line-height: 1.25; border-top: 5px solid var(--sumi); }
@@ -529,7 +534,10 @@ body.phone.story #bout #bout-page button { position: static; min-height: 52px; p
 .phone #bout-how { position: absolute; left: 50%; bottom: calc(var(--foot) + 2px); margin: 0; padding: 4px 18px 5px; translate: -50%; font-size: 18px; color: #f1ecde; background: rgb(28 33 36 / 0.82); }
 /* 仙劍式的版面，手機與電腦共用：體力在兩個上角，指令在兩個下角，中間只有人 */
 #bout-vitals em { display: none; }
-.grand :is(#goal, #lesson, #bout-how) { display: none; }
+.grand :is(#goal, #lesson), .phone.grand #bout-how { display: none; }
+/* 兩顆鈕在畫面兩端，說明放中間 */
+.grand #bout-how { position: absolute; left: 50%; bottom: 20px; margin: 0; padding: 5px 20px 6px; translate: -50%; color: #f1ecde; background: rgb(28 33 36 / 0.82); }
+.grand #bout-how .by-mouse, .grand #bout-page:not([hidden]) ~ #bout-how { display: none; }
 .grand #bout { inset: 0; width: auto; padding: 0; transform: none; background: none; border: 0; box-shadow: none; pointer-events: none; }
 .grand #bout-tell, .grand #bout-vitals, .grand #bout-commands { display: contents; }
 .grand #bout-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -548,6 +556,7 @@ body.story.grand #bout #bout-commands button { position: absolute; bottom: calc(
 /* 右邊不疊按鍵：對手往後拉的時候會退到那裡，那是最該看清楚的動作 */
 body.story.grand #bout #bout-commands :is(#bout-moves, #bout-disrupt) { left: calc(var(--west, 0px) + 10px); right: auto; bottom: calc(var(--foot, 0px) + 20px + var(--key, 116px)); }
 body.story.grand #controls { top: max(8px, var(--top, 0px)); left: 50%; right: auto; translate: -50%; }
+body.story.grand:not(.phone) #bout :is(#bout-commands, #bout-page) button.selected { border-color: var(--seal); box-shadow: inset 0 0 0 4px var(--seal), 0 2px 12px rgb(0 0 0 / 0.4); }
 /* 出手的時候按鍵退下去，畫面全留給招式 */
 body.story.grand #bout #bout-commands button { transition: opacity 0.18s; }
 body.story.grand #bout #bout-commands button:disabled { opacity: 0.12; }
@@ -614,9 +623,9 @@ body.phone .narration #line { padding-top: 16px; font-size: 21px; }
 @container phone (max-height: 310px) { .phone #system { padding: 6px 20px 8px; } .phone #system[open] { row-gap: 4px; } .phone #settings { gap: 4px; } }
 
 /* 圖在左、字在右 */
-.phone #picture { display: grid; grid-template: 1fr 1fr / auto min(260px, 30cqw); justify-content: center; align-items: center; gap: 8px 24px; padding: 10px var(--east) max(10px, var(--bottom)) var(--west); }
+.phone #picture { display: grid; grid-template: auto minmax(0, 1fr) / auto min(260px, 30cqw); justify-content: center; align-items: center; gap: 8px 24px; padding: 10px var(--east) max(10px, var(--bottom)) var(--west); }
 .phone #picture-sheet { grid-row: 1 / -1; width: min(calc((100cqh - 20px - var(--bottom)) * var(--ratio, 1)), 56cqw); }
-.phone #picture-text { align-self: end; font-size: 23px; line-height: 1.45; text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; }
+.phone #picture-text { display: grid; align-content: end; min-height: calc(50cqh - 14px); font-size: 23px; line-height: 1.45; text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; }
 .phone #picture-buttons { align-self: start; flex-direction: column; gap: 10px; min-height: 110px; }
 .phone #picture-buttons button { justify-content: center; }
 

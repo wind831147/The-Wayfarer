@@ -246,6 +246,7 @@ export class Hud {
   /** 翻開的冊子，浮在對話上方。 */
   setPage(page: { image: string; aside: string } | null): void {
     el('page').hidden = !page
+    document.body.classList.toggle('paged', !!page)
     if (!page) return
     el('page').dataset.sheet = page.image
     const src = asset(`paper/${page.image}`)

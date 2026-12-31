@@ -164,6 +164,15 @@ describe('一章分成很多關', () => {
     await fight()
     play.press('Escape')
     expect(play.calls).toContain('show false')
+    // 招式頁攤開時 Esc 是返回，不開選單
+    const menus = () => play.calls.filter((c) => c === 'show false').length
+    const before = menus()
+    play.panel.closePage = () => true
+    play.press('Escape')
+    expect(menus()).toBe(before)
+    play.panel.closePage = () => false
+    play.press('Escape')
+    expect(menus()).toBe(before + 1)
     play.system.onTitle()
     await play.screen()
     expect(last(play)).toEqual({ chapter: 't3', act: 'night', flags: { met: '是' } })

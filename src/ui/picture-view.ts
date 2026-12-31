@@ -11,10 +11,17 @@ export class PictureView {
   private shown: Picture | null = null
   private cells: HTMLButtonElement[] = []
   private paper: Sheet | null = null
+  /** 先載好的圖要留著，不然瀏覽器可能又丟掉。 */
+  private readonly ready = new Map<string, HTMLImageElement>()
 
   constructor() {
     el('picture-next').addEventListener('click', () => this.onNext())
     el('picture-close').addEventListener('click', () => this.onClose())
+  }
+
+  /** 先載好這一關要攤開的圖。 */
+  prepare(names: string[]): void {
+    for (const name of names) if (!this.ready.has(name)) this.ready.set(name, Object.assign(new Image(), { src: asset(name) }))
   }
 
   draw(p: Picture | null): void {

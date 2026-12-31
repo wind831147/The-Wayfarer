@@ -7,7 +7,7 @@ import * as paint from './paint.ts'
 import { SeeThrough } from './see-through.ts'
 
 /** 房子的簷高。角色 2.3 格高，再低就碰頭。 */
-const EAVES = 3.4
+export const EAVES = 3.4
 
 export interface Scenery {
   object: THREE.Group

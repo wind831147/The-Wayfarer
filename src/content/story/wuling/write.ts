@@ -3,8 +3,9 @@ import type { Pt } from '../../maps/index.ts'
 
 /** 寫一關時常用的短寫法。 */
 export const say = (id: string, ...lines: Line[]): Step => ({ do: 'say', passage: { id, lines } })
-/** 某個人說的一句；when 是旗標這樣才說。 */
-export const said = (speaker: string | null) => (text: string, when?: Flags): Line => ({ speaker, text, ...(when ? { when } : {}) })
+/** 某個人說的一句。後面可以再寫表情（一個詞），或旗標這樣才說。 */
+export const said = (speaker: string | null) => (text: string, ...more: (string | Flags)[]): Line =>
+  Object.assign({ speaker, text }, ...more.map((m) => (typeof m === 'string' ? { face: m } : { when: m })))
 export const float = (who: string, text: string): Step => ({ do: 'float', who, text })
 export const goal = (text: string): Step => ({ do: 'goal', text })
 export const sound = (id: string): Step => ({ do: 'sound', id })

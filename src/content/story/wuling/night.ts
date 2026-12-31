@@ -26,17 +26,17 @@ const supper: ActDef = {
     goal(''),
     go('yu', [[30, 10]], { wait: true, face: 'e' }),
     { do: 'camera', view: { look: [31, 10], dist: 19, seconds: 1.2 } },
-    say('c1-09-a', bo('阿歸。甕裡還有一封——'), act('（阿歸已經兩手捧著信，遞到他面前。）'), yu('對不起。我早上就想說。'), bo('……沒事。')),
+    say('c1-09-a', bo('阿歸。甕裡還有一封——'), act('（阿歸已經兩手捧著信，遞到他面前。）'), yu('對不起。我早上就想說。', '認真'), bo('……沒事。')),
     { do: 'press', label: '並排對落款' },
     sound('paper'), { do: 'picture', picture: signature },
     say('c1-09-b',
-      yu('這是我爹畫的。'), act('（程伯把兩張紙湊到燈籠前，看了很久。）'), bo('……原來是恩人的孩子。'),
+      yu('這是我爹畫的。', '認真'), act('（程伯把兩張紙湊到燈籠前，看了很久。）'), bo('……原來是恩人的孩子。'),
       bo('官府寫的，是十二那天。恩人……走得早。'), bo('要是晚走幾天，那晚家裡就多一個能打的。')),
     { do: 'press', label: '翻回開頭' },
     sound('paper'), { do: 'picture', picture: opening },
     say('c1-09-c',
-      yu('……這是寫給我娘的。怎麼會在甕裡？'), bo('恩人放下的。我想……他是記得我們家，替他添過茶。'),
-      act('（阿歸說得很小聲。）'), yu('大概是沒來得及寄。'), bo('……你收著。要不要拿給她，你自己看。')),
+      yu('……這是寫給我娘的。怎麼會在甕裡？', '認真'), bo('恩人放下的。我想……他是記得我們家，替他添過茶。'),
+      act('（阿歸說得很小聲。）'), yu('大概是沒來得及寄。', '認真'), bo('……你收著。要不要拿給她，你自己看。')),
     { do: 'camera', view: { seconds: 1.4 } },
     go('bo', [[27, 12], [22, 13], [22, 19]], { speed: 2, leave: true }),
     { do: 'put', who: 'mom', at: [43, 8], face: 's' }, go('mom', [[41, 9]], { speed: 2.6, face: 's' }), sound('cup'),
@@ -48,16 +48,16 @@ const supper: ActDef = {
     flag({ got_basket: '' }), sound('cup'),
     { do: 'camera', view: { look: [40, 9], dist: 17, seconds: 1.2 } },
     say('c1-09-d',
-      yu('十一只，一只都沒破。'), mom('甕裡少了什麼？'), act('（他一隻手按在懷裡那封信上。）'), yu('……沒什麼。'),
+      yu('十一只，一只都沒破。'), mom('甕裡少了什麼？'), act('（他一隻手按在懷裡那封信上。）'), yu('……沒什麼。', '認真'),
       act('（母親看著他的手，沒有再問。）'), mom('手伸出來。')),
     { do: 'press', label: '按住擦藥', hold: 2 }, sound('breath'),
     say('c1-09-e',
-      mom('鞋做好了，試試。'), yu('舊的還能穿。'), mom('右腳外側磨穿了。採茶不會磨那裡。'), yu('……我走路比較用力。'), mom('嗯。所以那邊多縫了一層。')),
+      mom('鞋做好了，試試。'), yu('舊的還能穿。'), mom('右腳外側磨穿了。採茶不會磨那裡。'), yu('……我走路比較用力。', '認真'), mom('嗯。所以那邊多縫了一層。')),
     { do: 'press', label: '放在門邊' }, { do: 'thing', show: ['shoes'] }, sound('bump'),
     { do: 'choose', ask: '燈快滅了，只夠問一題。', options: [
-      { text: '爹是怎麼死的？', steps: [flag({ c1_mother_question: '死' }), say('c1-09-f1', yu('爹是怎麼死的？'), mom('刀傷，還有火。'), yu('妳在場？'), mom('我看著他不動的。'))] },
-      { text: '爹是做什麼的？', steps: [flag({ c1_mother_question: '事' }), say('c1-09-f2', yu('爹是做什麼的？'), mom('學功夫的。學會了，就走了。'))] },
-      { text: '妳想他嗎？', steps: [flag({ c1_mother_question: '想' }), say('c1-09-f3', yu('妳想他嗎？'), mom('每年這幾天，都會想起來。'))] },
+      { text: '爹是怎麼死的？', steps: [flag({ c1_mother_question: '死' }), say('c1-09-f1', yu('爹是怎麼死的？', '認真'), mom('刀傷，還有火。'), yu('妳在場？', '認真'), mom('我看著他不動的。'))] },
+      { text: '爹是做什麼的？', steps: [flag({ c1_mother_question: '事' }), say('c1-09-f2', yu('爹是做什麼的？', '認真'), mom('學功夫的。學會了，就走了。'))] },
+      { text: '妳想他嗎？', steps: [flag({ c1_mother_question: '想' }), say('c1-09-f3', yu('妳想他嗎？', '認真'), mom('每年這幾天，都會想起來。'))] },
     ] },
     say('c1-09-g', mom('燈要滅了。睡吧。')),
     { do: 'camera', view: { seconds: 1.2 } },
@@ -68,7 +68,7 @@ const supper: ActDef = {
 
 const note: PictureDef = {
   id: 'note', title: '字條', image: 'note', must: [0],
-  panels: [{ name: '字條', text: '', sheet: { image: 'note', size: [250, 300], ink: [{ text: '娘，我去驛上看馬，幾天就回。水缸滿了。', rect: [30, 36, 190, 236], size: 26, line: 1.75 }] } }],
+  panels: [{ name: '字條', text: '', sheet: { image: 'note', size: [250, 300], ink: [{ text: '娘，我去驛上看馬，幾天就回。\n水缸滿了。', rect: [30, 36, 190, 236], size: 26, line: 1.75 }] } }],
 }
 /** 三下、兩下的家事。做不做都可以。 */
 const CHORES: Point[] = [
@@ -77,25 +77,27 @@ const CHORES: Point[] = [
   { id: 'fence', at: [35, 9], on: [35, 8, 0.9], label: '補籬笆', quiet: true, steps: [
     ...[1, 2].flatMap((): Step[] => [{ do: 'press', label: '扶起來綁好' }, sound('knock'), wait(0.35)]), flag({ c1_chore_fence: '有' }), float('yu', '……綁歪了。')] }, // 浮字是補
 ]
+const GRAVES: Pt[] = [[70, 36], [66, 36], [62, 36], [58, 36], [54, 36], [50, 36], [68, 31], [64, 31], [60, 31], [56, 31], [52, 31]]
+const LAMPS: Thing[] = GRAVES.map((at, i) => ({ id: `lamp-${i}`, kind: 'grave-lamp', at }))
 const early: Point[] = [
   { id: 'note-early', at: [39, 9], label: '寫字條', again: true, quiet: true, steps: [float('yu', '……還不能寫「水缸滿了」。')] },
 ]
 
-const borrow = say('c1-09-i', act('（他對著門，說得很小聲。）'), yu('娘，傘借我一下。'))
+const borrow = say('c1-09-i', act('（他對著門，說得很小聲。）'), yu('娘，傘借我一下。', '認真'))
 
 const chores: ActDef = {
   id: 'c1-09b', title: '圖和信', map: 'wuling-town', tone: 'night', dark: true,
   hero: { who: 'yu', at: [41, 10], face: 's', look: 'yuBare' }, cast: [],
-  things: [SHOES, { ...UMBRELLA, hidden: true }, { id: 'buckets', kind: 'buckets', at: [46, 9] }, { id: 'dropped', kind: 'pole-down', at: [41, 11], hidden: true }],
+  things: [...LAMPS, SHOES, { ...UMBRELLA, hidden: true }, { id: 'buckets', kind: 'buckets', at: [46, 9] }, { id: 'dropped', kind: 'pole-down', at: [41, 11], hidden: true }],
   steps: [
     wait(1),
     { do: 'press', label: '第七格：攤開右手' },
     { do: 'pose', who: 'yu', pose: 'guard' }, wait(0.7), { do: 'thing', show: ['dropped'] }, sound('knock'),
     { do: 'pose', who: 'yu', pose: 'stand' }, float('yu', '又掉了。'), wait(1.8), { do: 'thing', hide: ['dropped'] },
     { do: 'choose', ask: '為什麼要走？', options: [
-      { text: '我想知道，他是什麼樣的人。', steps: [flag({ c1_why_leave: '人' }), say('c1-09-h1', yu('我想知道，他是什麼樣的人。'))] },
-      { text: '第七格我一直學不會。我要去問見過他的人。', steps: [flag({ c1_why_leave: '招' }), say('c1-09-h2', yu('第七格我一直學不會。我要去問見過他的人。'))] },
-      { text: '我想聽一個人說，我練得不錯。', steps: [flag({ c1_why_leave: '讚' }), say('c1-09-h3', yu('我想聽一個人說，我練得不錯。'))] },
+      { text: '我想知道，他是什麼樣的人。', steps: [flag({ c1_why_leave: '人' }), say('c1-09-h1', yu('我想知道，他是什麼樣的人。', '認真'))] },
+      { text: '第七格我一直學不會。我要去問見過他的人。', steps: [flag({ c1_why_leave: '招' }), say('c1-09-h2', yu('第七格我一直學不會。我要去問見過他的人。', '認真'))] },
+      { text: '我想聽一個人說，我練得不錯。', steps: [flag({ c1_why_leave: '讚' }), say('c1-09-h3', yu('我想聽一個人說，我練得不錯。', '認真'))] },
     ] },
     sound('paper'), float('yu', '給她看，我就走不了了。'), wait(2.4),
     { do: 'fence', fences: [{ zone: [[20, 13], [6, 3]], who: 'yu', text: '水還沒挑。' }] },
@@ -143,8 +145,6 @@ const chores: ActDef = {
 
 /* ------------------------------------------------ 1-10　先欠著 */
 
-const GRAVES: Pt[] = [[70, 36], [66, 36], [62, 36], [58, 36], [54, 36], [50, 36], [68, 31], [64, 31], [60, 31], [56, 31], [52, 31]]
-const LAMPS: Thing[] = GRAVES.map((at, i) => ({ id: `lamp-${i}`, kind: 'grave-lamp', at }))
 const [KEPT, TOLD]: Flags[] = [{ c1_ma_secret: '瞞' }, { c1_ma_secret: '說破' }]
 /** 斷竹竿給不給。 */
 const pole = (ask: string, give: string, given: Step[], keep: Step[]): Step => ({ do: 'choose', ask, options: [
@@ -160,10 +160,10 @@ const leave: ActDef = {
     { who: 'wen', at: [14, 6], unseen: true }, { who: 'luo', at: [29, 34], unseen: true }, { who: 'fang', at: [30, 6], unseen: true },
     { who: 'dou', at: [43, 38], face: 'w', away: true }, { who: 'cheng', at: [71, 41], face: 'w' },
   ],
-  things: [...LAMPS, { id: 'given', kind: 'pole-down', at: [44, 36], hidden: true }, { id: 'missed', kind: 'pole-down', at: [69, 42], hidden: true }],
+  things: [...LAMPS, { id: 'ma-window', kind: 'window-light', at: [44, 35], hidden: true }, { id: 'given', kind: 'pole-down', at: [44, 36], hidden: true }, { id: 'missed', kind: 'pole-down', at: [69, 42], hidden: true }],
   steps: [
     { do: 'pose', who: 'cheng', pose: 'sit' },
-    when(TOLD, [], [{ do: 'put', who: 'dou', at: [43, 38], face: 'w' }, { do: 'pose', who: 'dou', pose: 'busy' }]),
+    when(TOLD, [{ do: 'thing', show: ['ma-window'] }], [{ do: 'put', who: 'dou', at: [43, 38], face: 'w' }, { do: 'pose', who: 'dou', pose: 'busy' }]),
     goal('走過竹橋'),
     { do: 'points', need: [], until: [[29, 9], [5, 5]], points: [] },
     float('fang', '（夢話）那是嫩葉……別扯……'),
@@ -180,13 +180,13 @@ const leave: ActDef = {
     { do: 'points', need: [], until: [[41, 36], [6, 7]], points: [] },
     go('yu', [[41, 38]], { wait: true, face: 'e' }),
     when(TOLD, [
-      say('c1-10-b', act('（麻叔家的窗關著，裡面有一盞小燈。）'), dou('我睡著了。'), yu('嗯。'), yu('第一式，我回來教。')),
-      sound('blow'),
+      say('c1-10-b', act('（麻叔家的窗關著，裡面有一盞小燈。）'), dou('我睡著了。'), yu('嗯。', '認真'), yu('第一式，我回來教。', '認真')),
+      sound('blow'), { do: 'thing', hide: ['ma-window'] }, wait(0.8),
       say('c1-10-b2', act('（裡面沒有聲音。小燈熄了。）')),
       pole('斷掉的竹竿', '放在門口', [{ do: 'thing', show: ['given'] }, sound('knock')], []),
     ], [
       { do: 'pose', who: 'dou', pose: 'stand', face: 'w' },
-      say('c1-10-a', dou('第一哥，你要去打壞人嗎？'), yu('我去看馬。'), dou('大俠都這樣說。你答應教我第一式。'), yu('答應了就算數。回來教。')),
+      say('c1-10-a', dou('第一哥，你要去打壞人嗎？'), yu('我去看馬。', '認真'), dou('大俠都這樣說。你答應教我第一式。'), yu('答應了就算數。回來教。')),
       pole('斷掉的竹竿', '給豆子', [sound('knock'), say('c1-10-a1', dou('第一哥，它斷掉了耶。'), yu('短的好拿。你剛好。'))], [say('c1-10-a2', dou('那我自己削一根。'))]),
     ]),
     KEEP,
@@ -221,7 +221,7 @@ const owe: ActDef = {
     { do: 'duel', foe: 'cheng', match: 'cheng-19', won: {}, lost: {} },
     say('c1-10-d',
       cheng('竹竿是我帶的！還我！'), act('（程不讓把兩根竹竿都收回去，夾在手臂下。）'), act('（他拿出小冊，翻開，又闔上。）'),
-      cheng('這場先欠著。你不回來，我就寫我贏。'), cheng('你瞞我的那筆，也欠著。', KEPT), yu('好。')),
+      cheng('這場先欠著。你不回來，我就寫我贏。'), cheng('你瞞我的那筆，也欠著。', KEPT), yu('好。', '認真')),
     { do: 'camera', view: { seconds: 1.4 } },
     go('cheng', [[70, 39]], { speed: 3, face: 's' }),
     goal('走過竹橋'),
@@ -246,10 +246,10 @@ const owe: ActDef = {
 const full: ActDef = {
   id: 'c1-11', title: '水缸滿了', map: 'wuling-town', tone: 'pale',
   // 這一段的主角是母親：沒有操作，只看著她
-  hero: { who: 'mom', at: [42, 9], face: 's' }, cast: [{ who: 'bo', at: [42, 11], face: 'n' }],
+  hero: { who: 'mom', at: [42, 9], face: 'w' }, cast: [{ who: 'bo', at: [37, 11], face: 'e' }],
   things: [{ id: 'note', kind: 'paper', at: [39, 9] }, { id: 'buckets', kind: 'buckets', at: [47, 9] }, { id: 'cup', kind: 'desk-cup', at: [40, 8], hidden: true }],
   steps: [
-    { do: 'camera', view: { look: [42, 9], dist: 21 } }, wait(1.6),
+    { do: 'camera', view: { look: [40, 9], dist: 21 } }, wait(1.6),
     say('c1-11-a', bo('原來知先生是妳家的人。'), bo('這些年，多謝妳年年去換茶。'), act('（母親張開嘴，一個字也沒說。）')),
     go('bo', [[36, 11], [23, 12], [22, 18]], { speed: 2.2, leave: true }), wait(3),
     go('mom', [[39, 10]], { speed: 2, wait: true, face: 'n' }), wait(0.8), sound('paper'), { do: 'thing', hide: ['note'] },

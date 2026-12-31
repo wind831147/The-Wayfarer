@@ -53,7 +53,8 @@ export class ActMode implements Mode {
       dir: input.direction() ?? this.drag(dt), run: input.running || panel.running,
       press: pressed, hold: panel.holding || input.holding('KeyE', 'Space', 'Enter'), choice, pick: picked,
     })
-    for (const keepsake of run.gained.splice(0)) game.gain(keepsake)
+    // 同一刻拿到的寫在同一句，後一句才不會蓋掉前一句
+    if (run.gained.length) game.gain(...run.gained.splice(0))
     for (const id of run.sounds.splice(0)) game.sound(id)
     if (run.kept !== this.kept) {
       this.kept = run.kept

@@ -57,7 +57,7 @@ export const MATCHES: Record<string, MatchDef> = {
     foe: {
       stats: { hp: 80, atk: 13, def: 6, spd: 9 },
       phases: [{ from: 1, pattern: ['strike', 'charge', 'heavy', 'strike', 'brace'] }, { from: 0.5, pattern: ['charge', 'heavy', 'brace', 'charge', 'heavy', 'strike'] }],
-      bout: { ...CHENG, ...WORDLESS, limit: 15, shouts: { open: '先說好，輸的不准走！', phase: '……算了，輸的也可以走。', blocked: '從八歲開始，你就會這招。', limit: '天要亮了。算我贏一點點。' } },
+      bout: { ...CHENG, ...WORDLESS, limit: 15, shouts: { open: '先說好，輸的不准走！', phase: '……算了，輸的也可以走。', blocked: '從八歲開始，你就會這招。', limit: '天要亮了。不打了。' } },
     },
   },
 }
