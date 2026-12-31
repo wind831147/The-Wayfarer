@@ -356,6 +356,21 @@ body.phone.story #deed:active { background: #e2d8bd; }
 #stick.running::before { border-color: #ffd9a0; border-width: 4px; }
 #stick-knob { inset: -24px; background: rgb(241 236 222 / 0.85); box-shadow: 0 1px 6px rgb(0 0 0 / 0.4); }
 body:not(.phone.touch) #stick { display: none; }
+.phone.bouting :is(#goal, #lesson) { display: none; }
+.phone.bouting { --sky: calc(max(8px, var(--top)) + 82px); }
+/* 比武：上面一條紙寫動作與體力，左手防禦、右手攻擊，中間留給兩個人 */
+.phone #bout { inset: 0; width: auto; padding: 0; transform: none; background: none; border: 0; box-shadow: none; pointer-events: none; }
+.phone #bout-tell { position: absolute; top: max(8px, var(--top)); left: 50%; width: min(600px, calc(100cqw - 2 * max(var(--west), var(--east)) - 156px)); padding: 7px 20px 8px; translate: -50%; background: #f1ecde; border-top: 4px solid #1c2124; box-shadow: 0 3px 16px rgb(0 0 0 / 0.4); }
+.phone #bout-vitals { gap: 28px; margin-bottom: 3px; font-size: 16px; }
+.phone #bout-text { margin: 0; font-size: 24px; line-height: 1.35; }
+.phone #bout-commands { display: contents; }
+body.phone.story #bout button { position: absolute; bottom: calc(var(--foot) + 10px); flex-direction: column; gap: 0; width: 116px; min-height: 112px; padding: 4px; font-size: 24px; line-height: 1.2; border-top: 5px solid var(--sumi); box-shadow: 0 2px 12px rgb(0 0 0 / 0.4); pointer-events: auto; }
+body.phone.story #bout button.selected { background: #f1ecde; border-color: var(--sumi); box-shadow: 0 2px 12px rgb(0 0 0 / 0.4); }
+body.phone.story #bout button:is(:active, :disabled.selected), body.phone:not(.touch) #bout button.selected { background: #e2d8bd; border-color: var(--seal); }
+.phone #bout-defend { left: calc(var(--west) + 6px); }
+.phone #bout-attack { right: calc(var(--east) + 6px); }
+.phone #bout button img { width: 68px; height: 68px; }
+.phone #bout-how { position: absolute; left: 50%; bottom: calc(var(--foot) + 2px); margin: 0; padding: 4px 18px 5px; translate: -50%; font-size: 18px; color: #f1ecde; background: rgb(28 33 36 / 0.82); }
 body.phone.story #toast { top: 64px; padding: 7px 22px; font-size: 19px; }
 
 body.phone #dialogue { left: calc(50% + (var(--west) - var(--east)) / 2); bottom: var(--foot); width: min(780px, calc(100cqw - var(--west) - var(--east))); min-height: 112px; padding: 11px 26px 13px; }

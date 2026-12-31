@@ -7,6 +7,8 @@ type Choice = 'attack' | 'defend'
 /** 選過這麼多次，就不再寫怎麼操作。 */
 const TAUGHT = 3
 export interface Spot { x: number; y: number }
+/** 畫面上直的一段，單位是 CSS 像素。 */
+export interface Room { top: number; bottom: number }
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 /** 內容沒變就不寫入，避免報讀器重複朗讀。 */
@@ -62,14 +64,17 @@ export class ActPanel {
     this.finger = null
   }
 
-  /** 大字面板的上緣在畫面第幾個像素。 */
-  get boutTop(): number {
-    return el('bout').offsetTop
+  /** 大字面板讓出來給人站的地方，從畫面第幾個像素到第幾個。電腦的面板在下面，手機的動作描述在上面、指令在兩個角落。 */
+  get boutRoom(): Room {
+    if (!this.stick) return { top: 0, bottom: el('bout').offsetTop }
+    const tell = el('bout-tell')
+    return { top: tell.offsetTop + tell.offsetHeight, bottom: el('bout-attack').offsetTop }
   }
 
   /** 到底了就停住：連按同一個方向一定停在同一個，不用看著畫面選。 */
   moveChoice(step: number): void {
-    this.selected = step < 0 ? 'attack' : 'defend'
+    // 手機的攻擊在右手邊
+    this.selected = step < 0 === !this.stick ? 'attack' : 'defend'
   }
 
   /** above 是某個人頭頂在畫面上的位置。給 null 就全部收起來。 */
@@ -157,6 +162,7 @@ export class ActPanel {
     this.drawFoot(run)
     el('stick').hidden = true
     el('bout').hidden = false
+    document.body.classList.add('bouting')
     const { text, result } = scene.tell
     this.showBout(text, scene.awaiting, scene.guarding ? 'defend' : 'attack', result)
     el('run-toggle').hidden = true
@@ -169,6 +175,7 @@ export class ActPanel {
 
   private drawBout(drill: DrillPanel | null): void {
     el('bout').hidden = !drill
+    document.body.classList.toggle('bouting', !!drill)
     el('bout-vitals').hidden = true
     if (!drill) return
     this.showBout(drill.result ?? drill.tell, !drill.choice, drill.choice, !!drill.result)

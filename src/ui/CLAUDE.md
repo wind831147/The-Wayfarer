@@ -42,6 +42,7 @@
 - 看得到的東西都放在 `index.html` 的 `#screen` 裡，用 `position: absolute` 與 `cqw`、`cqh`；手機直拿時整個容器會轉。程式要寬高時讀 `#screen` 的 `clientWidth`。
 - `<dialog>` 在最上層，不會跟著容器轉，由 `.phone dialog` 自己置中、轉 90 度；新的視窗照樣有效，不要另寫 `margin: auto` 以外的位置。
 - 手機的排版全部寫在 `style.css` 最後一段的 `.phone` 底下；`@container desk` 是電腦縮窄的視窗與平板，兩邊互不影響。手機橫著高只有 320～430：按鈕至少 48 點，字至少 15，不用捲；貼邊的東西用 `--west`、`--east`、`--foot`、`--top` 讓開瀏海與底部橫條（手機轉過來時四邊已經換好）。
+- 手機比武時，動作與體力在上面一條紙，左下防禦、右下攻擊，中間留給兩個人；以後的招式排在攻擊旁邊。人能站的那一段由 `ActPanel.boutRoom` 告訴鏡頭。
 - 手機上手指不捲動畫面；真的要捲的加 class `scroll`。
 
 ## 測試

@@ -70,7 +70,7 @@ export class ActMode implements Mode {
   draw(): void {
     const { session: { run }, field } = this.game
     this.panel.draw(run, (who) => field.aboveActor(who))
-    field.keepAbove(run?.drill ? this.panel.boutTop : null)
+    field.keepWithin(run?.drill ? this.panel.boutRoom : null)
   }
 
   exit(): void {

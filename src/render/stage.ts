@@ -5,6 +5,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import type { Settings } from '../core/index.ts'
+import { makeRoom } from './room.ts'
 import type { WorldView } from './world-view.ts'
 
 /** 鏡頭的擺法。lift 是對準的點離地幾格；far 是霧從幾格外開始、幾格外全白。 */
@@ -102,7 +103,7 @@ export class Stage {
   private frame: Frame = { ...SEASON.field, near: 27, far: 50 }
   private from: { frame: Frame; look: THREE.Vector3 } | null = null
   private moved = 0
-  /** 畫面往上挪幾成高，讓下方的面板不會蓋住人：目標與現在。 */
+  /** 畫面往上挪幾成高（負的是往下），讓面板不會蓋住人：目標與現在。 */
   private raised = 0
   private raise = 0
   /** 容器的大小變了，下次繪製前才換；先換會清掉畫面，閃一下黑。 */
@@ -210,7 +211,7 @@ export class Stage {
     const aim = direction.look ?? target
     if (snap) this.from = null
     // 讓開要快；對話一段接一段，回去慢一點才不會一直上下晃
-    this.raise = snap ? this.raised : THREE.MathUtils.lerp(this.raise, this.raised, 1 - Math.exp((this.raised > this.raise ? -8 : -2.2) * dt))
+    this.raise = snap ? this.raised : THREE.MathUtils.lerp(this.raise, this.raised, 1 - Math.exp((Math.abs(this.raised) > Math.abs(this.raise) ? -8 : -2.2) * dt))
     if (from && !snap) {
       this.moved = Math.min(1, this.moved + dt / direction.seconds!)
       const k = THREE.MathUtils.smoothstep(this.moved, 0, 1)
@@ -225,14 +226,10 @@ export class Stage {
     this.place()
   }
 
-  /** 下方的面板從畫面的第 top 個像素開始；鏡頭往上讓，people（每個人的腳與頭）才會整個露出來。null 是沒有面板。 */
-  keepAbove(top: number | null, people: { feet: THREE.Vector3; head: THREE.Vector3 }[]): void {
-    this.raised = 0
-    if (top === null) return
+  /** 面板只讓出畫面的第 top 到 bottom 個像素；鏡頭往上或往下讓，people（每個人的腳與頭）才會整個露出來。null 是沒有面板。 */
+  keepWithin(room: { top: number; bottom: number } | null, people: { feet: THREE.Vector3; head: THREE.Vector3 }[]): void {
     const y = (at: THREE.Vector3) => (1 - at.clone().project(this.camera).y) / 2 + this.raise
-    for (const { feet } of people) this.raised = Math.max(this.raised, y(feet) - top / this.height + 0.025)
-    // 頭不能反過來頂出畫面
-    for (const { head } of people) this.raised = Math.max(0, Math.min(this.raised, y(head) - 0.07))
+    this.raised = room ? makeRoom(room, this.height, people.map(({ feet, head }) => ({ feet: y(feet), head: y(head) }))) : 0
   }
 
   private place(): void {
@@ -245,7 +242,7 @@ export class Stage {
       camera.fov = frame.fov
       camera.updateProjectionMatrix()
     }
-    if (this.raise > 0.002) camera.setViewOffset(this.width, this.height, 0, this.raise * this.height, this.width, this.height)
+    if (Math.abs(this.raise) > 0.002) camera.setViewOffset(this.width, this.height, 0, this.raise * this.height, this.width, this.height)
     else if (camera.view?.enabled) camera.clearViewOffset()
     if (!view) return
     const fog = view.scene.fog as THREE.Fog

@@ -5,6 +5,7 @@ import type { Actor, ActRun, CameraView } from '../content/acts/index.ts'
 import type { GameMap, Pt, Walker } from '../content/maps/index.ts'
 import type { EnemyPlacement } from '../content/story/index.ts'
 import { ActView, type BodyStance, type CharacterView, characterView, type Direction, type Stage, WorldView } from '../render/index.ts'
+import type { Room } from '../ui/index.ts'
 import { HERO, type Session } from './session.ts'
 
 /** 畫面上的位置，單位是 CSS 像素。 */
@@ -251,12 +252,12 @@ export class Field {
     this.stage.follow(this.focus, 0, true)
   }
 
-  /** 下方的面板從第 top 個像素開始：主角與身邊的人要整個露在上面。null 是沒有面板。 */
-  keepAbove(top: number | null): void {
+  /** 面板讓出畫面的這一段：主角與身邊的人要整個露在裡面。null 是沒有面板。 */
+  keepWithin(room: Room | null): void {
     if (!this.extras) return
     const feet = this.player.object.position
     const near = [...this.npcs].filter(([, v]) => v.object.visible && v.object.position.distanceTo(feet) < TOGETHER)
-    this.stage.keepAbove(top, [[this.playing, this.player] as const, ...near].map(([who, v]) => ({ feet: v.object.position, head: v.object.position.clone().setY(v.object.position.y + CHARACTERS[who].appearance.size[1]) })))
+    this.stage.keepWithin(room, [[this.playing, this.player] as const, ...near].map(([who, v]) => ({ feet: v.object.position, head: v.object.position.clone().setY(v.object.position.y + CHARACTERS[who].appearance.size[1]) })))
   }
 
   /** 每次繪製前推進動畫與鏡頭。talking 是正在說話的人物。 */

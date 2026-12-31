@@ -49,13 +49,13 @@ export class DuelMode implements Mode {
   draw(): void {
     const { field, session } = this.game
     this.panel.drawDuel(session.run!, this.scene, this.foe, (who) => field.aboveActor(who))
-    field.keepAbove(this.panel.boutTop)
+    field.keepWithin(this.panel.boutRoom)
   }
 
   exit(): void {
     this.panel.draw(null)
     this.game.field.endDuel()
-    this.game.field.keepAbove(null)
+    this.game.field.keepWithin(null)
   }
 
   interact(): void {

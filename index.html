@@ -44,11 +44,13 @@
         <button id="run-toggle" tabindex="-1" aria-pressed="false"><kbd>Shift</kbd><span>跑</span></button>
       </section>
       <section id="bout" aria-label="對練" hidden>
-        <div id="bout-vitals" hidden>
-          <p><span id="bout-hero-name"></span><i class="life"><b id="bout-hero-hp"></b></i></p>
-          <p><i class="life"><b id="bout-foe-hp"></b></i><span id="bout-foe-name"></span></p>
+        <div id="bout-tell">
+          <div id="bout-vitals" hidden>
+            <p><span id="bout-hero-name"></span><i class="life"><b id="bout-hero-hp"></b></i></p>
+            <p><i class="life"><b id="bout-foe-hp"></b></i><span id="bout-foe-name"></span></p>
+          </div>
+          <p id="bout-text" aria-live="polite"></p>
         </div>
-        <p id="bout-text" aria-live="polite"></p>
         <div id="bout-commands">
           <button id="bout-attack"><img src="/props/paper/attack.png" alt="" /><span>攻擊</span></button>
           <button id="bout-defend"><img src="/props/paper/guard.png" alt="" /><span>防禦</span></button>
