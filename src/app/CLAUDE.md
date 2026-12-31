@@ -64,7 +64,7 @@
 
 ## 測試
 
-`tests/session.test.ts`（進度與結算）、`tests/flow.test.ts`（從標題自動跑到第二章、各場面能做什麼、換場面的順序與存檔時機）。
+`tests/session.test.ts`（進度與結算）、`tests/flow.test.ts`（從標題自動跑到第二章、各場面能做什麼、換場面的順序與存檔時機）。兩個都用測試專用的小世界；`tests/support/play.ts` 是空的畫面與介面，寫新的流程測試直接用它的 `start()`。正式內容走不走得完，在 `tests/playthrough.test.ts`。
 
 ## 已知錯誤（還沒修）
 

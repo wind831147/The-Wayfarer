@@ -1,58 +1,63 @@
 import { describe, expect, it, vi } from 'vitest'
 import { Session } from '../src/app/session.ts'
-import { CHAPTERS } from '../src/content/story/index.ts'
+import { expToNext } from '../src/characters/index.ts'
 import { parseSave, type SaveData } from '../src/save/index.ts'
+import { CHAPTERS, foe, GEAR, ITEM, SKILL } from './support/tiny-world.ts'
 
-const [spring] = CHAPTERS
-const foe = (id: string) => spring.enemies.find((e) => e.id === id)!
+// 用測試專用的小世界，不受正式內容影響
+vi.mock('../src/characters/characters.ts', () => import('./support/tiny-world.ts'))
+vi.mock('../src/content/maps/recipes/index.ts', () => import('./support/tiny-world.ts'))
+vi.mock('../src/content/story/story.ts', () => import('./support/tiny-world.ts'))
+
 /** 經過寫出與檢查的存檔，和玩家重開網頁拿到的一樣。 */
 const saved = (patch: Partial<SaveData> = {}): SaveData => parseSave(JSON.stringify({ ...new Session().snapshot(), ...patch }))!
+const ids = (s: Session) => s.enemies.map((e) => e.id)
 
 describe('進入一章', () => {
   it('新的旅程從第一章起點開始，敵人全在、出口有頭目擋著', () => {
     const s = new Session()
-    expect(s.chapter).toBe(spring)
-    expect(s.walker.cell).toEqual(s.tour.map.recipe.spawn)
-    expect(s.enemies).toEqual(spring.enemies)
-    expect(s.guard).toBe(foe('guardian'))
+    expect(s.chapter).toBe(CHAPTERS[0])
+    expect(s.walker.cell).toEqual([2, 6])
+    expect(ids(s)).toEqual(['north', 'gate', 'south'])
+    expect(s.guard).toBe(foe('gate'))
   })
 
   it('讀檔回到原來的位置、景點與剩下的敵人', () => {
     const s = new Session()
-    s.restore(saved({ at: [21, 18], level: 3, hp: 42, seen: ['ch1-enter'], visited: ['櫻川木橋'], defeated: ['road'] }))
-    expect(s.walker.cell).toEqual([21, 18])
+    s.restore(saved({ at: [12, 5], level: 3, hp: 42, seen: ['arrive'], visited: ['井邊'], defeated: ['north'] }))
+    expect(s.walker.cell).toEqual([12, 5])
     expect([...s.tour.visited]).toEqual([1])
-    expect(s.enemies.map((e) => e.id)).toEqual(['stairs', 'guardian', 'meadow'])
+    expect(ids(s)).toEqual(['gate', 'south'])
     expect([s.progress.level, s.progress.hp]).toEqual([3, 42])
-    expect(s.story.seen).toEqual(new Set(['ch1-enter']))
+    expect(s.story.seen).toEqual(new Set(['arrive']))
   })
 
   it('存檔位置走不到時回到起點', () => {
     const s = new Session()
-    s.restore(saved({ at: [6, 11] })) // 房子裡
-    expect(s.walker.cell).toEqual(s.tour.map.recipe.spawn)
+    s.restore(saved({ at: [2, 10] })) // 石頭上
+    expect(s.walker.cell).toEqual([2, 6])
   })
 
   it('讀檔時正站在敵人旁邊，先不算碰到', () => {
     const s = new Session()
-    s.restore(saved({ at: [36, 19] }))
-    expect(s.escaped).toBe(foe('road'))
+    s.restore(saved({ at: [15, 2] }))
+    expect(s.escaped).toBe(foe('north'))
   })
 
   it('打倒過的頭目不再出現，其他敵人離開再回來會重新出現', () => {
     const s = new Session()
-    s.restore(saved({ defeated: spring.enemies.map((e) => e.id), cleared: ['ch1'] }))
+    s.restore(saved({ defeated: ['north', 'gate', 'south'], cleared: ['t1'] }))
     expect(s.enemies).toEqual([])
     s.enter(1)
     s.enter(0)
-    expect(s.enemies.map((e) => e.id)).toEqual(['stairs', 'road', 'meadow'])
+    expect(ids(s)).toEqual(['north', 'south'])
     expect(s.guard).toBeNull()
   })
 
   it('重新開始會清掉上一輪的一切', () => {
     const s = new Session()
     const fresh = s.snapshot()
-    s.restore(saved({ level: 5, seen: ['ch1-enter'], visited: ['櫻川木橋'], defeated: ['road'], cleared: ['ch1'] }))
+    s.restore(saved({ level: 5, seen: ['arrive'], visited: ['井邊'], defeated: ['north'], cleared: ['t1'] }))
     s.restore(null)
     expect({ ...s.snapshot(), savedAt: 0 }).toEqual({ ...fresh, savedAt: 0 })
   })
@@ -60,7 +65,7 @@ describe('進入一章', () => {
 
 it('存出再讀回，內容完全相同', () => {
   const s = new Session()
-  s.restore(saved({ at: [21, 18], level: 2, exp: 3, hp: 50, bag: { 'spring-nectar': 2 }, seen: ['ch1-enter'], visited: ['初春村口', '櫻川木橋'], defeated: ['stairs'], cleared: ['ch1'] }))
+  s.restore(saved({ at: [12, 5], level: 2, exp: 3, hp: 50, gear: [GEAR], bag: { [ITEM]: 2 }, seen: ['arrive'], visited: ['樹下', '井邊'], defeated: ['north'], cleared: ['t1'] }))
   const first = s.snapshot()
   const again = new Session()
   again.restore(parseSave(JSON.stringify(first)))
@@ -69,41 +74,38 @@ it('存出再讀回，內容完全相同', () => {
 
 describe('戰鬥結果', () => {
   it('打贏：敵人退場、拿到戰利品與經驗，升級時體力全滿', () => {
-    vi.spyOn(Math, 'random').mockReturnValue(0) // 全部掉落
     const s = new Session()
-    s.progress.exp = 10
-    const spoils = s.win(foe('road'), 12)
-    vi.restoreAllMocks()
-    expect(spoils).toEqual({ exp: 16, loot: ['spring-tea', 'spring-moss-mail', 'spring-straw-hat'], levels: 1, learned: ['renew'], opened: false })
-    expect(s.enemies).not.toContain(foe('road'))
+    s.progress.exp = expToNext(1) - 1
+    expect(s.win(foe('north'), 12)).toEqual({ exp: 5, loot: [ITEM, GEAR], levels: 1, learned: [SKILL], opened: false })
+    expect(ids(s)).toEqual(['gate', 'south'])
     expect(s.progress.hp).toBe(s.progress.stats.hp)
-    expect(s.progress.inventory.bag).toEqual({ 'spring-tea': 1 })
-    expect(s.snapshot().defeated).toEqual(['road'])
+    const { bag, gear, defeated } = s.snapshot()
+    expect([bag, gear, defeated]).toEqual([{ [ITEM]: 1 }, [GEAR], ['north']])
   })
 
   it('打贏頭目：出口開啟並記住', () => {
     const s = new Session()
-    expect(s.win(foe('guardian'), 50).opened).toBe(true)
+    expect(s.win(foe('gate'), 50).opened).toBe(true)
     expect(s.guard).toBeNull()
-    expect(s.snapshot().cleared).toEqual(['ch1'])
+    expect(s.snapshot().cleared).toEqual(['t1'])
   })
 
   it('逃跑：帶傷留在原地，敵人還在，而且暫時不再開戰', () => {
     const s = new Session()
     const at = s.walker.cell
-    s.flee(foe('road'), 33)
-    expect([s.progress.hp, s.walker.cell, s.escaped]).toEqual([33, at, foe('road')])
-    expect(s.enemies).toContain(foe('road'))
+    s.flee(foe('north'), 33)
+    expect([s.progress.hp, s.walker.cell, s.escaped]).toEqual([33, at, foe('north')])
+    expect(s.enemies).toContain(foe('north'))
   })
 
   it('打輸：回到離敵人最近的休息處，沒去過任何景點就回起點', () => {
     const s = new Session()
     s.progress.hp = 1
-    s.lose(foe('guardian'))
-    expect([s.walker.cell, s.progress.hp]).toEqual([s.tour.map.recipe.spawn, s.progress.stats.hp])
-    s.tour.visited.add(0).add(4)
-    s.lose(foe('guardian'))
-    expect(s.walker.cell).toEqual([42, 20])
+    s.lose(foe('north'))
+    expect([s.walker.cell, s.progress.hp]).toEqual([[2, 6], s.progress.stats.hp])
+    s.tour.visited.add(0).add(1)
+    s.lose(foe('north'))
+    expect(s.walker.cell).toEqual([12, 2])
   })
 
   it('戰鬥用掉的道具直接從背包扣', () => {
@@ -114,17 +116,19 @@ describe('戰鬥結果', () => {
 
 it('自動行走：景點 → 其餘敵人 → 頭目 → 出口，受傷先休息', () => {
   const s = new Session()
-  const { waypoints, exit } = s.tour.map.recipe
-  for (const [i, w] of waypoints.entries()) {
-    expect(s.autoTarget()).toEqual(w.at)
-    s.tour.visited.add(i)
-  }
-  expect(s.autoTarget()).toEqual(foe('stairs').at)
+  const next = () => s.autoTarget()
+  expect(next()).toEqual([6, 6])
+  s.tour.visited.add(0)
+  expect(next()).toEqual([12, 2])
+  s.tour.visited.add(1)
+  expect(next()).toEqual(foe('north').at)
   s.progress.hp = 10
-  expect(s.autoTarget()).toEqual([38, 6]) // 離樓梯最近的景點
+  expect(next()).toEqual([12, 2]) // 離敵人最近的景點
   s.progress.rest()
-  for (const id of ['stairs', 'road', 'meadow']) s.win(foe(id), 100)
-  expect(s.autoTarget()).toEqual(foe('guardian').at)
-  s.win(foe('guardian'), 100)
-  expect(s.autoTarget()).toEqual(exit)
+  s.win(foe('north'), 100)
+  expect(next()).toEqual(foe('south').at)
+  s.win(foe('south'), 100)
+  expect(next()).toEqual(foe('gate').at)
+  s.win(foe('gate'), 100)
+  expect(next()).toEqual([21, 6])
 })

@@ -30,7 +30,7 @@
 
 ## 測試
 
-`tests/content.test.ts`（引用都存在、`requires` 不會卡死）、`tests/dialogue.test.ts`（選段規則、NPC 走得到）、`tests/battle.test.ts`（敵人走得到、觸發距離）。
+`tests/content.test.ts`（引用都存在、`requires` 不會卡死）、`tests/dialogue.test.ts`（選段規則、NPC 走得到）、`tests/battle.test.ts`（敵人走得到、觸發距離）、`tests/playthrough.test.ts`（第一章能自動走完、主線順序）。
 
 ## 還沒做的
 

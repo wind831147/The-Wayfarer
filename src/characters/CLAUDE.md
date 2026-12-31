@@ -17,7 +17,7 @@
 ## 常見工作
 
 - **加 NPC**：`CHARACTERS` 加一筆 `npc(id, 名字, 剪影, 主色, [寬, 高])` → 在 [content/story](../content/story/CLAUDE.md) 放進章節的 `npcs`，並至少寫一段不帶 `requires` 的 `talk` 對白。
-- **加敵人**：`role: 'enemy'`，填 `ai`（蓄力與架盾的機率）、`exp`、`drops` → 放進章節的 `enemies`；那張地圖要有 `arena`。`npm test` 會自動驗證設定，並模擬平衡。
+- **加敵人**：`role: 'enemy'`，填 `ai`（蓄力與架盾的機率）、`exp`、`drops` → 放進章節的 `enemies`；那張地圖要有 `arena`。`npm test` 會自動驗證設定，並模擬平衡；勝率不合格時調數值，注意速度高於主角（10）會先出手。
 - **加頭目**：用 `phases` 取代 `ai`，第一階段 `from` 是 1，`charge` 後面必須接 `heavy` → 章節的 `boss` 填它的配置 `id`。
 - **改成長**：`progress.ts` 的 `GROWTH` 與 `expToNext`。
 - 造型怎麼定、數值怎麼抓：`character-design` skill；數值標準在 [battle-and-growth.md](../../.claude/skills/character-design/references/battle-and-growth.md)。
@@ -31,7 +31,7 @@
 
 ## 測試
 
-`tests/content.test.ts`（鍵值、裝備存在）、`tests/battle.test.ts`（敵人設定與平衡、成長）、`tests/boss.test.ts`（頭目設定）、`tests/inventory.test.ts`（掉落物存在）。
+`tests/content.test.ts`（鍵值、裝備存在）、`tests/battle.test.ts`（敵人設定與平衡、成長）、`tests/boss.test.ts`（頭目設定）、`tests/inventory.test.ts`（掉落物存在）、`tests/playthrough.test.ts`（加了敵人後，第一章仍能自動走完）。
 
 ## 還沒做的
 

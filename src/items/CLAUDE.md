@@ -16,8 +16,8 @@
 
 - **加裝備**：`LIST` 加一筆 → 寫進某個敵人的 `drops`（在 `characters`）。數值預算、命名、描述寫法見 `equipment-design` 的 [SKILL.md](../../.claude/skills/equipment-design/SKILL.md)。
 - **加道具**：`ITEMS` 加一筆 → 安排掉落。`heal` 平時與戰鬥都能用，`qi` 只能在戰鬥中用。
-- **加新的道具效果**：`ItemDef.effect` 加一種 → `battle` 的 `can`、`useItem` → 平時也能用的話，再改 `characters` 的 `Progress.canUse`、`useItem`。
-- 圖示依部位自動畫，用 `tint` 上色，不必另外畫圖。
+- **加新的道具效果**：`ItemDef.effect` 加一種 → `battle` 的 `can`、`useItem` → 平時也能用的話，再改 `characters` 的 `Progress.canUse`、`useItem` → `render/icons.ts` 的 `SHAPES` 加圖示 → `ui/menu.ts` 的 `itemEntry` 補「為什麼現在不能用」。最後這一步型別檢查不會提醒，漏了會顯示成「體力已經全滿」。
+- 圖示自動畫，用 `tint` 上色：裝備依部位、消耗道具依效果（`heal` 是瓶子、`qi` 是茶杯）。要不同的樣子，得在 `render/icons.ts` 加形狀。
 
 ## 不能破壞的規則
 

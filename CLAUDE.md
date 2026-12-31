@@ -39,8 +39,9 @@
 引用規則由 `tests/modules.test.ts` 自動檢查，允許表就是裡面的 `MAY_USE`：
 
 - 跨模組只從對方的 `index.ts` 引用；同模組內直接引用檔案，不繞 `index.ts`。
-- 規則與資料（battle、characters、content、items、save、skills）不碰 Three.js 與瀏覽器，才能在 Node 測試。
-- `app` 裡只有 `app/main.ts`、`app/field.ts` 真的載入 render 與 ui，其餘用 `import type`。
+- 規則與資料（battle、characters、content、items、save、skills）不碰 Three.js 與瀏覽器，才能在 Node 測試。`app` 裡也只有 `app/main.ts` 能碰瀏覽器。
+- `app` 裡只有 `app/main.ts`、`app/field.ts` 真的載入 render 與 ui，`app/field.ts` 又只由 `app/main.ts` 載入；其餘用 `import type`。
+- 場面（`app/modes/`）之間不互相引用。
 - 沒有循環。需要反方向的資料時，用參數或回呼傳進去，不要改允許表。
 
 ## 要改什麼，去哪裡
@@ -55,6 +56,11 @@
 | 調戰鬥難度 | battle 的 `BALANCE`、characters 的數值 |
 | 加畫面、按鍵、流程 | app |
 | 改介面排版 | ui 與根目錄的 `index.html` |
+
+## 測試
+
+- **測規則**：`tests/flow.test.ts`、`tests/session.test.ts` 用測試專用的小世界（`tests/support/tiny-world.ts`），不受正式內容影響。加流程規則的測試時照著用，不要寫死正式內容的名單、座標或步數。
+- **測內容**：只改資料時會跑到的是 `tests/{content,maps,dialogue,battle,boss,inventory}.test.ts`（設定、走得到、平衡），以及 `tests/playthrough.test.ts`（第一章能從標題自動走完）。這些失敗，先檢查剛加的資料。
 
 ## 接下來的新功能放哪裡
 

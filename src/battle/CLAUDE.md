@@ -16,7 +16,7 @@
 ## 常見工作
 
 - **調難度**：先改敵人數值（`characters`）；要動整體感覺才改 `BALANCE`。
-- **加一種預告**：`characters/types.ts` 的 `Intent` → `battle.ts` 的 `enemyAct` 與被攻擊時的反應 → `battle-scene.ts` 的 `message` 與 `pose` → `ui/hud.ts` 的 `INTENTS` → `auto-play.ts` 的應對 → 補規則測試。
+- **加一種預告**：`characters/types.ts` 的 `Intent`；一般敵人也要會用，就在 `CharacterDef.ai` 加機率 → `battle.ts` 的 `chooseNext`（一般敵人怎麼選到它，漏了就只有頭目的招式表用得到）、`enemyAct` 與被攻擊時的反應 → `battle-scene.ts` 的 `message` 與 `pose` → `ui/hud.ts` 的 `INTENTS` → `auto-play.ts` 的應對 → 補規則測試。
 - **加一種招式效果**：`skills` 的 `SkillDef.effect` → `Battle.useSkill`；需要新的演出，就在 `BattleEvent` 加一種 `kind`，型別檢查會指出 `TIMING` 要補。
 - 設計原則與平衡標準：`character-design` 的 [battle-and-growth.md](../../.claude/skills/character-design/references/battle-and-growth.md)。
 
