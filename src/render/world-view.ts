@@ -279,8 +279,10 @@ export class WorldView {
     this.ring.material.color.set(open ? '#c8f6ff' : '#5b6470')
   }
 
-  setShadows(on: boolean): void {
+  /** size 是影子貼圖的邊長，只在第一次畫之前給才有用。 */
+  setShadows(on: boolean, size?: number): void {
     this.sun.castShadow = on
+    if (size) this.sun.shadow.mapSize.set(size, size)
   }
 
   /** 造訪過的景點改成較小的綠色標記，代表可以休息。 */

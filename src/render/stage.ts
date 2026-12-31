@@ -79,6 +79,12 @@ const QUALITY = {
 }
 /** 手機的畫面小、點又密：同樣的畫質可以畫細一點，總點數還是比電腦少。 */
 const PHONE_RATIO = { high: 2.25, medium: 1.5, low: 1 }
+/**
+ * 手機每幾格重畫一次影子；重畫影子和畫整個場景差不多貴。
+ * 低畫質也不關掉影子：開關影子會讓所有材質的著色程式當場重編，手機會整個停住。
+ */
+const PHONE_SHADOW_EVERY = { high: 2, medium: 2, low: 4 }
+const PHONE_SHADOW_SIZE = 1024
 
 /** 渲染器、鏡頭與後製鏈。 */
 export class Stage {
@@ -110,6 +116,7 @@ export class Stage {
   private raise = 0
   /** 容器的大小或畫質變了，下次繪製前才換；先換會清掉畫面，閃一下黑。 */
   private stale = false
+  private drawn = 0
 
   constructor(container: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' })
@@ -133,11 +140,13 @@ export class Stage {
     this.bloom.enabled = q.bloom
     this.blurH.enabled = this.blurV.enabled = settings.blur === 'on'
     for (const target of [this.composer.renderTarget1, this.composer.renderTarget2]) {
-      if (target.samples === q.samples) continue
-      target.samples = q.samples
+      // 手機的取樣數固定：換了也要重編
+      const samples = this.phone ? QUALITY.medium.samples : q.samples
+      if (target.samples === samples) continue
+      target.samples = samples
       target.dispose() // 下次繪製時以新的取樣數重建
     }
-    this.view?.setShadows(q.shadows)
+    this.view?.setShadows(this.phone || q.shadows)
     this.stale = true
   }
 
@@ -159,7 +168,8 @@ export class Stage {
 
   setView(view: WorldView): void {
     this.view = view
-    view.setShadows(QUALITY[this.quality].shadows)
+    view.setShadows(this.phone || QUALITY[this.quality].shadows, this.phone ? PHONE_SHADOW_SIZE : undefined)
+    this.drawn = 0
     const { grade, bloom } = view.theme
     this.scenePass.scene = view.scene
     this.bloom.strength = bloom.strength
@@ -261,6 +271,9 @@ export class Stage {
 
   render(dt: number): void {
     if (this.stale) this.resize()
+    const { shadowMap } = this.renderer
+    shadowMap.autoUpdate = !this.phone
+    if (this.phone && this.drawn++ % PHONE_SHADOW_EVERY[this.quality] === 0) shadowMap.needsUpdate = true
     this.composer.render(dt)
   }
 }
