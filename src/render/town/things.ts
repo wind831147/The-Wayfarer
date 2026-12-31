@@ -7,6 +7,8 @@ const group = (...parts: THREE.Object3D[]) => { const g = new THREE.Group(); g.a
 const pole = (M: Mats, length = 3.4) => tube([[0, -length / 2, 0], [0.02, 0, 0], [0, length / 2, 0]], 0.06, M.culm, 1, 1, 6, 6)
 /** 插在門楣最左邊那個洞。站在 (28,22) 就搆得到；格子是 (28,21)。 */
 const twig = (M: Mats, state: number) => propCard(M, 'sprig', [HOLES.x - 28.5, HOLES.y, 0.7], state)
+/** 一整排，每三根夾一根沒葉子的，才不會都長一個樣。 */
+const twigs = (M: Mats, n: number) => group(...Array.from({ length: n }, (_, i) => propCard(M, 'sprig', [HOLES.x + i * HOLES.step - 28.5, HOLES.y, 0.7 + (i % 2) * 0.02], i % 3 === 2 ? 1 : 0)))
 /** 斜斜躺在寫字桌上，鏡頭從前面看得到盒面。 */
 const onDesk = (M: Mats, image: 'inkstone' | 'medicine', x: number) => { const m = propCard(M, image, [x, 1.2, 0.1]); m.rotation.x = -0.75; return m }
 /** 茶盞放在碑前的石座上，盞口的位置，相對於格子中央。靠東一點，提燈的人站在西邊才不會擋住。 */
@@ -30,6 +32,11 @@ const KINDS: Record<string, (M: Mats) => THREE.Object3D> = {
   'leaves-3': (M) => propCard(M, 'tea-pile', [0, 0.1, 0.1], 2),
   'twig-leaf': (M) => twig(M, 0),
   'twig-bare': (M) => twig(M, 1),
+  // 一年一年插上去的：先是十來根，後來插滿
+  'twigs-10': (M) => twigs(M, 10),
+  'twigs-full': (M) => twigs(M, HOLES.count),
+  target: (M) => propCard(M, 'target', [0, 0, 0.1]),
+  'target-down': (M) => propCard(M, 'target', [0, 0, 0.1], 1),
   split: (M) => { const g = group(tube([[-0.28, 0.06, 0], [0, 0.06, 0.03], [0.28, 0.06, 0]], 0.055, M.culm, 1, 1, 3, 6)); g.rotation.y = 0.5; return g },
   // 關著的大門：兩扇舊木板，一把鎖
   doors: (M) => {

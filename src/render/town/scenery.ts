@@ -101,7 +101,7 @@ const gate: Maker = (M, { size: [w, d], h = 3.5, open = 3 }) => {
   return g
 }
 /** 門楣上的小洞在哪裡，單位是格（世界座標的 x）。插竹枝也用這個位置。 */
-export const HOLES = { x: 28.55, y: 2.48 }
+export const HOLES = { x: 28.55, y: 2.48, step: 7 / PPU, count: 14 }
 
 /** 擺設：矮矮一件，原點在西北角。 */
 const FURNITURE: Partial<Record<BuildKind, Maker>> = {

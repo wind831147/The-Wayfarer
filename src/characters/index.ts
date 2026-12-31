@@ -1,4 +1,5 @@
-export type { BossPhase, BoutDef, BoutShout, CharacterDef, Intent } from './types.ts'
+export type { BossPhase, BoutDef, BoutShout, CharacterDef, Intent, MatchDef } from './types.ts'
 export { CHARACTERS } from './characters.ts'
+export { MATCHES } from './matches.ts'
 export { effectiveStats } from './stats.ts'
 export { expToNext, Progress, type ProgressData } from './progress.ts'

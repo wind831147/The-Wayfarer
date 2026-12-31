@@ -1,10 +1,11 @@
 import { CHILDHOOD } from './wuling/childhood.ts'
+import { GROWING } from './wuling/growing.ts'
 import type { ChapterDef } from './types.ts'
 
 /** 陣列順序即遊玩順序。霧嶺村是正式的第一章；四季是早期用來驗證系統的暫定章節。 */
 export const CHAPTERS: ChapterDef[] = [
   { id: 'wuling', number: 1, title: '第一章', subtitle: '霧嶺村', mapId: 'wuling-town', mood: '靜、好奇、好玩，最後一口氣涼一下',
-    npcs: [], enemies: [], beats: [], acts: CHILDHOOD, ending: '第一章　霧嶺村　試玩到這裡',
+    npcs: [], enemies: [], beats: [], acts: [...CHILDHOOD, ...GROWING], ending: '第一章　霧嶺村　試玩到這裡',
   },
   { id: 'ch1', draft: true, number: 1, title: '春', subtitle: '櫻霞之里', mapId: 'spring', mood: '啟程、相遇、好奇',
     npcs: [

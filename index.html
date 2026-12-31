@@ -40,6 +40,8 @@
       </header>
       <section id="act" hidden>
         <div id="dark"></div>
+        <div id="breath" aria-hidden="true" hidden><i id="breath-air"></i><b id="breath-word"></b><span id="breath-count"></span></div>
+        <div id="card" hidden><img id="card-image" alt="" /><p id="card-text"></p></div>
         <p id="goal"></p>
         <div id="floats"></div>
         <div id="stick" hidden><i id="stick-knob"></i></div>
@@ -57,10 +59,13 @@
             <p><i class="life"><b id="bout-foe-hp"></b></i><span id="bout-foe-name"></span></p>
           </div>
           <p id="bout-text" aria-live="polite"></p>
+          <p id="bout-qi" role="img" hidden></p>
         </div>
         <div id="bout-commands">
           <button id="bout-attack"><img src="/props/paper/attack.png" alt="" /><span>攻擊</span></button>
           <button id="bout-defend"><img src="/props/paper/guard.png" alt="" /><span>防禦</span></button>
+          <button id="bout-disrupt" hidden><img src="/props/paper/disrupt.png" alt="" /><span>破勢<small>兩口氣</small></span></button>
+          <button id="bout-renew" hidden><img src="/props/paper/breathe.png" alt="" /><span>調息<small>三口氣</small></span></button>
         </div>
         <p id="bout-how" hidden><span class="by-keys"><kbd>←</kbd><kbd>→</kbd> 選好　<kbd>E</kbd> 出手　（用滑鼠就直接點）</span><span class="by-touch">點一下就出手</span></p>
       </section>

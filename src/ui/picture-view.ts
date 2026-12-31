@@ -26,6 +26,8 @@ export class PictureView {
     })
     if (el('picture-text').textContent !== p.text) el('picture-text').textContent = p.text
     el('picture-close').hidden = !p.canClose
+    // 只有一格就沒有下一格
+    el('picture-next').hidden = p.def.panels.length === 1
   }
 
   private build(p: Picture): void {

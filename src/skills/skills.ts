@@ -10,5 +10,5 @@ export interface SkillDef {
 
 export const SKILLS: Record<string, SkillDef> = {
   disrupt: { id: 'disrupt', name: '破勢', cost: 2, description: '搶先出手，打斷蓄力、重擊或架盾', effect: { kind: 'break', power: 1.2 } },
-  renew: { id: 'renew', name: '回春', cost: 3, description: '回復四成體力', effect: { kind: 'heal', ratio: 0.4 } },
+  renew: { id: 'renew', name: '調息', cost: 3, description: '慢慢吸一口氣，回復四成體力', effect: { kind: 'heal', ratio: 0.4 } },
 }

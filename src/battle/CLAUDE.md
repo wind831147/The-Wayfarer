@@ -30,6 +30,8 @@
 - 分出勝負的那一下寫 `won`、`lost`，不寫那個動作的結果句。
 - 畫面讀 `BattleScene.tell`：輪到玩家時是對手的動作，打完是這一回合的結果。結果至少停 1.4 秒，那是玩家學會的地方。
 - 對手的動作靠 `Pose.stance`（往後拉、壓過來、擋、站不穩）與站的位置（`FOOTING`）表現，不靠變大變小。
+- **同一個對手的另一場**：在 [characters](../characters/CLAUDE.md) 的 `MATCHES` 加一筆（兩個人的能力、招式、開場體力與氣、出招、說的話），關卡的 `duel` 寫 `match`。`matchBattle` 開打。
+- `limit` 到了就停：`judged` 是比剩下的體力比例，不寫是算對手贏。這時 `end` 帶 `called`，沒有人倒下。
 - 加一個對手：照 [characters](../characters/CLAUDE.md) 裡的 `FIRST_BOUT` 寫一份 → 用很多場模擬對照規格的試算，照 `tests/bout.test.ts`。
 
 ## 不能破壞的規則
@@ -49,7 +51,5 @@
 
 以 [06-battles.md](../../docs/story-drafts/ch1-production/06-battles.md) 與 [09-systems.md](../../docs/story-drafts/ch1-production/09-systems.md) 為準：
 
-- **破勢、調息的結果句**：`BoutDef.results` 目前只有攻擊與防禦兩欄。
-- **回合上限到了比體力比例**（1-4）：現在喊停一律算對手贏。
-- **起始體力與氣、中途插入對白**（B7）：開戰參數從 `Battle` 的建構子進來；插入對白由 `app` 接。
+- **戰鬥中途換文字與圖**（B8）。中途插入對白不必另做：分成兩場 `duel`，前一場用 `limit` 停下，中間放對白。
 - 1-2 的原地對練不用這個模組，在 [content/acts](../content/acts/CLAUDE.md)。

@@ -16,12 +16,18 @@ interface Sheets {
 export const PEOPLE: Record<string, Sheets> = {
   yu8: { field: 'yu8/field', battle: 'yu8/battle' },
   ch9: { field: 'ch9/field', battle: 'ch9/battle' },
+  yu13rag: { field: 'yu13rag/field', battle: 'yu13rag/battle' },
+  yu13: { field: 'yu13/field', battle: 'yu13/battle' },
+  yu: { field: 'yu/field', battle: 'yu/battle' },
+  ch13: { field: 'ch13/field', battle: 'ch13/battle' },
+  cheng16: { field: 'cheng16/field', battle: 'cheng16/battle' },
+  luo: { field: 'luo/field', busy: 'luo/busy' },
   mom: { field: 'momDay/field', busy: 'momDay/busy', lamp: 'mom/field' },
 }
 
 /** 比武的樣子對應哪個動作；自己沒有前面那個就用後面的。 */
 const BOUT: Partial<Record<BodyStance, string[]>> = {
-  idle: ['idle'], step: ['tell-attack'], windup: ['tell-charge'], press: ['tell-heavy'], open: ['open'], strike: ['attack'], guard: ['tell-brace', 'guard'], down: ['down'], sit: ['down'],
+  idle: ['idle'], step: ['tell-attack'], windup: ['tell-charge'], press: ['tell-heavy'], open: ['open'], strike: ['attack'], guard: ['tell-brace', 'guard'], down: ['down'], sit: ['down'], burst: ['strike', 'attack'], breathe: ['breathe', 'idle'],
 }
 /** 走路圖每格的毫秒是照這個速度畫的（格／秒）。 */
 const PACE = 4.2

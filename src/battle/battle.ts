@@ -1,8 +1,14 @@
-import { type CharacterDef, effectiveStats, type Intent } from '../characters/index.ts'
+import { type CharacterDef, effectiveStats, type Intent, type MatchDef } from '../characters/index.ts'
 import { type Bag, type ItemDef, ITEMS, takeFrom } from '../items/index.ts'
 import { type SkillDef, SKILLS } from '../skills/index.ts'
 import { BALANCE } from './balance.ts'
 import type { BattleEvent, Command, Fighter, HeroState, Result, Side } from './types.ts'
+
+/** 照某一場的規則開打：能力、出招用那一場的，人還是場上的這兩個。 */
+export function matchBattle(hero: CharacterDef, foe: CharacterDef, match: MatchDef, rng?: () => number): Battle {
+  const { stats, skills, hp = 1, qi } = match.hero
+  return new Battle(hero, { ...foe, ...match.foe, equipment: {} }, rng, { stats, skills, hp: Math.round(stats.hp * hp), qi })
+}
 
 /** 回合制戰鬥規則（不含畫面）。每次 act 走完一回合，回傳依序發生的事。 */
 export class Battle {
@@ -33,6 +39,7 @@ export class Battle {
     this.enemy = { def: enemy, stats: enemyStats, hp: enemyStats.hp }
     this.intent = enemy.phases?.[0].pattern[0] ?? 'strike' // 一般敵人第一回合固定普攻，讓玩家先看懂
     this.bag = state?.bag ?? {}
+    this.qi = state?.qi ?? BALANCE.qiStart
     this.skills = (state?.skills ?? (hero.skills ?? []).filter((s) => s.level === 1).map((s) => s.id)).map((id) => SKILLS[id])
   }
 
@@ -98,9 +105,14 @@ export class Battle {
   private close(events: BattleEvent[]): BattleEvent[] {
     const { bout } = this.enemy.def
     this.stunned = false // 打斷與變招只影響當回合
-    if (bout?.limit && !this.result && this.round >= bout.limit) this.result = 'lose'
-    if (this.result) events.push({ kind: 'end', result: this.result })
+    const called = !!bout?.limit && !this.result && this.round >= bout.limit
+    if (called) this.result = bout.judged && this.left(this.hero) >= this.left(this.enemy) ? 'win' : 'lose'
+    if (this.result) events.push({ kind: 'end', result: this.result, ...(called ? { called } : {}) })
     return events
+  }
+
+  private left({ hp, stats }: Fighter): number {
+    return hp / stats.hp
   }
 
   private addQi(n: number): void {
@@ -116,7 +128,8 @@ export class Battle {
       return
     }
     const interrupted = this.intent !== 'strike'
-    this.hit('hero', effect.power * this.spendInsight(), true, false, events)
+    const open = this.intent === 'open' ? this.enemy.def.bout!.openPower : 1
+    this.hit('hero', effect.power * open * this.spendInsight(), true, false, events)
     if (this.result || this.changePhase(events) || !interrupted) return
     events.push({ kind: 'broken' })
     this.stunned = true

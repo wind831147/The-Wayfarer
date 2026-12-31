@@ -1,5 +1,5 @@
 import type { Input } from '../../core/index.ts'
-import type { ActPanel } from '../../ui/index.ts'
+import type { ActPanel, Choice } from '../../ui/index.ts'
 import type { Director, Mode } from './mode.ts'
 
 /** 按下滑鼠不到這麼久就放開，算點一下：走到那裡。更久是按著走。 */
@@ -34,8 +34,9 @@ export class ActMode implements Mode {
     this.pressed = true
   }
 
-  choose(choice: 'attack' | 'defend'): void {
-    this.choice = choice
+  choose(choice: Choice): void {
+    // 原地對練只有這兩種
+    if (choice === 'attack' || choice === 'defend') this.choice = choice
   }
 
   update(dt: number): void {
@@ -53,7 +54,7 @@ export class ActMode implements Mode {
     const { request } = run
     if (request?.ask === 'say') game.say(request.passage, () => run.resume())
     else if (request?.ask === 'picture') game.show(request.picture, () => run.resume())
-    else if (request?.ask === 'duel') game.duel(request.foe, (won) => run.settle(won))
+    else if (request?.ask === 'duel') game.duel(request.foe, request.match, (won) => run.settle(won))
     else if (request?.ask === 'next') game.nextAct()
   }
 
@@ -87,7 +88,7 @@ export class ActMode implements Mode {
   }
 
   interact(): void {
-    if (this.game.session.run?.drill) this.choice = this.panel.selected
+    if (this.game.session.run?.drill) this.choose(this.panel.selected)
     else this.pressed = true
   }
 

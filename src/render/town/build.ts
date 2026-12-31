@@ -41,6 +41,7 @@ export const PROPS = {
   'tea-tray': { cell: [96, 44], anchor: [48, 36], states: 2 },
   'tea-pile': { cell: [40, 21], anchor: [20, 14], states: 3 },
   'paper-loose': { cell: [30, 16], anchor: [15, 12], states: 1 },
+  target: { cell: [104, 70], anchor: [40, 62], states: 2 },
   sprig: { cell: [22, 28], anchor: [7, 23], states: 2 },
   'gate-holes': { cell: [101, 11], anchor: [50, 5], states: 1 },
   'gate-lock': { cell: [44, 36], anchor: [22, 9], states: 1 },

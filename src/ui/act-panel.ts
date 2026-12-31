@@ -1,9 +1,13 @@
-import type { BattleScene } from '../battle/index.ts'
+import { BALANCE, type BattleScene } from '../battle/index.ts'
 import { CHARACTERS } from '../characters/index.ts'
 import type { ActRun, DrillPanel } from '../content/acts/index.ts'
 import type { Stick } from '../core/index.ts'
 
-type Choice = 'attack' | 'defend'
+/** 會出現在大字面板上的指令，順序就是電腦上由左到右。 */
+const CHOICES = ['attack', 'defend', 'disrupt', 'renew'] as const
+export type Choice = (typeof CHOICES)[number]
+/** 手機上由左到右：左手防禦、破勢，右手調息、攻擊。 */
+const BY_THUMB: Choice[] = ['defend', 'disrupt', 'renew', 'attack']
 /** 選過這麼多次，就不再寫怎麼操作。 */
 const TAUGHT = 3
 export interface Spot { x: number; y: number }
@@ -47,7 +51,7 @@ export class ActPanel {
       ;(e.currentTarget as HTMLElement).blur()
       this.running = !this.running
     })
-    for (const choice of ['attack', 'defend'] as const) {
+    for (const choice of CHOICES) {
       const b = el(`bout-${choice}`)
       b.addEventListener('click', () => {
         b.blur()
@@ -73,8 +77,9 @@ export class ActPanel {
 
   /** 到底了就停住：連按同一個方向一定停在同一個，不用看著畫面選。 */
   moveChoice(step: number): void {
-    // 手機的攻擊在右手邊
-    this.selected = step < 0 === !this.stick ? 'attack' : 'defend'
+    const row = (this.stick ? BY_THUMB : CHOICES).filter((c) => !el(`bout-${c}`).hidden)
+    const at = row.indexOf(this.selected) + Math.sign(step)
+    this.selected = row[Math.min(row.length - 1, Math.max(0, at))]
   }
 
   /** above 是某個人頭頂在畫面上的位置。給 null 就全部收起來。 */
@@ -86,11 +91,29 @@ export class ActPanel {
       return
     }
     write('goal', run.goal)
+    this.drawCard(run.card)
+    this.drawBreath(run.breath)
     el('dark').style.opacity = String(run.dark)
     this.drawFloats(run, above!)
     this.drawFoot(run)
     this.drawStick(run.free)
     this.drawBout(run.drill)
+  }
+
+  private drawCard(card: ActRun['card']): void {
+    el('card').hidden = !card
+    if (!card) return
+    const src = `${import.meta.env.BASE_URL}props/field/${card.image}.png`
+    if (el('card-image').getAttribute('src') !== src) el('card-image').setAttribute('src', src)
+    write('card-text', card.text)
+  }
+
+  private drawBreath(breath: ActRun['breath']): void {
+    el('breath').hidden = !breath
+    if (!breath) return
+    el('breath-air').style.transform = `scale(${0.3 + 0.7 * breath.size})`
+    write('breath-word', breath.hold ? '吸' : '吐')
+    write('breath-count', '●'.repeat(breath.done) + '○'.repeat(breath.times - breath.done))
   }
 
   private drawFloats(run: ActRun, above: (who: string) => Spot): void {
@@ -158,13 +181,22 @@ export class ActPanel {
   /** 比武：同一個大字面板，加上兩個人的體力。 */
   drawDuel(run: ActRun, scene: BattleScene, foe: string, above: (who: string) => Spot): void {
     el('act').hidden = false
+    // 過場圖收起來的同一刻就可能開打，不能等下一次 draw
+    this.drawCard(run.card)
+    this.drawBreath(run.breath)
     this.drawFloats(run, above)
     this.drawFoot(run)
     el('stick').hidden = true
     el('bout').hidden = false
     document.body.classList.add('bouting')
     const { text, result } = scene.tell
-    this.showBout(text, scene.awaiting, scene.guarding ? 'defend' : 'attack', result)
+    const { battle } = scene
+    this.showBout(text, scene.awaiting, scene.move as Choice | null, result, ['attack', 'defend', ...battle.skills.map((s) => s.id)], (c) => battle.can(c))
+    const qi = el('bout-qi')
+    qi.hidden = !battle.skills.length
+    if (!qi.children.length) qi.append(...Array.from({ length: BALANCE.qiMax }, () => document.createElement('i')))
+    Array.from(qi.children).forEach((dot, i) => dot.classList.toggle('on', i < scene.qi))
+    qi.setAttribute('aria-label', `${scene.qi} 口氣`)
     el('run-toggle').hidden = true
     el('bout-vitals').hidden = false
     for (const [side, who, max] of [['hero', run.hero.who, scene.battle.hero.stats.hp], ['foe', foe, scene.battle.enemy.stats.hp]] as const) {
@@ -177,20 +209,23 @@ export class ActPanel {
     el('bout').hidden = !drill
     document.body.classList.toggle('bouting', !!drill)
     el('bout-vitals').hidden = true
+    el('bout-qi').hidden = true
     if (!drill) return
     this.showBout(drill.result ?? drill.tell, !drill.choice, drill.choice, !!drill.result)
   }
 
   /** 大字面板：動作描述或這一下的結果，加兩個指令。 */
-  private showBout(text: string, awaiting: boolean, chosen: Choice | null, result: boolean): void {
+  private showBout(text: string, awaiting: boolean, chosen: Choice | null, result: boolean, able: string[] = ['attack', 'defend'], can: (c: Choice) => boolean = () => true): void {
     write('bout-text', text)
     el('bout-text').classList.toggle('result', result)
     if (this.asking && !awaiting) this.tries++
     this.asking = awaiting
     el('bout-how').hidden = this.tries >= TAUGHT
-    for (const choice of ['attack', 'defend'] as const) {
+    if (!able.includes(this.selected)) this.selected = 'attack'
+    for (const choice of CHOICES) {
       const b = el<HTMLButtonElement>(`bout-${choice}`)
-      b.disabled = !awaiting
+      b.hidden = !able.includes(choice)
+      b.disabled = !awaiting || !can(choice)
       b.classList.toggle('selected', awaiting ? choice === this.selected : choice === chosen)
     }
   }

@@ -19,7 +19,7 @@ const STANCE = 2.2
 /** 離主角這麼近的人，算是同一個畫面裡的。 */
 const TOGETHER = 9
 /** 劇情裡的姿勢，畫出來是哪一種。 */
-const BODY: Record<Actor['pose'], BodyStance> = { stand: 'carry', crouch: 'crouch', sit: 'sit', bow: 'bow', busy: 'busy', guard: 'guard', lunge: 'strike' }
+const BODY: Record<Actor['pose'], BodyStance> = { breathe: 'breathe', stand: 'carry', crouch: 'crouch', sit: 'sit', bow: 'bow', busy: 'busy', guard: 'guard', lunge: 'strike' }
 
 /**
  * 場上的 3D：地圖、主角、NPC、敵人的模型，鏡頭要看哪裡，以及格子與畫面座標的換算。

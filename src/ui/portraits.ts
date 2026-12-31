@@ -6,17 +6,24 @@ export const CALM = '平常'
 /** 誰的哪個表情用哪張圖：public/portraits/<人>/<檔名>.png。 */
 export const PORTRAITS: Record<string, Record<string, string>> = {
   yu8: { [CALM]: 'calm', 愣住: 'stunned', 認真: 'earnest' },
-  mom: { [CALM]: 'calm' },
+  mom: { [CALM]: 'calm', 低頭: 'down', 停住: 'pause' },
+  yu: { [CALM]: 'calm', 認真: 'earnest', 忍痛: 'pain' },
+  cheng: { [CALM]: 'calm' },
+  luo: { [CALM]: 'calm' },
   // 他定案時就沒有「平常」這張：平常就是一臉得意
   ch9: { [CALM]: 'smug', 得意: 'smug', 心虛: 'guilty', 不服: 'defiant' },
 }
 
+/** 同一個人的不同年紀共用半身像。 */
+const SAME: Record<string, string> = { yu13rag: 'yu', yu13: 'yu', ch13: 'cheng', cheng16: 'cheng' }
+
 /** 一句話用哪張圖；沒有這個人就是 null。exact 是 false 時，圖上的神情和寫的不一樣，要另外用字交代。 */
 export function portraitOf({ speaker, face }: Pick<Line, 'speaker' | 'face'>): { file: string; exact: boolean } | null {
-  const faces = speaker === null ? undefined : PORTRAITS[speaker]
+  const who = speaker === null ? '' : SAME[speaker] ?? speaker
+  const faces = PORTRAITS[who]
   if (!faces) return null
   const wanted = faces[face ?? CALM]
-  return { file: `${speaker}/${wanted ?? faces[CALM]}`, exact: !!wanted }
+  return { file: `${who}/${wanted ?? faces[CALM]}`, exact: !!wanted }
 }
 
 /** 圖上一點放大成幾個 CSS 像素。螢幕上一定是整數點，否則像素會大小不一。 */

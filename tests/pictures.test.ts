@@ -53,6 +53,7 @@ describe('小物的圖', () => {
       ...names.map(propPath),
       ...Object.values(KEEPSAKES).flatMap(({ icon, picture }) => [`icons/${icon}`, ...(picture ? [`paper/${picture.image}`] : [])]),
       ...[...steps.matchAll(/"do":"page","image":"([^"]+)"/g)].map(([, image]) => `paper/${image}`),
+      ...[...steps.matchAll(/"do":"card","image":"([^"]+)"/g)].map(([, image]) => `field/${image}`),
       ...[...readFileSync(new URL('../index.html', PUBLIC), 'utf8').matchAll(/\/props\/([\w/-]+)\.png/g)].map(([, name]) => name),
     ]
     expect(files('props/')).toEqual([...new Set(used)].map((name) => `${name}.png`).sort())

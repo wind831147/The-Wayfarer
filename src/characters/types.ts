@@ -26,19 +26,29 @@ export interface BoutDef {
   openPower: number
   /** 第幾次重擊打中起，傷害減半。不顯示。 */
   mercyFrom?: number
-  /** 打到這一回合還沒分出勝負，他自己喊停，算他贏。 */
+  /** 打到這一回合還沒分出勝負就停。 */
   limit?: number
+  /** 停下來時比誰剩的體力比例多，一樣多算主角贏；不寫是對手喊停，算他贏。 */
+  judged?: boolean
   /** 每個動作的描述，玩家只看得到這一句。 */
   tells: Partial<Record<Intent, string>>
   /** 這一回合的結果：他做了什麼 → 玩家按了什麼。 */
-  results: Partial<Record<Intent, { attack: string; defend: string }>>
+  results: Partial<Record<Intent, { attack: string; defend: string; disrupt?: string }>>
+  /** 調息那一回合寫的話；正好挨了重擊時改寫重擊的。 */
+  calm?: string
   /** 打倒他的那一下，和被他一般攻擊打倒的那一下，改寫這兩句。 */
   won: string
   lost: string
   shouts: Partial<Record<BoutShout, string>>
 }
-/** 喊話的時機：開打、第一次蓄力、重擊打中、太早防禦、又太早防禦、重擊被防住、喊停。 */
-export type BoutShout = 'open' | 'charge' | 'heavy' | 'early' | 'earlyAgain' | 'blocked' | 'limit'
+/** 喊話的時機：開打、第一次蓄力、重擊打中、太早防禦、又太早防禦、重擊被防住、喊停、第一次打在架盾上、第一次被破勢打斷。 */
+export type BoutShout = 'open' | 'charge' | 'heavy' | 'early' | 'earlyAgain' | 'blocked' | 'limit' | 'braced' | 'broken'
+
+/** 同一個對手的某一場：兩個人這時的能力、出招與說的話，取代角色自己的。 */
+export interface MatchDef {
+  hero: { stats: Stats; skills: string[]; /** 開場剩幾成體力，不寫是全滿。 */ hp?: number; /** 開場幾口氣，不寫是一口。 */ qi?: number }
+  foe: { stats: Stats; phases: BossPhase[]; bout: BoutDef }
+}
 
 export interface CharacterDef {
   id: string

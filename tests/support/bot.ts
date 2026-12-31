@@ -5,7 +5,7 @@ import type { Play } from './play.ts'
 /** 自動玩照關卡走的章節：只看得到玩家也看得到的東西，只用玩家也有的操作。 */
 export interface Habits {
   /** 比武與對練時怎麼選。text 是畫面上的動作描述。 */
-  choose?: (text: string, i: number) => 'attack' | 'defend'
+  choose?: (text: string, i: number) => 'attack' | 'defend' | 'disrupt' | 'renew'
   /** 停燈時照走不誤。 */
   reckless?: boolean
   /** 該按的時候都不按。 */
@@ -45,7 +45,7 @@ export async function playActs(play: Play, stop: () => boolean, { choose = () =>
     pad.run = !!run.def.run
     if (run.drill && !run.drill.choice) panel.onChoice(choose(run.drill.tell, i))
     if (run.meter !== null) { pad.dir = null; return }
-    panel.holding = run.prompt?.held !== undefined
+    panel.holding = run.breath ? run.breath.hold : run.prompt?.held !== undefined
     if (run.prompt && !idle && i % 15 === 0 && (!run.marks.length || run.marks.some((m) => m.near && m.must))) play.press('KeyE')
     if (!run.free || i % 12) return
     if (run.marks.length) {
@@ -53,7 +53,7 @@ export async function playActs(play: Play, stop: () => boolean, { choose = () =>
       run.tap(x + 0.5, z + 0.5)
       return
     }
-    const until = (find(run, 'race') ?? find(run, 'follow'))?.until
+    const until = (find(run, 'race') ?? find(run, 'follow'))?.until ?? find(run, 'reach')?.zone
     if (!until) return
     const leader = find(run, 'follow') && run.actor(find(run, 'follow')!.who)
     // 燈要舉起來了就站住

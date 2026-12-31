@@ -93,7 +93,7 @@ describe('比武的規則', () => {
     b.hero.hp = b.hero.stats.hp = 9999
     for (let i = 0; i < 19; i++) b.act('defend')
     expect(b.result).toBeNull()
-    expect(b.act('defend').at(-1)).toEqual({ kind: 'end', result: 'lose' })
+    expect(b.act('defend').at(-1)).toEqual({ kind: 'end', result: 'lose', called: true })
   })
 })
 

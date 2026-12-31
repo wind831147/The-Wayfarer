@@ -37,6 +37,13 @@ export const CHARACTERS: Record<string, CharacterDef> = {
     ],
     bout: FIRST_BOUT,
   },
+  // 長大以後。比武的能力與出招每一場不同，寫在 matches.ts
+  yu13rag: grown('yu13rag', '阿歸', '十三歲的余歸：抽高了，褲子用舊布條綁著，背後一根竹竿', '#3f5f86', [0.66, 1.9]),
+  yu13: grown('yu13', '阿歸', '十三歲的余歸，腰上多了一條朱紅腰帶', '#3f5f86', [0.66, 1.9]),
+  yu: grown('yu', '阿歸', '余歸：朱紅髮帶與腰帶，靛青短衣，背後一根翠綠竹竿', '#3f5f86', [0.7, 2.2]),
+  ch13: grown('ch13', '程不讓', '十三歲的程不讓：玉冠還是歪的，墨綠背心短了一截', '#2f5a4a', [0.66, 2]),
+  cheng16: grown('cheng16', '程不讓', '十六歲的程不讓：高馬尾、墨綠長衫，左腳光著', '#2f5a4a', [0.7, 2.3]),
+  luo: npc('luo', '羅嬸', '圓身、寬袖，手上一把算盤', '#7a5a3a', [0.8, 2]),
 
   // ── 四季原型 ──
   hero: {
@@ -97,6 +104,11 @@ export const CHARACTERS: Record<string, CharacterDef> = {
     drops: [{ id: 'spring-tea', chance: 0.7 }, { id: 'spring-moss-mail', chance: 0.4 }, { id: 'spring-straw-hat', chance: 0.4 }],
   },
   peddler: npc('peddler', '行商', '比人還高的背架', '#2fa39a', [0.66, 1.05]),
+}
+
+/** 會自己走來走去、也會比武的人。 */
+function grown(id: string, name: string, silhouette: string, color: string, size: [number, number]): CharacterDef {
+  return { ...npc(id, name, silhouette, color, size), role: id.startsWith('yu') ? 'player' : 'companion', move: { walk: 4.2, run: 7 }, stats: { hp: 100, atk: 10, def: 8, spd: 10 } }
 }
 
 function npc(id: string, name: string, silhouette: string, color: string, size: [number, number]): CharacterDef {

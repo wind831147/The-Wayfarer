@@ -321,6 +321,22 @@ body.story #bout button { display: flex; align-items: center; justify-content: c
 #bout button span { white-space: nowrap; }
 @container desk (max-width: 560px) { body.story #bout button { gap: 6px; padding: 4px 8px; } #bout button img { width: 56px; height: 56px; } }
 body.story #bout button.selected { background: #e2d8bd; border-color: var(--seal); box-shadow: inset 0 0 0 2px var(--seal); }
+#bout button[hidden], #bout-qi[hidden] { display: none; }
+#bout button small { display: block; font-size: 0.6em; font-weight: 400; opacity: 0.75; }
+#bout-commands:has(#bout-disrupt:not([hidden])) { grid-auto-flow: column; grid-auto-columns: 1fr; grid-template-columns: none; gap: 10px; }
+#bout-commands:has(#bout-disrupt:not([hidden])) img { width: 56px; height: 56px; }
+#bout-qi { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 18px; margin: -6px 0 12px; font-size: 17px; }
+#bout-qi::before { content: '氣'; }
+#bout-qi i { width: 13px; height: 13px; border: 1px solid rgb(28 33 36 / 0.5); border-radius: 50%; }
+#bout-qi i.on { background: #a8322a; border-color: #a8322a; }
+#breath { position: absolute; left: 61%; top: 42%; width: 250px; height: 250px; translate: -50% -50%; display: grid; place-items: center; border: 2px solid rgb(241 236 222 / 0.6); border-radius: 50%; pointer-events: none; }
+#breath[hidden], #card[hidden] { display: none; }
+#breath i { position: absolute; inset: 0; border-radius: 50%; background: rgb(241 236 222 / 0.3); border: 3px solid #f1ecde; }
+#breath b { position: relative; font-size: 46px; color: #fff; text-shadow: 0 2px 8px rgb(0 0 0 / 0.8); }
+#breath span { position: absolute; top: calc(100% + 8px); font-size: 20px; letter-spacing: 0.3em; color: #f1ecde; text-shadow: 0 1px 6px rgb(0 0 0 / 0.9); }
+#card { position: absolute; inset: 0; z-index: 3; overflow: hidden; background: #0c0d10; }
+#card img { width: 100%; height: 100%; object-fit: cover; object-position: center 88%; image-rendering: pixelated; }
+#card p { position: absolute; left: calc(var(--west, 0px) + 44px); bottom: 38px; padding: 6px 24px 8px; font-size: 38px; font-weight: 700; color: #f1ecde; background: rgb(28 33 36 / 0.86); }
 #bout-how { margin-top: 14px; font-size: 18px; text-align: center; color: rgb(28 33 36 / 0.78); }
 #bout-how kbd { font-size: 14px; }
 #bout button:disabled { cursor: default; opacity: 0.45; }
@@ -360,6 +376,8 @@ body.story :is(#chapters, #auto) { display: none; }
 #page[hidden] { display: none; }
 #page img { display: block; width: 100%; height: 100%; }
 #page p { position: absolute; left: 23%; top: 11.8%; width: 20%; height: 76.5%; writing-mode: vertical-rl; word-break: keep-all; font-size: 7.6cqh; line-height: 1.5; letter-spacing: 0.06em; font-weight: 700; color: #24282a; }
+#page[data-sheet='small-book-tally'] { aspect-ratio: 340 / 300; }
+#page[data-sheet='small-book-tally'] p { left: 24%; top: 14%; width: 14%; height: 72%; font-size: 6.7cqh; }
 #page p:not(:empty) { animation: appear 0.6s; }
 @keyframes open { from { opacity: 0; transform: translateX(-50%) scaleX(0.2); } }
 
@@ -415,6 +433,13 @@ body.phone.story #bout button:is(:active, :disabled.selected), body.phone:not(.t
 .phone #bout-defend { left: calc(var(--west) + 6px); }
 .phone #bout-attack { right: calc(var(--east) + 6px); }
 .phone #bout button img { width: 68px; height: 68px; }
+/* 左右各疊兩顆，中間空出來看對手的架勢 */
+.phone #bout { --key: 112px; }
+@container phone (max-height: 350px) { .phone #bout { --key: 92px; } body.phone.story #bout button { min-height: var(--key); } .phone #bout button img { width: 52px; height: 52px; } }
+body.phone.story #bout :is(#bout-disrupt, #bout-renew) { bottom: calc(var(--foot) + 16px + var(--key)); }
+body.phone.story #bout #bout-disrupt { left: calc(var(--west) + 6px); }
+body.phone.story #bout #bout-renew { right: calc(var(--east) + 6px); }
+.phone #bout-qi { margin: 0; min-height: 14px; font-size: 15px; }
 .phone #bout-how { position: absolute; left: 50%; bottom: calc(var(--foot) + 2px); margin: 0; padding: 4px 18px 5px; translate: -50%; font-size: 18px; color: #f1ecde; background: rgb(28 33 36 / 0.82); }
 body.phone.story #toast { top: 64px; padding: 7px 22px; font-size: 19px; }
 
@@ -427,6 +452,9 @@ body.phone #line { font-size: 22px; line-height: 1.4; }
 body.phone .narration #line { padding-top: 16px; font-size: 21px; }
 .phone #next { right: 20px; bottom: 14px; }
 /* 對話框上面剩下的高度都給冊子，兩個人在左右兩側 */
+.phone #breath { top: 44%; width: 190px; height: 190px; }
+.phone #breath span { top: auto; bottom: -34px; }
+.phone #card p { bottom: 24px; font-size: 28px; }
 .phone #page { top: max(8px, var(--top)); height: min(calc(100cqh - var(--foot) - 146px), 34cqw); }
 
 .phone #title { gap: 18px; padding: 12px var(--east) max(12px, var(--bottom)) var(--west); }

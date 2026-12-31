@@ -247,6 +247,7 @@ export class Hud {
   setPage(page: { image: string; aside: string } | null): void {
     el('page').hidden = !page
     if (!page) return
+    el('page').dataset.sheet = page.image
     const src = asset(`paper/${page.image}`)
     if (el('page-image').getAttribute('src') !== src) el('page-image').setAttribute('src', src)
     if (el('page-aside').textContent !== page.aside) el('page-aside').textContent = page.aside

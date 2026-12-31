@@ -32,6 +32,8 @@ export interface Mark { at: Pt; over: { x: number; z: number; y: number }; near:
 export interface Ring { x: number; z: number; r: number; hot: boolean; next?: number; aside?: boolean }
 /** 正在倒茶：倒進哪裡（世界座標），倒到幾成。 */
 export interface Pour { x: number; z: number; k: number }
+/** 吸氣吐氣的圓。size 是多大（0..1）；hold 是現在該按住；done 是做好幾次了。 */
+export interface Breath { size: number; hold: boolean; done: number; times: number }
 /** 原地對練的畫面：對手的動作描述，或這一下的結果。 */
 export interface DrillPanel {
   tell: string
@@ -61,6 +63,7 @@ export interface ActFloor {
   ring: Ring | null
   drill: DrillPanel | null
   pour: Pour | null
+  breath: Breath | null
   /** 就地要維持多久，0..1；null 是不顯示。 */
   meter: number | null
   /** 畫面多暗，0..1。 */

@@ -25,7 +25,7 @@ const FOOTING: Record<Intent, number> = { strike: 0.5, charge: -0.35, heavy: 0.6
 const AUTO_THINK = 0.4
 
 /** 比武時的身體：站好、腳先動、往後拉、壓過來、站不穩、出手、擋、坐倒。 */
-export type Stance = 'idle' | 'step' | 'windup' | 'press' | 'open' | 'strike' | 'guard' | 'down'
+export type Stance = 'idle' | 'step' | 'windup' | 'press' | 'open' | 'strike' | 'guard' | 'down' | 'burst' | 'breathe'
 export interface Pose { x: number; scaleX: number; scaleY: number; flash: number; stance: Stance }
 export interface Popup { side: Side; text: string; tone: 'damage' | 'strong' | 'guarded' | 'insight' | 'heal' }
 
@@ -45,6 +45,8 @@ export class BattleScene {
   private readonly talk: BoutTalk | null
   /** 這一回合的結果，還沒輪到玩家之前一直留著。 */
   private verdict = ''
+  /** 玩家這一回合按了什麼。 */
+  move: Command | null = null
   /** 玩家下指令時看到的動作。 */
   private asked: Intent
   private greeted = false
@@ -104,6 +106,7 @@ export class BattleScene {
   command(c: Command): void {
     if (!this.awaiting || !this.battle.can(c)) return
     this.guarding = c === 'defend'
+    this.move = c
     this.qi -= this.battle.skills.find((s) => s.id === c)?.cost ?? 0
     this.verdict = ''
     this.asked = this.intent
@@ -242,7 +245,7 @@ export class BattleScene {
       if (e.by === side) {
         const reach = this.t < impact ? (this.t / impact) ** 2 : (1 - after) ** 2
         pose.x += reach * (BOUT_LUNGE * (e.strong ? 1.15 : 1) - pose.x)
-        pose.stance = 'strike'
+        pose.stance = side === 'hero' && this.move === 'disrupt' ? 'burst' : 'strike'
       } else if (this.t >= impact) {
         const power = e.guarded ? 0.35 : e.strong ? 2.6 : 0.8
         pose.x += -0.45 * power * Math.sin(Math.PI * Math.min(1, after * 1.1)) + Math.sin(this.t * 55) * 0.06 * power * (1 - after)
@@ -253,7 +256,8 @@ export class BattleScene {
       pose.stance = this.intent === 'charge' ? 'windup' : 'idle'
     } else if (e.kind === 'phase' && side === 'enemy') {
       pose.stance = 'idle'
-    } else if (e.kind === 'end' && (e.result === 'win' ? 'enemy' : 'hero') === side) pose.stance = 'down'
+    } else if (side === 'hero' && this.move === 'renew' && (e.kind === 'skill' || e.kind === 'heal')) pose.stance = 'breathe'
+    else if (e.kind === 'end' && !e.called && (e.result === 'win' ? 'enemy' : 'hero') === side) pose.stance = 'down'
     return pose
   }
 }

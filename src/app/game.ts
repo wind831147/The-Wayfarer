@@ -351,8 +351,8 @@ export class Game implements Director {
     this.to(this.picture)
   }
 
-  duel(foe: string, then: (won: boolean) => void): void {
-    this.dueling.begin(foe, (won) => {
+  duel(foe: string, match: string | undefined, then: (won: boolean) => void): void {
+    this.dueling.begin(foe, match, (won) => {
       this.walk()
       then(won)
     })

@@ -11,7 +11,8 @@ const WULING: Pick<SeasonTheme, 'ramps' | 'leaves' | 'pine' | 'bush' | 'flowers'
 }
 
 /** 霧嶺村在不同時刻的光、霧與調色。數值從畫風樣張 mood.ts 來，太陽與飽和在遊戲裡調過。 */
-const TONES: Record<Tone, Omit<SeasonTheme, keyof typeof WULING>> = {
+type Mood = Omit<SeasonTheme, keyof typeof WULING>
+const TONES: Record<Exclude<Tone, 'dusk'>, Omit<SeasonTheme, keyof typeof WULING>> = {
   // 清麗：晨光從左上斜進來，茶綠與天色都透一點
   qing: {
     fog: '#cfe3df', fogRange: [33, 54],
@@ -44,7 +45,19 @@ const TONES: Record<Tone, Omit<SeasonTheme, keyof typeof WULING>> = {
   },
 }
 
+/** 兩個時刻之間：數字與顏色都取中間，其他照後面那個。 */
+function between<T>(a: T, b: T, k: number): T {
+  if (typeof a === 'number') return (a + ((b as number) - a) * k) as T
+  if (typeof a === 'string' && a[0] === '#') return `#${[1, 3, 5].map((i) => Math.round(between(parseInt(a.slice(i, i + 2), 16), parseInt((b as string).slice(i, i + 2), 16), k)).toString(16).padStart(2, '0')).join('')}` as T
+  if (Array.isArray(a)) return a.slice(0, (b as unknown[]).length).map((v, i) => between(v, (b as unknown[])[i], k)) as T
+  if (typeof a === 'object' && a) return Object.fromEntries(Object.keys(a).map((key) => [key, between(a[key as keyof T], b[key as keyof T], k)])) as T
+  return b
+}
+/** 黃昏：一半多一點已經是夜裡。 */
+const DUSK: Mood = between<Mood>(TONES.qing, TONES.night, 0.58)
+DUSK.particles.count = Math.round(DUSK.particles.count)
+
 /** 這張圖在這個時刻的樣子。四季沒有時刻之分。 */
 export function themeFor({ season }: MapRecipe, tone: Tone): SeasonTheme {
-  return season === 'wuling' ? { ...WULING, ...TONES[tone] } : THEMES[season]
+  return season === 'wuling' ? { ...WULING, ...(tone === 'dusk' ? DUSK : TONES[tone]) } : THEMES[season]
 }

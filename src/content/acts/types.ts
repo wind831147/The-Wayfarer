@@ -36,7 +36,7 @@ export interface Stand {
 }
 
 /** 身體的姿勢；站著以外的都由步驟指定。 */
-export type Pose = 'stand' | 'crouch' | 'sit' | 'guard' | 'lunge' | 'bow' | 'busy'
+export type Pose = 'breathe' | 'stand' | 'crouch' | 'sit' | 'guard' | 'lunge' | 'bow' | 'busy'
 
 /** 走不出去的地方。踏進範圍就退回來，冒一行浮字。 */
 export interface Fence {
@@ -152,8 +152,12 @@ export type Step =
   | { do: 'race'; who: string; route: Pt[]; calls: Pt[]; shout: string; until: Zone; ahead?: string; behind?: string }
   /** 看一張全螢幕的圖，等他關掉。 */
   | { do: 'picture'; picture: PictureDef }
-  /** 就地比武，輸贏都往下走，只是記下不同的旗標。 */
-  | { do: 'duel'; foe: string; won: Flags; lost: Flags }
+  /** 就地比武，輸贏都往下走，只是記下不同的旗標。match 是用哪一場的規則（characters 的 MATCHES），不寫就照對手自己的。 */
+  | { do: 'duel'; foe: string; match?: string; won: Flags; lost: Flags }
+  /** 跟著圓圈慢慢吸氣、吐氣，做滿幾次才往下。做錯不扣，只是那一次不算。 */
+  | { do: 'breathe'; times: number }
+  /** 蓋滿畫面的一張圖，左下角一行字，過場用。image 是 public/props/field/ 裡的圖；不寫是收起來。 */
+  | { do: 'card'; image?: string; text?: string }
   /** 拿到一樣留在身上的東西，之後選單看得到。 */
   | { do: 'gain'; keepsake: string }
   | { do: 'camera'; view: CameraView | null }

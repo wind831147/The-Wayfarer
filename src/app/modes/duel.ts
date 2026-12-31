@@ -1,5 +1,5 @@
-import { Battle, BattleScene } from '../../battle/index.ts'
-import { CHARACTERS } from '../../characters/index.ts'
+import { Battle, BattleScene, type Command, matchBattle } from '../../battle/index.ts'
+import { CHARACTERS, MATCHES } from '../../characters/index.ts'
 import type { ActPanel } from '../../ui/index.ts'
 import type { Director, Mode } from './mode.ts'
 
@@ -17,10 +17,10 @@ export class DuelMode implements Mode {
     this.panel = panel
   }
 
-  begin(foe: string, done: (won: boolean) => void): void {
+  begin(foe: string, match: string | undefined, done: (won: boolean) => void): void {
     const { game } = this
     const run = game.session.run!
-    const scene = new BattleScene(new Battle(CHARACTERS[run.hero.who], CHARACTERS[foe]))
+    const scene = new BattleScene(match ? matchBattle(CHARACTERS[run.hero.who], CHARACTERS[foe], MATCHES[match]) : new Battle(CHARACTERS[run.hero.who], CHARACTERS[foe]))
     scene.onShout = (text) => run.float(foe, text)
     scene.onPopup = (popup) => {
       game.sound(popup.side === 'hero' ? 'bump' : 'knock')
@@ -38,7 +38,7 @@ export class DuelMode implements Mode {
     if (this.scene.finished) this.done(this.scene.battle.result === 'win')
   }
 
-  choose(choice: 'attack' | 'defend'): void {
+  choose(choice: Command): void {
     this.scene.command(choice)
   }
 

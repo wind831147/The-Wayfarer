@@ -23,9 +23,10 @@ export type BattleEvent =
   | { kind: 'phase'; index: number; line: string }
   /** 比武：這一回合的結果，用一句話說。shout 是對手喊的話。 */
   | { kind: 'verdict'; text: string; shout: string | null }
-  | { kind: 'end'; result: Result }
+  /** called 是時間到了喊停，沒有人倒下。 */
+  | { kind: 'end'; result: Result; called?: boolean }
 
 export interface Fighter { def: CharacterDef; stats: Stats; hp: number }
 
 /** 開戰時主角的狀態；不給則以滿血的初始能力開戰。 */
-export interface HeroState { stats: Stats; hp: number; skills: string[]; bag?: Bag }
+export interface HeroState { stats: Stats; hp: number; skills: string[]; bag?: Bag; /** 開場幾口氣。 */ qi?: number }

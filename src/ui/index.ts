@@ -1,4 +1,4 @@
-export { ActPanel, type Room } from './act-panel.ts'
+export { ActPanel, type Choice, type Room } from './act-panel.ts'
 export { EndingScreen } from './ending-screen.ts'
 export { GuideDialog } from './guide-dialog.ts'
 export { Hud } from './hud.ts'

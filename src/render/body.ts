@@ -1,7 +1,7 @@
 import type * as THREE from 'three'
 
 /** 身體擺成什麼樣子。carry 是平常；其餘是劇情與比武用的。 */
-export type BodyStance = 'carry' | 'idle' | 'step' | 'windup' | 'press' | 'open' | 'strike' | 'guard' | 'down' | 'crouch' | 'sit' | 'bow' | 'busy'
+export type BodyStance = 'carry' | 'idle' | 'step' | 'windup' | 'press' | 'open' | 'strike' | 'guard' | 'down' | 'crouch' | 'sit' | 'bow' | 'busy' | 'burst' | 'breathe'
 /** 手上燈籠的樣子。 */
 export interface LampState { lit: boolean; up: boolean; back: boolean; sway: number }
 

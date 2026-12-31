@@ -96,3 +96,50 @@ export class Count implements Activity {
 
 /** 數茶的節奏，單位是秒。 */
 export const POUR = { pace: 3.8, quick: 5.2, seconds: 0.7, cue: 2, brief: 1.1 } as const
+
+/** 一次呼吸的節奏，單位是秒，和倒茶一樣慢。good 是要跟對幾成才算一次。 */
+export const BREATH = { grow: 2.4, shrink: 2.4, good: 0.6 } as const
+
+/** 圓變大時按住，變小時放開。 */
+export class Breathe implements Activity {
+  private readonly floor: ActFloor
+  private readonly times: number
+  private t = 0
+  private done = 0
+  /** 吸、吐各跟對了幾秒。 */
+  private right = { in: 0, out: 0 }
+
+  constructor(floor: ActFloor, { times }: Extract<Step, { do: 'breathe' }>) {
+    this.floor = floor
+    this.times = times
+    this.show()
+  }
+
+  private show(): void {
+    const { floor, t } = this
+    const hold = t < BREATH.grow
+    const k = hold ? t / BREATH.grow : 1 - (t - BREATH.grow) / BREATH.shrink
+    floor.breath = { size: 0.5 - 0.5 * Math.cos(Math.PI * k), hold, done: this.done, times: this.times }
+    floor.prompt = { label: hold ? '按住　吸' : '放開　吐', held: hold ? k : 0 }
+    floor.hero.pose = 'breathe'
+  }
+
+  update(dt: number, controls: Controls): boolean {
+    const { floor, right } = this
+    if (this.t < BREATH.grow) { if (controls.hold) right.in += dt }
+    else if (!controls.hold) right.out += dt
+    this.t += dt
+    if (this.t >= BREATH.grow + BREATH.shrink) {
+      if (right.in >= BREATH.grow * BREATH.good && right.out >= BREATH.shrink * BREATH.good) { this.done++; floor.sounds.push('breath') }
+      this.right = { in: 0, out: 0 }
+      this.t = 0
+      if (this.done >= this.times) {
+        floor.breath = floor.prompt = null
+        floor.hero.pose = 'stand'
+        return true
+      }
+    }
+    this.show()
+    return false
+  }
+}

@@ -52,7 +52,7 @@ export interface Director {
   /** 全螢幕看一張圖，看完回到走路，再做 then。 */
   show(picture: PictureDef, then: () => void): void
   /** 就地和一個人比武，打完回到走路，再做 then。 */
-  duel(foe: string, then: (won: boolean) => void): void
+  duel(foe: string, match: string | undefined, then: (won: boolean) => void): void
   /** 拿到一樣隨身的東西。 */
   gain(keepsake: string): void
   /** 發一個聲音。 */

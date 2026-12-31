@@ -1,12 +1,12 @@
 import { GameMap, MAPS, type Pt } from '../maps/index.ts'
-import type { ActFloor, Activity, Controls, DrillPanel, DriveOptions, Float, Hint, Mark, Pour, Prompt, Ring } from './activity.ts'
+import type { ActFloor, Activity, Breath, Controls, DrillPanel, DriveOptions, Float, Hint, Mark, Pour, Prompt, Ring } from './activity.ts'
 import { Actor } from './actor.ts'
 import { Drill } from './drill.ts'
 import { linesFor, meets } from './flags.ts'
 import { Follow } from './follow.ts'
 import { Points } from './points.ts'
 import { Race } from './race.ts'
-import { Count, press, stance } from './simple.ts'
+import { Breathe, Count, press, stance } from './simple.ts'
 import type { ActDef, CameraView, Fence, Flags, Passage, PictureDef, Step } from './types.ts'
 import { inZone } from './zone.ts'
 
@@ -15,7 +15,7 @@ export type Request =
   | { ask: 'say'; passage: Passage }
   | { ask: 'picture'; picture: PictureDef }
   /** 和場上的這個人比武，打完呼叫 settle()。 */
-  | { ask: 'duel'; foe: string }
+  | { ask: 'duel'; foe: string; match?: string }
   /** 這一關結束。 */
   | { ask: 'next' }
 
@@ -65,6 +65,9 @@ export class ActRun implements ActFloor {
   pour: Pour | null = null
   /** 正翻開給玩家看的冊子。 */
   page: { image: string; aside: string } | null = null
+  breath: Breath | null = null
+  /** 蓋滿畫面的過場圖。 */
+  card: { image: string; text: string } | null = null
   meter: number | null = null
   dark = 0
   view: CameraView | null = null
@@ -299,6 +302,9 @@ export class ActRun implements ActFloor {
       case 'page':
         this.page = step.image ? { image: step.image, aside: step.aside ?? '' } : null
         return null
+      case 'card':
+        this.card = step.image ? { image: step.image, text: step.text ?? '' } : null
+        return null
       case 'fence':
         this.fences = step.fences
         return null
@@ -317,12 +323,13 @@ export class ActRun implements ActFloor {
         return null
       case 'duel':
         this.tell(null)
-        this.request = { ask: 'duel', foe: step.foe }
+        this.request = { ask: 'duel', foe: step.foe, match: step.match }
         return null
       case 'points': return new Points(this, step)
       case 'press': return press(this, step)
       case 'stance': return stance(this, step)
       case 'follow': return new Follow(this, step)
+      case 'breathe': return new Breathe(this, step)
       case 'count': return new Count(this, step)
       case 'drill': return new Drill(this, step)
       case 'race': return new Race(this, step)
