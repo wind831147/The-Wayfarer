@@ -31,16 +31,34 @@ export class Viewport {
     new ResizeObserver(() => this.measure()).observe(outer)
     this.measure()
     if (this.phone) this.quiet()
+    visualViewport?.addEventListener('resize', () => this.unzoom())
   }
 
   /** 手指只用來玩：不捲動、不下拉重新整理、不放大，長按不跳選單。要捲的加 class scroll，輸入框照常。 */
   private quiet(): void {
+    const pinching = (e: Event) => e.type.startsWith('gesture') || ('touches' in e && (e as TouchEvent).touches.length > 1 && !!(e.target as Element).closest?.('textarea'))
     const free = (e: Event) => e.target instanceof Element && !!e.target.closest('.scroll, textarea')
-    const stop = (e: Event) => { if (e.cancelable && !free(e)) e.preventDefault() }
+    const stop = (e: Event) => { if (e.cancelable && !this.zoomed && (pinching(e) || !free(e))) e.preventDefault() }
     document.addEventListener('touchmove', stop, { passive: false })
     document.addEventListener('contextmenu', stop)
     // iPhone 兩指縮放
-    document.addEventListener('gesturestart', stop)
+    for (const kind of ['gesturestart', 'gesturechange']) document.addEventListener(kind, stop)
+  }
+
+  private get zoomed(): boolean {
+    return (visualViewport?.scale ?? 1) > 1.01
+  }
+
+  /** 還是被放大了（輔助使用、瀏覽器自己放大）就彈回原尺寸；手勢平常被我們擋著，玩家自己縮不回來。 */
+  private unzoom(): void {
+    const { zoomed } = this
+    document.body.classList.toggle('zoomed', zoomed)
+    if (!zoomed) return
+    // 改寫這一行，瀏覽器才會重新套用；內容一樣的話它不理
+    const meta = document.querySelector<HTMLMetaElement>('meta[name=viewport]')!
+    const { content } = meta
+    meta.content = `${content}, minimum-scale=1`
+    requestAnimationFrame(() => { meta.content = content; scrollTo(0, 0) })
   }
 
   /** 只切換 turned；寬高由樣式表照容器算，才不會慢一格而跳動。 */

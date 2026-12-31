@@ -50,6 +50,13 @@ describe('尺寸都問容器', () => {
     expect([...css.matchAll(/([^{}]+)\{[^{}]*position:\s*fixed/g)].map((m) => m[1].trim())).toEqual(['#viewport'])
   })
 
+  it('從載入前就不准放大：網頁設定與樣式都要擋', () => {
+    expect(readFileSync(new URL('../index.html', import.meta.url), 'utf8')).toMatch(/name="viewport" content="[^"]*maximum-scale=1[^"]*"/)
+    expect(css).toMatch(/html, body, body \* \{ touch-action: pan-x pan-y; \}/)
+    // 唯一放行的時候，是已經被放大、要讓玩家縮回來
+    expect([...css.matchAll(/([^{}]+)\{[^{}]*touch-action:\s*auto/g)].map((m) => m[1].replace(/\/\*.*?\*\//s, '').trim())).toEqual(['body.zoomed, body.zoomed *'])
+  })
+
   it('只有 viewport.ts 讀實體畫面的位置與大小', () => {
     const files = (readdirSync(root, { recursive: true, encoding: 'utf8' }) as string[]).filter((f) => f.endsWith('.ts') && !f.endsWith('viewport.ts'))
     const wrong = files.filter((f) => /\b(client[XY]|page[XY]|inner(Width|Height)|documentElement\.client\w+)\b/.test(readFileSync(new URL(f, root), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')))
