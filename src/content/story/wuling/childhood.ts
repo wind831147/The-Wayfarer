@@ -343,9 +343,11 @@ const whistle: ActDef = {
     say('c1-03-d2',
       ch('以後你吹這個，我就來打。不准賴。'),
       yu('好。')),
+    // 先安靜一下，再把東西看清楚，才慢慢變黑
+    { do: 'wait', seconds: 1.3 },
     { do: 'gain', keepsake: 'whistle' },
     { do: 'flag', set: { c1_whistle: '有' } },
-    { do: 'wait', seconds: 1.2 },
+    { do: 'wait', seconds: 3.2 },
   ],
 }
 

@@ -153,6 +153,7 @@ kbd { font: 600 12px ui-monospace, monospace; padding: 2px 6px; border: 1px soli
 @keyframes card { 0% { opacity: 0; } 18%, 68% { opacity: 1; } 100% { opacity: 0; } }
 
 #fade { position: fixed; inset: 0; background: #14121c; opacity: 0; transition: opacity 0.4s; pointer-events: none; z-index: 2; }
+#fade.slow { transition-duration: 1.7s; }
 #fade.on { opacity: 1; }
 #error { position: fixed; inset: 0; display: grid; place-content: center; padding: 24px; background: #14121c; font-size: 18px; z-index: 5; }
 #error[hidden] { display: none; }
@@ -282,4 +283,4 @@ body.story :is(#chapters, #auto) { display: none; }
 /* 一段路走完：全黑，一行字慢慢浮出來 */
 #ending { position: fixed; inset: 0; z-index: 9; display: grid; place-content: center; width: 100%; padding: 24px; background: #07090d; border: 0; border-radius: 0; box-shadow: none; animation: appear 1s ease-out; cursor: default; }
 #ending[hidden] { display: none; }
-#ending span { font-size: clamp(26px, 3.6vw, 42px); letter-spacing: 0.12em; color: #f1ecde; animation: appear 2s 0.6s ease-out backwards; }
+#ending span { font-size: clamp(26px, 3.6vw, 42px); letter-spacing: 0.12em; color: #f1ecde; animation: appear 2s 1.5s ease-out backwards; }

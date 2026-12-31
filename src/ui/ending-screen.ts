@@ -1,5 +1,5 @@
 /** 字還沒浮出來之前不收按鍵，免得玩家手還按著就跳過了。 */
-const HOLD = 1500
+const HOLD = 2600
 
 /** 全黑，一行白字，按任意鍵離開。 */
 export class EndingScreen {

@@ -175,10 +175,10 @@ export class Game implements Director {
   }
 
   /** 在黑幕後切換場面；期間不接受操作，換好才存檔。 */
-  private async cut(change: () => void): Promise<void> {
+  private async cut(change: () => void, slow = false): Promise<void> {
     if (this.busy) return
     this.busy = true
-    await this.hud.fade(true)
+    await this.hud.fade(true, slow)
     change()
     this.busy = false
     this.save()
@@ -260,7 +260,7 @@ export class Game implements Director {
         this.to(this.ending)
         this.ending.show(ending)
         this.sound('whistle-far')
-      })
+      }, true)
     }
     else if (!upcoming.seamless) void this.cut(() => this.advance())
     else {

@@ -247,11 +247,13 @@ export class Hud {
     }
     t.textContent = text
     t.classList.add('show')
-    this.toastTimer = window.setTimeout(() => this.toast(...rest), 1400 + text.length * 55)
+    this.toastTimer = window.setTimeout(() => this.toast(...rest), 1800 + text.length * 70)
   }
 
-  fade(out: boolean): Promise<void> {
+  /** slow 是一段故事結束時，慢慢暗下去。 */
+  fade(out: boolean, slow = false): Promise<void> {
+    el('fade').classList.toggle('slow', slow)
     el('fade').classList.toggle('on', out)
-    return new Promise((r) => setTimeout(r, 450))
+    return new Promise((r) => setTimeout(r, slow ? 1800 : 450))
   }
 }
