@@ -101,3 +101,15 @@ it('走到一半再點同一個地方，不會先退回格子中央', () => {
   }
   expect(last).toBeGreaterThan(34)
 })
+
+it('只按一個方向撞上一格寬的東西，會自己從旁邊繞過去；整面牆就停住', () => {
+  const map = new GameMap(MAPS['wuling-town'])
+  const west = { x: -1, z: 0 }
+  const walker = new Walker(map, [47, 8])
+  for (let i = 0; i < 90; i++) walker.update(FIXED_DT, west, 4)
+  expect(walker.x).toBeLessThan(45)
+  const facing = new Walker(map, [41, 10])
+  for (let i = 0; i < 90; i++) facing.update(FIXED_DT, { x: 0, z: -1 }, 4)
+  expect(facing.z).toBeGreaterThan(8)
+  expect(facing.moving).toBe(false)
+})

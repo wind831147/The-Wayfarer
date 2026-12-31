@@ -63,6 +63,7 @@ export class Walker {
       this.stop()
       const dx = dir.x * speed * dt
       const dz = dir.z * speed * dt
+      this.sidestep(dir, speed * dt)
       if (this.fits(this.x + dx, this.z)) this.x += dx
       if (this.fits(this.x, this.z + dz)) this.z += dz
     } else {
@@ -84,6 +85,28 @@ export class Walker {
       }
     }
     this.moving = Math.hypot(this.x - this.prevX, this.z - this.prevZ) > 1e-5
+  }
+
+  /** 只按一個方向卻被一格寬的東西（水缸、柱子、牆角）擋住時，自己往旁邊讓，不用玩家再對準一次。 */
+  private sidestep({ x, z }: { x: number; z: number }, step: number): void {
+    if ((x && z) || this.fits(this.x + x * step, this.z + z * step)) return
+    const [cx, cz] = this.cell
+    const ahead: Dir = x > 0 ? 'e' : x < 0 ? 'w' : z > 0 ? 's' : 'n'
+    const [plus, minus]: Dir[] = z ? ['e', 'w'] : ['s', 'n']
+    const across = z ? this.x - cx : this.z - cz
+    // 前面是通的，只是身體勾到牆角：往格子中央靠
+    let way = this.map.canStep(cx, cz, ahead) ? (across < 0.5 ? 1 : -1) : 0
+    if (!way) {
+      // 前面有東西：旁邊那一格過得去才讓，兩邊都行就選近的；要讓太遠就停住
+      const open = ([1, -1] as const).filter((side) => {
+        const [sx, sz] = z ? [side, 0] : [0, side]
+        return (side > 0 ? 1 + RADIUS - across : across + RADIUS) < 0.8 && this.map.canStep(cx, cz, side > 0 ? plus : minus) && this.map.canStep(cx + sx, cz + sz, ahead)
+      })
+      way = open.length > 1 ? (across >= 0.5 ? 1 : -1) : open[0] ?? 0
+    }
+    if (!way) return
+    const [nx, nz] = z ? [this.x + way * step, this.z] : [this.x, this.z + way * step]
+    if (this.fits(nx, nz)) [this.x, this.z] = [nx, nz]
   }
 
   /** 以中心格為準，碰撞框碰到的每一格都必須能從中心格走過去。 */
