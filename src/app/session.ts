@@ -1,7 +1,7 @@
 import type { HeroState } from '../battle/index.ts'
 import { CHARACTERS, Progress } from '../characters/index.ts'
 import { findPath, type Pt, Walker } from '../content/maps/index.ts'
-import { buildChapterMap, type ChapterDef, CHAPTERS, type EnemyPlacement, enemyTouched, StoryDirector, Tour } from '../content/story/index.ts'
+import { buildChapterMap, type ChapterDef, CHAPTERS, type EnemyPlacement, enemyTouched, StoryDirector, type StoryTrigger, Tour } from '../content/story/index.ts'
 import { rollDrops } from '../items/index.ts'
 import { SAVE_VERSION, type SaveData } from '../save/index.ts'
 
@@ -94,6 +94,16 @@ export class Session {
       defeated: chapter.enemies.filter((e) => !this.enemies.includes(e)).map((e) => e.id),
       cleared: [...this.cleared],
     }
+  }
+
+  /** 事情已經發生、劇情卻還沒播完的那一件：播到一半就離開，回來要補播。 */
+  owed(): StoryTrigger | null {
+    const { chapter, enemies, story, tour } = this
+    const happened: StoryTrigger[] = [
+      ...tour.map.recipe.waypoints.filter((_, i) => tour.visited.has(i)).map(({ name }) => ({ on: 'waypoint' as const, name })),
+      ...chapter.enemies.filter((e) => !enemies.includes(e)).map((e) => ({ on: 'win' as const, enemy: e.id })),
+    ]
+    return happened.find((trigger) => story.pick(chapter, trigger)) ?? null
   }
 
   /** 自動行走的下一站：景點 → 其餘敵人 → 頭目 → 出口；受傷時先去休息。 */

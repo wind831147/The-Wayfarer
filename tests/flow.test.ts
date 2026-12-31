@@ -47,7 +47,7 @@ describe('每個場面能做什麼', () => {
   it.each([
     ['標題', []],
     ['走路', ['自動行走', '系統選單', '背包', '互動', '點地圖', '換章', '存檔']],
-    ['對話', ['自動行走', '系統選單', '互動', '點地圖', '換章', '存檔']],
+    ['對話', ['自動行走', '系統選單', '互動', '點地圖', '存檔']], // 換章會丟掉正在播的劇情
     ['戰鬥', ['自動行走', '系統選單', '互動']], // Esc 在戰鬥中是收起道具清單
     ['黑幕', ['自動行走']],
     ['背包開著', ['背包', '存檔']],
@@ -89,6 +89,35 @@ describe('換場面', () => {
     expect(entered()).toBe(true)
     play.game.save()
     expect(play.written.length).toBe(saved)
+  })
+
+  it('對話播到一半就關掉，下次打開會接著播，不會消失', async () => {
+    /** 用現在瀏覽器裡的存檔重新打開網頁。 */
+    const reopen = async (play: Play) => {
+      const again = start(play.written.at(-1))
+      await again.resume()
+      return again
+    }
+    const walking = start({ seen: ['arrive'] })
+    await walking.resume()
+    walking.stand([12, 2])
+    expect(walking.line).toMatch(/^well:0/)
+    const well = await reopen(walking)
+    well.tick()
+    expect(well.line).toMatch(/^well:0/)
+    well.finishDialogue()
+    const later = await reopen(well)
+    later.tick()
+    expect(later.line).toBeNull() // 播完就不再播
+
+    const fighting = start({ seen: ['arrive', 'stop'] })
+    await fighting.resume()
+    fighting.stand(foe('gate').at)
+    fighting.game.setAuto(true)
+    await fighting.until(() => fighting.line !== null)
+    const won = await reopen(fighting)
+    won.tick()
+    expect(won.line).toMatch(/^yield:0/)
   })
 
   it('打贏後亮起來就在播戰勝劇情，存檔已記下打倒了誰', async () => {

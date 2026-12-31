@@ -4,7 +4,8 @@ import type { Director, Mode } from './mode.ts'
 
 /** 播一段對話，播完接著做指定的事。 */
 export class DialogueMode implements Mode {
-  readonly allows = ['auto', 'save', 'system', 'travel'] as const
+  // 不能換章：正在播的劇情與它後面接的事會一起丟掉
+  readonly allows = ['auto', 'save', 'system'] as const
   private readonly game: Director
   private playing!: Dialogue
   private then?: () => void

@@ -78,14 +78,6 @@
 | 城鎮色調，取代四季 | content/maps 的 `season` | — | `render/theme.ts` |
 | 停燈、定點操作（A4、A7、A8） | content/story | content/story 開新檔，照 `Tour` 的寫法 | app 加一個場面 |
 
-## 已知錯誤
-
-先知道就好，修的時候再看各模組的說明。
-
-- 戰鬥收尾時按方向鍵，整頁卡死 → [ui](src/ui/CLAUDE.md)
-- 對話沒播完就離開，那段劇情不會再出現 → [app](src/app/CLAUDE.md)
-- 對話中按 1～4 會直接換章，那段對話不算看過 → [app](src/app/CLAUDE.md)
-
 ## 寫法
 
 - 註解、介面文字、測試名稱都用繁體中文；註解只寫「為什麼」。

@@ -3,6 +3,7 @@ import { CHARACTERS, expToNext, type Intent, type Progress } from '../characters
 import type { Dialogue } from '../content/dialogue/index.ts'
 import { type ChapterDef, CHAPTERS } from '../content/story/index.ts'
 import { ITEMS } from '../items/index.ts'
+import { nextUsable } from './cursor.ts'
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const INTENTS: Record<Intent, string> = { strike: '攻擊', charge: '蓄力', heavy: '重擊', brace: '架盾' }
@@ -117,11 +118,7 @@ export class Hud {
 
   /** 移動指令游標，跳過目前不能用的指令。 */
   moveCommand(scene: BattleScene, step: number): void {
-    const list = this.commandButtons.map((c) => c.id)
-    let i = list.indexOf(this.selected)
-    do i = (i + step + list.length) % list.length
-    while (!usable(scene.battle, list[i]))
-    this.selected = list[i]
+    this.selected = nextUsable(this.commandButtons.map((c) => c.id), this.selected, step, (c) => usable(scene.battle, c))
   }
 
   /** 執行游標所在的指令；道具會先展開清單。 */

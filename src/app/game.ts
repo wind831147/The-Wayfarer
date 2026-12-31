@@ -170,6 +170,8 @@ export class Game implements Director {
       this.walk()
       if (!resume) this.restore(null)
       this.hud.showChapter(this.session.chapter)
+      const owed = this.session.owed()
+      if (owed) this.play(owed)
     })
   }
 
