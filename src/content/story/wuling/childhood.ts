@@ -67,6 +67,8 @@ const graves: ActDef = {
     // 十一座墳全進畫面，阿歸在左邊
     { do: 'camera', view: { look: [60, 35], dist: 34, seconds: 1.6 } },
     goal('數一數，娘倒了幾杯'), // 補
+    // 這一段不能走路，要說出來，不然像是卡住了
+    { do: 'hint', text: '躲好別動　她倒一杯，按 E 數一聲', touch: '躲好別動　她倒一杯，按「數」', until: 7, after: 1 },
     { do: 'count', who: MOM, label: '數', words: ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一'], spots: POURED.map((at, i) => ({ at: beside(at), over: at, thing: `cup-${i + 1}` })) },
     // 數完了，目標和按鍵馬上換掉：他想看清楚，往前挪了一步
     goal('靠近一點看'), // 補
@@ -75,7 +77,8 @@ const graves: ActDef = {
     { do: 'pose', who: YU, pose: 'stand' },
     { do: 'move', who: YU, stops: [[49, 35]], speed: 2, wait: true, face: 'e' },
     sound('snap'),
-    { do: 'move', who: MOM, stops: [[54, 33]], face: 'e' },
+    // 站在前排的碑後面，不擋後排收杯子的路
+    { do: 'move', who: MOM, stops: [[54, 35]], face: 'e' },
     { do: 'camera', view: { seconds: 1.6 } },
     { do: 'wait', seconds: 0.5 },
     say('c1-01-a',

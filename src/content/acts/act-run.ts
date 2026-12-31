@@ -81,6 +81,8 @@ export class ActRun implements ActFloor {
   /** 目前的提示要怎麼收：走幾格、跑幾格，或還剩幾秒。 */
   private lesson: { until: 'walk' | 'run' | 'time'; left: number; shown: number } | null = null
   private toldNoRun = false
+  /** 正從哪一邊繞過誰。 */
+  private dodge: { who: string; side: number; at: number } | null = null
   private clock = 0
 
   /** before 是緊接著的上一關，主角與還在場上的人留在原地。 */
@@ -208,7 +210,8 @@ export class ActRun implements ActFloor {
     if (no) this.float(this.hero.who, no)
     else if (fence) this.float(fence.who, fence.text)
     this.hero.faceForward()
-    if (no || fence || this.bumped()) this.stepBack()
+    const met = no || fence ? null : this.bumped()
+    if (no || fence || (met && !(dir && this.slip(met, dir, fromX, fromZ, block)))) this.stepBack()
     else if (this.lesson && this.lesson.until !== 'time' && (this.lesson.until === 'walk' || (run && this.def.run))) this.lesson.left -= Math.hypot(walker.x - fromX, walker.z - fromZ)
   }
 
@@ -386,10 +389,32 @@ export class ActRun implements ActFloor {
     if (lesson.left <= 0) this.hint = this.lesson = null
   }
 
-  /** 這一格是不是往別人身上撞。離開時不擋，否則會黏住。 */
-  private bumped(): boolean {
+  /** 這一格撞到誰。離開時不擋，否則會黏住。 */
+  private bumped(): Actor | null {
     const { x, z, prevX, prevZ } = this.hero.walker
-    return [...this.cast.values()].some((a) => a.distanceTo(x, z) < ELBOW && a.distanceTo(x, z) < a.distanceTo(prevX, prevZ))
+    return [...this.cast.values()].find((a) => a.distanceTo(x, z) < ELBOW && a.distanceTo(x, z) < a.distanceTo(prevX, prevZ)) ?? null
+  }
+
+  /** 搖桿和方向鍵不會自己找路：頂到人時貼著他繞過去，不能停在原地。繞不過去回傳 false。 */
+  private slip(met: Actor, dir: { x: number; z: number }, fromX: number, fromZ: number, block: DriveOptions['block']): boolean {
+    const { walker } = this.hero
+    const step = Math.hypot(walker.x - fromX, walker.z - fromZ)
+    const far = met.distanceTo(fromX, fromZ) || 1
+    const [ax, az] = [(fromX - met.walker.x) / far, (fromZ - met.walker.z) / far]
+    // 繞同一個人時不換邊，除非那一邊過不去；不然會來回抖
+    const same = this.dodge?.who === met.who && this.clock - this.dodge.at < 0.3 ? this.dodge.side : 0
+    const first = same || (-az * dir.x + ax * dir.z >= 0 ? 1 : -1)
+    for (const side of [first, -first]) {
+      const [x, z] = [fromX - az * side * step, fromZ + ax * side * step]
+      if (!walker.fits(x, z) || block?.(x, z, fromX, fromZ)) continue
+      if (this.fences.some(({ zone, keep }) => inZone(zone, x, z) !== !!keep && inZone(zone, fromX, fromZ) === !!keep)) continue
+      if ([...this.cast.values()].some((a) => a !== met && a.distanceTo(x, z) < ELBOW && a.distanceTo(x, z) < a.distanceTo(fromX, fromZ))) continue
+      walker.x = x
+      walker.z = z
+      this.dodge = { who: met.who, side, at: this.clock }
+      return true
+    }
+    return false
   }
 
   /** 退回這一格之前的位置，也不再往點過的地方走。 */

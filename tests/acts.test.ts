@@ -427,3 +427,24 @@ it('緊接著的下一關：人留在原地，場上只剩這一關有寫的人'
   const { run } = play([{ do: 'wait', seconds: 1 }], { seamless: true }, first.run)
   expect([run.hero.x, run.actor('mom').x, [...run.cast.keys()]]).toEqual([12, 20.5, ['mom']])
 })
+
+describe('用搖桿走，路上站著人', () => {
+  const past = (z: number, extra: Step[] = []) => {
+    const { run, until } = play([...extra, { do: 'reach', zone: [[24, 0], [4, 12]] }], { hero: { who: 'me', at: [5, 5] } })
+    run.hero.walker.z = run.hero.walker.prevZ = z
+    let closest = Infinity
+    until(() => run.request?.ask === 'next', () => { closest = Math.min(closest, run.hero.distanceTo(run.actor('mom').x, run.actor('mom').z)); return EAST })
+    return closest
+  }
+
+  it('正面頂到人會自己繞過去，不會停住，也不會穿過去', () => {
+    for (const z of [5.1, 5.45, 5.5, 5.55, 5.9]) expect(past(z)).toBeGreaterThan(0.6)
+  })
+
+  it('繞路時不會跨出不能去的範圍', () => {
+    const { run, wait } = play([{ do: 'fence', fences: [{ zone: [[0, 5], [60, 1]], keep: true, who: 'me', text: '不行' }] }, { do: 'reach', zone: [[24, 0], [4, 12]] }])
+    wait(6, EAST)
+    expect(Math.floor(run.hero.z)).toBe(5)
+    expect(run.hero.x).toBeLessThan(15.5)
+  })
+})

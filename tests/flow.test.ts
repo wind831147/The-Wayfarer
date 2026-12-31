@@ -227,7 +227,7 @@ describe('一章分成很多關', () => {
     expect(play.session.walker.x).toBeGreaterThan(x)
   })
 
-  it('玩家自己走：有方向就走、不能跑的關照樣用走的、撞不過去別人', async () => {
+  it('玩家自己走：有方向就走、不能跑的關照樣用走的、不會穿過別人', async () => {
     const play = start({ chapter: 't3' })
     await play.resume()
     const { walker } = play.session
@@ -235,11 +235,15 @@ describe('一章分成很多關', () => {
     for (let i = 0; i < 30; i++) play.tick()
     expect(walker.x).toBeCloseTo(3.5, 0) // 走路每秒 2 格，跑步 3 格
     play.session.run!.actor('friend').jump(5, walker.z)
-    for (let i = 0; i < 120; i++) play.tick()
-    expect(walker.x).toBeLessThan(4.3)
+    const friend = play.session.run!.actor('friend')
+    for (let i = 0; i < 75; i++) {
+      play.tick()
+      expect(friend.distanceTo(walker.x, walker.z)).toBeGreaterThan(0.6)
+    }
+    const { x } = walker
     play.pad.dir = { x: -1, z: 0 }
     for (let i = 0; i < 30; i++) play.tick()
-    expect(walker.x).toBeLessThan(3.5) // 走得開，不會黏住
+    expect(walker.x).toBeLessThan(x - 0.5) // 走得開，不會黏住
   })
 })
 
