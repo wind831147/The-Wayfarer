@@ -132,7 +132,8 @@ export type Step =
   | { do: 'points'; points: Point[]; need: string[]; tally?: Record<number, Step[]> }
   /** 就地按一下。hold 是要按住幾秒；auto 是幾秒沒按就自己做。 */
   | { do: 'press'; label: string; hold?: number; auto?: number }
-  /** 跟著一個人走，照她的路線與停的地方。route 要從主角站的地方開始，遠近是沿著它算的。handover 是幾秒後玩家才能動。 */
+  /** 跟著一個人走，照她的路線與停的地方。route 要從主角站的地方開始，遠近是沿著它算的。handover 是幾秒後玩家才能動。
+   *  她走完全程、主角也在 until 裡就做完；until 要大到不必走進她的燈光。 */
   | { do: 'follow'; who: string; route: Pt[]; stops: Stop[]; until: Zone; handover?: number; says: FollowSays }
   /** 跟著聲音按：她走到每個位置，變出小物，亮一下按鍵。最後再亮一次，數不到東西。 */
   | { do: 'count'; who: string; spots: { at: Pt; thing: string }[]; words: string[]; label: string }

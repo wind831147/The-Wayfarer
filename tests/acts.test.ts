@@ -176,7 +176,7 @@ describe('走近按一下', () => {
 
 describe('跟著走', () => {
   const follow = (stops: Extract<Step, { do: 'follow' }>['stops'], route: Pt[] = [[5, 5], [50, 5]]): Step => ({
-    do: 'follow', who: 'mom', route, stops, until: [[45, 0], [1, 12]], says: { seen: ['縮回來', '沒看見', '我是竹子'], close: '太近了。', ahead: '不能走到前面。', back: '往前走了。' },
+    do: 'follow', who: 'mom', route, stops, until: [[40, 0], [12, 12]], says: { seen: ['縮回來', '沒看見', '我是竹子'], close: '太近了。', ahead: '不能走到前面。', back: '往前走了。' },
   })
   const lantern = { kind: 'lantern' as const, at: [20, 5] as Pt, back: [6, 5] as Pt, hint: '先別動。' }
 
@@ -241,14 +241,22 @@ describe('跟著走', () => {
     expect(run.actor('mom').x).toBeGreaterThan(x)
   })
 
-  it('往回走三格她就停下，回頭往前才繼續；站著不動二十秒她咳一聲', () => {
+  it('他先到了附近也要等她走到；她停下以後不必走進她的燈光裡', () => {
+    const { run, until, done, tick } = play([follow([])], { hero: { who: 'me', at: [12, 5] } })
+    until(() => run.hero.x > 42, EAST)
+    expect(run.request).toBeNull()
+    until(done, () => (run.request ? {} : { dir: null }))
+    expect(run.actor('mom').x).toBeGreaterThan(50)
+    expect(run.actor('mom').x - run.hero.x).toBeGreaterThan(LANTERN.near)
+    tick()
+  })
+
+  it('往回走三格提醒他一聲，她照樣往前走；站著不動二十秒她咳一聲', () => {
     const { run, wait, said } = play([follow([])], { hero: { who: 'me', at: [10, 5] } })
     wait(1, WEST)
     const { x } = run.actor('mom')
     expect(said).toEqual(['往前走了。'])
-    wait(1)
-    expect(run.actor('mom').x).toBe(x)
-    wait(0.5, EAST)
+    wait(0.3)
     expect(run.actor('mom').x).toBeGreaterThan(x)
     wait(20.5)
     expect(run.sounds).toContain('cough')

@@ -55,10 +55,9 @@ export class Follow implements Activity {
   private halfSaid = false
   private caught = 0
   private blackout = 0
-  private waiting: 'far' | 'back' | null = null
-  /** 主角走到過最遠與往回走之後最近的地方，用來看出他在往回走。 */
+  private waiting = false
+  /** 主角走到過最遠的地方，用來看出他在往回走。 */
   private front: number
-  private low = 0
 
   constructor(run: ActFloor, step: FollowStep) {
     this.run = run
@@ -85,7 +84,8 @@ export class Follow implements Activity {
     if (this.clock >= (step.handover ?? 0)) this.steer(dt, controls)
     this.watch(dt)
     this.glow()
-    if (!inZone(step.until, run.hero.x, run.hero.z)) return false
+    // 她走到了，他也到附近了，就往下演；不必走進她的燈光裡
+    if (this.s < this.track.length || !inZone(step.until, run.hero.x, run.hero.z)) return false
     run.ring = null
     run.tell(null)
     return true
@@ -142,19 +142,16 @@ export class Follow implements Activity {
     }
   }
 
-  /** 太遠就停下來整理籃子；往回走就停下來等。 */
+  /** 太遠就停下來整理籃子。他往回走時提醒一聲：只在她真的還在走的時候說。 */
   private wait(hero: number): void {
     const { run, step } = this
     const gap = this.s - hero
-    if (this.waiting === 'back') {
-      this.low = Math.min(this.low, hero)
-      if (hero > this.low + 0.8) { this.waiting = null; this.front = hero }
-    } else if (hero < this.front - 3) {
-      this.waiting = 'back'
-      this.low = hero
+    if (gap >= FAR) this.waiting = true
+    else if (gap <= NEAR_AGAIN) this.waiting = false
+    if (hero < this.front - 3 && !this.waiting && this.s < this.track.length) {
+      this.front = hero
       run.float(run.hero.who, step.says.back)
-    } else if (gap >= FAR) this.waiting = 'far'
-    else if (gap <= NEAR_AGAIN) this.waiting = null
+    }
     this.front = Math.max(this.front, hero)
   }
 
@@ -225,7 +222,7 @@ export class Follow implements Activity {
     leader.jump(spot.x, spot.z)
     run.hero.lookAt(spot.x, spot.z)
     this.held = this.moving = this.idle = 0
-    this.waiting = null
+    this.waiting = false
     this.front = this.heroAt()
     leader.lampUp = false
     run.tell(null)
