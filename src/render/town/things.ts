@@ -35,6 +35,12 @@ const KINDS: Record<string, (M: Mats) => THREE.Object3D> = {
   // 一年一年插上去的：先是十來根，後來插滿
   'twigs-10': (M) => twigs(M, 10),
   'twigs-full': (M) => twigs(M, HOLES.count),
+  basket: (M) => propCard(M, 'basket', [0, 0, 0.1]),
+  'jar-full': (M) => propCard(M, 'jar', [0, 0, 0.1], 1),
+  'jar-empty': (M) => propCard(M, 'jar', [0, 0, 0.1], 2),
+  'jar-lid': (M) => propCard(M, 'jar-lid', [0, 0, 0.1], 1),
+  'dug-soil': (M) => propCard(M, 'dug-soil', [0, 0.02, 0]),
+  papers: (M) => group(...[[-0.9, 0.2], [0, -0.1], [0.8, 0.35], [-0.4, 0.75], [0.5, 0.95], [1.5, 0.1]].map(([x, z], i) => propCard(M, 'paper-loose', [x, 0.05, z], i % 3))),
   target: (M) => propCard(M, 'target', [0, 0, 0.1]),
   'target-down': (M) => propCard(M, 'target', [0, 0, 0.1], 1),
   split: (M) => { const g = group(tube([[-0.28, 0.06, 0], [0, 0.06, 0.03], [0.28, 0.06, 0]], 0.055, M.culm, 1, 1, 3, 6)); g.rotation.y = 0.5; return g },

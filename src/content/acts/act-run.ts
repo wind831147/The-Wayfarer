@@ -79,7 +79,7 @@ export class ActRun implements ActFloor {
   private readonly frames: Frame[]
   private fences: Fence[] = []
   private waiting: Float[] = []
-  private readonly later: { left: number; run: () => void }[] = []
+  private later: { left: number; run: () => void; chat?: boolean }[] = []
   private readonly nagged = new Map<string, number>()
   /** 目前的提示要怎麼收：走幾格、跑幾格，或還剩幾秒。 */
   private lesson: { until: 'walk' | 'run' | 'time'; left: number; shown: number } | null = null
@@ -218,8 +218,8 @@ export class ActRun implements ActFloor {
     else if (this.lesson && this.lesson.until !== 'time' && (this.lesson.until === 'walk' || (run && this.def.run))) this.lesson.left -= Math.hypot(walker.x - fromX, walker.z - fromZ)
   }
 
-  tell(text: string | null): void {
-    this.hint = text === null ? null : { text, flash: 0 }
+  tell(text: string | null, touch?: string): void {
+    this.hint = text === null ? null : { text, touch, flash: 0 }
     this.lesson = null
   }
 
@@ -293,6 +293,15 @@ export class ActRun implements ActFloor {
       case 'float':
         this.soon(step.after, () => this.float(step.who, step.text))
         return null
+      case 'chat': {
+        this.later = this.later.filter((l) => !l.chat)
+        let left = 0
+        for (const [who, text] of step.lines) {
+          this.later.push({ left, chat: true, run: () => this.float(who, text) })
+          left += floatTime(text)
+        }
+        return null
+      }
       case 'hint':
         this.soon(step.after, () => {
           this.hint = { text: step.text, touch: step.touch, stick: step.stick, flash: 0 }
@@ -340,6 +349,7 @@ export class ActRun implements ActFloor {
   private say(passage: Passage): Activity | null {
     const lines = linesFor(passage.lines, this.flags)
     if (!lines.length) return null
+    this.later = this.later.filter((l) => !l.chat)
     const ask = () => { this.floats = []; this.tell(null); this.request = { ask: 'say', passage: { id: passage.id, lines } } }
     if (!this.floats.length && !this.waiting.length) { ask(); return null }
     return { update: () => { if (!this.floats.length && !this.waiting.length) ask(); return false } }

@@ -10,12 +10,13 @@ export const PORTRAITS: Record<string, Record<string, string>> = {
   yu: { [CALM]: 'calm', 認真: 'earnest', 忍痛: 'pain' },
   cheng: { [CALM]: 'calm' },
   luo: { [CALM]: 'calm' },
+  bo: { [CALM]: 'calm' },
   // 他定案時就沒有「平常」這張：平常就是一臉得意
   ch9: { [CALM]: 'smug', 得意: 'smug', 心虛: 'guilty', 不服: 'defiant' },
 }
 
 /** 同一個人的不同年紀共用半身像。 */
-const SAME: Record<string, string> = { yu13rag: 'yu', yu13: 'yu', ch13: 'cheng', cheng16: 'cheng' }
+const SAME: Record<string, string> = { yu13rag: 'yu', yu13: 'yu', ch13: 'cheng', cheng16: 'cheng', boPick: 'bo' }
 
 /** 一句話用哪張圖；沒有這個人就是 null。exact 是 false 時，圖上的神情和寫的不一樣，要另外用字交代。 */
 export function portraitOf({ speaker, face }: Pick<Line, 'speaker' | 'face'>): { file: string; exact: boolean } | null {

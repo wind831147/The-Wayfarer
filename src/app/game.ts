@@ -101,7 +101,7 @@ export class Game implements Director {
 
     press(['KeyE', 'Space', 'Enter'], hud.onInteract = () => this.interact())
     press(['KeyI', 'KeyB'], hud.onMenu = () => { if (!this.review()) this.toggleBag() })
-    system.onPicture = () => this.review()
+    system.onPicture = (id) => this.review(id)
     press(['KeyA', 'ArrowLeft'], () => this.mode.moveCursor?.(-1))
     press(['KeyD', 'ArrowRight'], () => this.mode.moveCursor?.(1))
     press(['KeyW', 'ArrowUp'], () => this.mode.moveCursor?.(-1, true))
@@ -139,18 +139,18 @@ export class Game implements Director {
   }
 
   private openSystem(): void {
-    if (this.can('system') && !this.busy) this.system.show(false, this.owned.some((k) => k.picture))
+    if (this.can('system') && !this.busy) this.system.show(false, this.owned.filter((k) => k.picture))
   }
 
   /** 已經拿到的隨身東西。 */
   private get owned() {
     const { run } = this.session
-    return run ? Object.entries(KEEPSAKES).filter(([id]) => run.flags[keepsakeFlag(id)]).map(([, k]) => k) : []
+    return run ? Object.entries(KEEPSAKES).filter(([id]) => run.flags[keepsakeFlag(id)]).map(([id, k]) => ({ id, ...k })) : []
   }
 
   /** 重看拿到的圖；沒有圖或現在不能看，回傳 false。 */
-  private review(): boolean {
-    const picture = this.owned.find((k) => k.picture)?.picture
+  private review(id?: string): boolean {
+    const picture = this.owned.find((k) => k.picture && (!id || k.id === id))?.picture
     if (!picture || this.busy || !this.can('picture')) return false
     this.picture.begin(picture, () => this.walk(), true)
     this.to(this.picture)

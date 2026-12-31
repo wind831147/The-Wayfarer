@@ -21,7 +21,18 @@ export const PEOPLE: Record<string, Sheets> = {
   yu: { field: 'yu/field', battle: 'yu/battle' },
   ch13: { field: 'ch13/field', battle: 'ch13/battle' },
   cheng16: { field: 'cheng16/field', battle: 'cheng16/battle' },
+  cheng: { field: 'cheng/field', battle: 'cheng/battle' },
   luo: { field: 'luo/field', busy: 'luo/busy' },
+  ma: { field: 'ma/field', busy: 'ma/busy' },
+  dou: { field: 'dou/field', busy: 'dou/busy' },
+  ding: { field: 'ding/field', busy: 'ding/busy' },
+  fang: { field: 'fang/field', busy: 'fang/busy' },
+  he: { field: 'he/field', busy: 'he/busy' },
+  cai: { field: 'cai/field', busy: 'cai/busy' },
+  bo: { field: 'bo/field', busy: 'bo/busy' },
+  // 彎腰撿紙的時候
+  boPick: { field: 'bo/field', busy: 'boPick/busy' },
+  xu: { field: 'xuUp/field', busy: 'xu/busy' },
   mom: { field: 'momDay/field', busy: 'momDay/busy', lamp: 'mom/field' },
 }
 
@@ -185,7 +196,8 @@ export class Person implements CharacterView {
   /** 現在該播哪一張圖集的哪個動作。 */
   private pick(): { atlas: Atlas | null; clip?: Clip; row: Row } {
     const { field, battle, busy, lamp } = this.sheets
-    if (this.stance === 'busy' && busy?.atlas) return { atlas: busy.atlas, clip: busy.atlas.clips.busy, row: 'front' }
+    // 撿紙只有側面，要撿三次
+    if (this.stance === 'busy' && busy?.atlas) return { atlas: busy.atlas, clip: busy.atlas.clips.busy ?? busy.atlas.clips.pick3, row: 'front' in busy.atlas.rows ? 'front' : this.side }
     const bout = BOUT[this.stance]
     if (bout && battle?.atlas) {
       const { clips } = battle.atlas

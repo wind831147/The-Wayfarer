@@ -73,7 +73,7 @@
         <div id="picture-sheet"></div>
         <p id="picture-text" aria-live="polite"></p>
         <div id="picture-buttons">
-          <button id="picture-next" tabindex="-1"><kbd>E</kbd><span>下一格</span></button>
+          <button id="picture-next" tabindex="-1"><kbd>E</kbd><span id="picture-next-label">下一格</span></button>
           <button id="picture-close" tabindex="-1"><kbd>Esc</kbd><span>收起來</span></button>
         </div>
       </section>
@@ -145,7 +145,7 @@
       <dialog id="system" aria-labelledby="system-title">
         <h2 id="system-title">選單</h2>
         <button id="system-close"><span id="system-close-label">繼續遊戲</span></button>
-        <button id="system-picture" hidden><img src="/props/icons/figures.png" alt="" />看小人圖</button>
+        <div id="system-pictures"></div>
         <div id="settings"></div>
         <button id="system-move" hidden>搬移進度</button>
         <button id="to-title">存檔並回到標題</button>

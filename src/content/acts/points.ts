@@ -1,5 +1,6 @@
 import type { ActFloor, Activity, Controls, Mark } from './activity.ts'
 import type { Point, Step } from './types.ts'
+import { inZone } from './zone.ts'
 
 /** 站在旁邊一格半以內就算，不必面向；多半格是東西自己佔的。 */
 const REACH = 2
@@ -53,7 +54,7 @@ export class Points implements Activity {
 
   update(dt: number, controls: Controls): boolean {
     const { floor, step } = this
-    if (step.need.every((id) => this.used.has(id))) {
+    if (step.need.every((id) => this.used.has(id)) && (!step.until || inZone(step.until, floor.hero.x, floor.hero.z))) {
       floor.marks = []
       return true
     }

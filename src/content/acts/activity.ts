@@ -76,7 +76,7 @@ export interface ActFloor {
   hush(): void
   show(...things: string[]): void
   /** 換上一句系統提示，null 是收起來。 */
-  tell(text: string | null): void
+  tell(text: string | null, touch?: string): void
   /** 讓玩家走一格。 */
   drive(dt: number, controls: Controls, options?: DriveOptions): void
   /** 讓玩家自己走到這一格，繞過站著的人。走不到回傳 false。 */

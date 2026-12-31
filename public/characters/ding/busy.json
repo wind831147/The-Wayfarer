@@ -1,0 +1,17 @@
+{
+  "id": "ding",
+  "kind": "busy",
+  "rows": {
+    "front": 0
+  },
+  "clips": {
+    "busy": {
+      "cols": [0, 1],
+      "ms": [380, 260],
+      "loop": true
+    }
+  },
+  "image": "busy.png",
+  "cell": [72, 74],
+  "anchor": [36, 71]
+}

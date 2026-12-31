@@ -20,6 +20,8 @@ export async function playActs(play: Play, stop: () => boolean, { choose = () =>
   const { session, panel, pad } = play
   const spent: Record<string, number> = {}
   let asked = 0
+  /** 已經走進去過的地方。 */
+  const passed = new Set<object>()
   let shown = ''
   for (let i = 0; i < 60 * 1500 && !stop(); i++) {
     const { run } = session
@@ -48,9 +50,18 @@ export async function playActs(play: Play, stop: () => boolean, { choose = () =>
     panel.holding = run.breath ? run.breath.hold : run.prompt?.held !== undefined
     if (run.prompt && !idle && i % 15 === 0 && (!run.marks.length || run.marks.some((m) => m.near && m.must))) play.press('KeyE')
     if (!run.free || i % 12) return
-    if (run.marks.length) {
-      const [x, z] = run.marks.filter((m) => m.must).map((m) => m.at).sort((a, b) => run.hero.distanceTo(...a) - run.hero.distanceTo(...b))[0]
+    const must = run.marks.filter((m) => m.must)
+    if (must.length) {
+      const [x, z] = must.map((m) => m.at).sort((a, b) => run.hero.distanceTo(...a) - run.hero.distanceTo(...b))[0]
       run.tap(x + 0.5, z + 0.5)
+      return
+    }
+    // 走動時順便能看的不看，直接往下一個地方走
+    const gate = run.def.steps.filter((s) => s.do === 'points' && s.until && !passed.has(s))[0] as Extract<Step, { do: 'points' }> | undefined
+    if (gate) {
+      const [[x, z], [w, d]] = gate.until!
+      if (run.hero.x >= x && run.hero.x < x + w && run.hero.z >= z && run.hero.z < z + d) { passed.add(gate); return }
+      run.tap(...middle(gate.until!))
       return
     }
     const until = (find(run, 'race') ?? find(run, 'follow'))?.until ?? find(run, 'reach')?.zone

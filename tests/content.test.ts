@@ -98,7 +98,7 @@ describe.each(ACTS.map((act) => ({ act, id: act.id })))('關卡 $id', ({ act }) 
   it('每個站位都走得到', () => {
     const map = new GameMap(MAPS[act.map])
     const seen = reachable(map, act.hero.at)
-    for (const at of [...act.cast.map((c) => c.at), ...steps.flatMap(feet)]) expect(seen.has(map.idx(...at)), `${at}`).toBe(true)
+    for (const at of [...act.cast.filter((c) => !c.unseen).map((c) => c.at), ...steps.flatMap(feet)]) expect(seen.has(map.idx(...at)), `${at}`).toBe(true)
   })
 })
 

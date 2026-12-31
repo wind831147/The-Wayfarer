@@ -1,4 +1,5 @@
 import { CHOICES, type KeyValue, saveSettings, type Settings } from '../core/index.ts'
+import { asset } from './asset.ts'
 import { arrowFocus } from './focus.ts'
 
 const LABELS: { [K in keyof Settings]: { title: string; names: Record<Settings[K], string> } } = {
@@ -14,7 +15,7 @@ const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as
 export class SystemMenu {
   onChange: (settings: Settings) => void = () => {}
   onTitle: () => void = () => {}
-  onPicture: () => void = () => {}
+  onPicture: (id: string) => void = () => {}
   /** 沒有接就不顯示那顆按鈕（開發網址不存檔）。 */
   onMove: (() => void) | null = null
   /** 玩家自己選了畫質。 */
@@ -32,10 +33,6 @@ export class SystemMenu {
       this.dialog.close()
       this.onTitle()
     })
-    el('system-picture').addEventListener('click', () => {
-      this.dialog.close()
-      this.onPicture()
-    })
     el('system-move').addEventListener('click', () => {
       this.dialog.close()
       this.onMove?.()
@@ -49,12 +46,23 @@ export class SystemMenu {
     return this.dialog.open
   }
 
-  /** picture 是手上有沒有圖可以重看。 */
-  show(fromTitle: boolean, picture = false): void {
+  /** pictures 是手上可以重看的圖。 */
+  show(fromTitle: boolean, pictures: { id: string; name: string; icon: string }[] = []): void {
     el('system-title').textContent = fromTitle ? '設定' : '選單'
     el('system-close-label').textContent = fromTitle ? '返回' : '繼續遊戲'
     el('to-title').hidden = fromTitle
-    el('system-picture').hidden = !picture
+    el('system-pictures').replaceChildren(...pictures.map(({ id, name, icon }) => {
+      const b = document.createElement('button')
+      const image = document.createElement('img')
+      image.src = asset(`icons/${icon}`)
+      image.alt = ''
+      b.append(image, `看${name}`)
+      b.addEventListener('click', () => {
+        this.dialog.close()
+        this.onPicture(id)
+      })
+      return b
+    }))
     el('system-move').hidden = !this.onMove
     this.dialog.showModal()
     el('system-close').focus()

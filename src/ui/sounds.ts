@@ -27,6 +27,8 @@ const RECIPES: Record<string, Recipe> = {
   bump: { tones: [{ hz: 260, to: 120, time: 0.13, loud: 0.5, type: 'triangle' }], hisses: [{ time: 0.04, loud: 0.2, hz: 1000, q: 1 }] },
   breath: { hisses: [{ time: 0.9, loud: 0.08, hz: 500, to: 260, q: 0.9 }] },
   abacus: { hisses: [0, 0.09, 0.2, 0.27].map((at) => ({ at, time: 0.025, loud: 0.16, hz: 3400, q: 1.6 })) },
+  // 踩在濕土上，越來越近
+  steps: { hisses: [0, 0.34, 0.68, 1.02].map((at, i) => ({ at, time: 0.1, loud: 0.1 + i * 0.07, hz: 420, q: 0.9 })) },
   swish: { hisses: [{ time: 0.2, loud: 0.14, hz: 900, to: 2200, q: 1.6 }] },
   spill: { hisses: [{ time: 0.1, loud: 0.4, hz: 1200, q: 0.7 }, { at: 0.1, time: 0.45, loud: 0.18, hz: 3000, to: 1800, q: 0.7 }], tones: [{ hz: 180, to: 80, time: 0.14, loud: 0.4, type: 'triangle' }] },
   shout: { tones: [{ hz: 430, to: 620, time: 0.09, loud: 0.07, type: 'triangle' }, { hz: 640, to: 560, at: 0.1, time: 0.12, loud: 0.08, type: 'triangle' }] },

@@ -15,19 +15,19 @@ const sheets = Object.entries(PEOPLE).flatMap(([who, kinds]) => Object.entries(k
 const size = (name: string, root = ROOT) => { const png = readFileSync(new URL(`${name}.png`, root)); return [png.readUInt32BE(16), png.readUInt32BE(20)] }
 
 describe('人物的圖集', () => {
-  it.each(sheets)('$who 的 $kind：檔案都在，沒有一格超出圖', ({ kind, name }) => {
+  it.each(sheets)('$who 的 $kind：檔案都在，沒有一格超出圖', ({ who, kind, name }) => {
     const atlas = JSON.parse(readFileSync(new URL(`${name}.json`, ROOT), 'utf8')) as Atlas
     const [w, h] = size(name)
     const cols = Object.values(atlas.clips).flatMap((c) => c.cols)
     expect((Math.max(...cols) + 1) * atlas.cell[0]).toBeLessThanOrEqual(w)
     expect((Math.max(...Object.values(atlas.rows)) + 1) * atlas.cell[1]).toBeLessThanOrEqual(h)
     for (const c of Object.values(atlas.clips)) expect(c.ms).toHaveLength(c.cols.length)
-    const need = { field: ['stand', 'walk'], lamp: ['stand', 'walk'], battle: ['idle', 'attack', 'hurt', 'down'], busy: ['busy'] }[kind]!
+    const need = { field: ['stand', 'walk'], lamp: ['stand', 'walk'], battle: ['idle', 'attack', 'hurt', 'down'], busy: [who === 'boPick' ? 'pick3' : 'busy'] }[kind]!
     expect(Object.keys(atlas.clips)).toEqual(expect.arrayContaining(need))
   })
 
   it('照關卡走的人都有圖', () => {
-    const cast = CHAPTERS.flatMap((c) => c.acts ?? []).flatMap((a) => [a.hero, ...a.cast]).map((s) => s.who)
+    const cast = CHAPTERS.flatMap((c) => c.acts ?? []).flatMap((a) => [a.hero, ...a.cast]).filter((s) => !s.unseen).map((s) => s.who)
     expect([...new Set(cast)].filter((who) => !PEOPLE[who])).toEqual([])
   })
 
@@ -51,8 +51,9 @@ describe('小物的圖', () => {
     const steps = JSON.stringify(CHAPTERS.flatMap((c) => c.acts ?? []))
     const used = [
       ...names.map(propPath),
-      ...Object.values(KEEPSAKES).flatMap(({ icon, picture }) => [`icons/${icon}`, ...(picture ? [`paper/${picture.image}`] : [])]),
+      ...Object.values(KEEPSAKES).flatMap(({ icon, picture }) => [`icons/${icon}`, ...(picture ? [`paper/${picture.image}`, ...picture.panels.flatMap((p) => (p.sheet ? [`paper/${p.sheet.image}`] : []))] : [])]),
       ...[...steps.matchAll(/"do":"page","image":"([^"]+)"/g)].map(([, image]) => `paper/${image}`),
+      ...[...steps.matchAll(/"sheet":\{"image":"([^"]+)"/g)].map(([, image]) => `paper/${image}`),
       ...[...steps.matchAll(/"do":"card","image":"([^"]+)"/g)].map(([, image]) => `field/${image}`),
       ...[...readFileSync(new URL('../index.html', PUBLIC), 'utf8').matchAll(/\/props\/([\w/-]+)\.png/g)].map(([, name]) => name),
     ]
@@ -66,13 +67,16 @@ describe('半身像', () => {
   const spoken: { speaker: string; text: string; face?: string }[] = []
   JSON.parse(JSON.stringify(CHAPTERS.flatMap((c) => c.acts ?? [])), (_, v) => { if (typeof v?.speaker === 'string') spoken.push(v); return v })
 
+  /** 只在人群裡喊一句的村民沒有半身像，對話框只寫名字。 */
+  const CROWD = ['ding', 'fang']
+
   it('照關卡走時，每句話都有圖，寫了表情的都對得上', () => {
     expect(spoken.length).toBeGreaterThan(30)
-    expect(spoken.filter((line) => !portraitOf(line)?.exact)).toEqual([])
+    expect(spoken.filter((line) => !CROWD.includes(line.speaker) && !portraitOf(line)?.exact)).toEqual([])
   })
 
   it('用到的都在，沒用到的不放：public/ 會公開', () => {
-    expect(files('portraits/')).toEqual([...new Set(spoken.map((line) => `${portraitOf(line)!.file}.png`))].sort())
+    expect(files('portraits/')).toEqual([...new Set(spoken.filter((line) => !CROWD.includes(line.speaker)).map((line) => `${portraitOf(line)!.file}.png`))].sort())
   })
 
   it('每張一樣大，換人時才不會跳', () => {

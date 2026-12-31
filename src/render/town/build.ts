@@ -40,7 +40,7 @@ export const PROPS = {
   teacup: { cell: [16, 13], anchor: [8, 10], states: 1 },
   'tea-tray': { cell: [96, 44], anchor: [48, 36], states: 2 },
   'tea-pile': { cell: [40, 21], anchor: [20, 14], states: 3 },
-  'paper-loose': { cell: [30, 16], anchor: [15, 12], states: 1 },
+  'paper-loose': { cell: [30, 16], anchor: [15, 12], states: 3 },
   target: { cell: [104, 70], anchor: [40, 62], states: 2 },
   sprig: { cell: [22, 28], anchor: [7, 23], states: 2 },
   'gate-holes': { cell: [101, 11], anchor: [50, 5], states: 1 },
@@ -49,6 +49,10 @@ export const PROPS = {
   // 背包圖示，平放在桌上用
   inkstone: { cell: [24, 24], anchor: [12, 12], states: 1, icon: true },
   medicine: { cell: [24, 24], anchor: [12, 12], states: 1, icon: true },
+  basket: { cell: [24, 24], anchor: [12, 22], states: 1, icon: true },
+  jar: { cell: [60, 44], anchor: [30, 38], states: 3 },
+  'jar-lid': { cell: [30, 18], anchor: [15, 15], states: 2 },
+  'dug-soil': { cell: [120, 30], anchor: [60, 24], states: 2 },
 } as const
 /** PROPS 的一張圖放在 public/props/ 的哪裡。 */
 export const propPath = (image: keyof typeof PROPS): string => `${'icon' in PROPS[image] ? 'icons' : 'field'}/${image}`

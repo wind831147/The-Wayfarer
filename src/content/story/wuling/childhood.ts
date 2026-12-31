@@ -208,7 +208,7 @@ const inkbox: ActDef = {
     { do: 'move', who: YU, stops: [[46, 12]], wait: true, face: 'e' },
     goal(''),
     { do: 'camera', view: { look: [46, 12], dist: 21, seconds: 1 } },
-    { do: 'stance', hint: '第一格：兩腳站穩。', seconds: 2, moved: '動了。重來。' },
+    { do: 'stance', hint: '第一格：兩腳站穩。　放開按鍵，別動', touch: '第一格：兩腳站穩。　手指放開，別動', seconds: 2, moved: '動了。重來。' },
     { do: 'drill',
       rounds: [
         { tell: '竹竿晃過來了。', foe: 'swing', defend: { text: '叩。擋住了。' }, attack: { text: '額頭先到。', bump: true } },

@@ -33,6 +33,8 @@ export interface Stand {
   lamp?: boolean
   /** 這一關開始時還沒到場，用 put 才上場。 */
   away?: boolean
+  /** 只聽得到聲音，不畫出來。 */
+  unseen?: boolean
 }
 
 /** 身體的姿勢；站著以外的都由步驟指定。 */
@@ -95,14 +97,31 @@ export interface DrillRound {
   attack: { text: string; /** 會撞到；again 是之前已經撞過時的字。 */ bump?: boolean; again?: string }
 }
 
+/** 紙上的字，直排。rect 與 size 的單位是圖上的像素。 */
+export interface Ink { text: string; rect: [x: number, y: number, w: number, h: number]; size: number; line: number }
+
+/** 換成另一張紙：信的一頁、摺著的樣子。 */
+export interface Sheet {
+  /** public/props/paper/ 裡的圖。 */
+  image: string
+  /** 一格多大（像素）。 */
+  size: [w: number, h: number]
+  /** 圖是橫排好幾格時，用第幾格、一共幾格。 */
+  frame?: [i: number, n: number]
+  ink?: Ink[]
+  /** 從另一張圖剪一塊浮在旁邊比對。from 的單位是 0..1，at 是放在這張紙的哪裡（像素）。 */
+  match?: { image: string; from: [x: number, y: number, w: number, h: number]; at: [x: number, y: number, w: number, h: number] }
+}
+
 /** 全螢幕的圖，一格一格看。 */
 export interface PictureDef {
   id: string
   title: string
   /** public/props/paper/ 裡的圖。 */
   image: string
-  /** 停在那一格時說的話，area 是那一格在圖上的範圍（整張圖是 0..1）。最後一格是落款，沒看到就關，會自己移過去念完。 */
-  panels: { name: string; text: string; area: [x: number, y: number, w: number, h: number] }[]
+  /** 停在那一格時說的話，area 是那一格在圖上的範圍（整張圖是 0..1）。最後一格是落款，沒看到就關，會自己移過去念完。
+   *  寫 sheet 的那一格是另外一張紙，不用 area。next 是往下看的按鍵上的字。 */
+  panels: { name: string; text: string; area?: [x: number, y: number, w: number, h: number]; sheet?: Sheet; next?: string }[]
   /** 看過這幾格才能關（從 0 算）。 */
   must: number[]
 }
@@ -130,12 +149,14 @@ export type Step =
   | { do: 'reach'; zone: Zone }
   /** 頭上一行字，不停住操作。after 是幾秒後才出現。 */
   | { do: 'float'; who: string; text: string; after?: number }
+  /** 你一句我一句的閒聊，用頭上的字，不停住操作。正戲一開口就不說了。 */
+  | { do: 'chat'; lines: [who: string, text: string][] }
   /** 系統提示。touch 是用手指玩的人看到的寫法，stick 是手機上有搖桿的人看到的。until：walk、run 是走或跑了三步就收；數字是停留幾秒。after 是幾秒後才出現。 */
   | { do: 'hint'; text: string; touch?: string; stick?: string; until: 'walk' | 'run' | number; after?: number }
   /** 從現在起走不出去的地方，取代之前的。 */
   | { do: 'fence'; fences: Fence[] }
-  /** 玩家自由走，把 need 裡的點都做完才往下。tally 是做完第幾個時多發生的事。 */
-  | { do: 'points'; points: Point[]; need: string[]; tally?: Record<number, Step[]> }
+  /** 玩家自由走，把 need 裡的點都做完才往下。tally 是做完第幾個時多發生的事。until 是還要走進這裡才往下。 */
+  | { do: 'points'; points: Point[]; need: string[]; until?: Zone; tally?: Record<number, Step[]> }
   /** 就地按一下。hold 是要按住幾秒；auto 是幾秒沒按就自己做。 */
   | { do: 'press'; label: string; hold?: number; auto?: number }
   /** 跟著一個人走，照她的路線與停的地方。route 要從主角站的地方開始，遠近是沿著它算的。handover 是幾秒後玩家才能動。
@@ -144,8 +165,8 @@ export type Step =
   /** 跟著聲音按：她走到每個位置，變出小物，亮一下按鍵。數完就收。
    *  at 是她站的地方，在 over（倒進哪裡）的西邊，面向東倒。 */
   | { do: 'count'; who: string; spots: { at: Pt; over: Pt; thing: string }[]; words: string[]; label: string }
-  /** 放開方向鍵站好幾秒。 */
-  | { do: 'stance'; hint: string; seconds: number; moved: string }
+  /** 放開方向鍵站好幾秒。hint 要寫出「不要碰」，不然玩家會一直推、一直重來；touch 是用手指玩的人看到的寫法。 */
+  | { do: 'stance'; hint: string; touch?: string; seconds: number; moved: string }
   /** 原地對練，不會輸。spill 是第一次撞到時發生的事，clean 是從頭到尾沒撞到，打完才發生。 */
   | { do: 'drill'; rounds: DrillRound[]; spill: Step[]; clean: Step[] }
   /** 賽跑：對方跑在前面，每個轉彎回頭喊一次。 */

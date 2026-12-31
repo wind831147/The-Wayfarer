@@ -20,7 +20,7 @@ export function press(floor: ActFloor, step: Extract<Step, { do: 'press' }>): Ac
 export function stance(floor: ActFloor, step: Extract<Step, { do: 'stance' }>): Activity {
   let still = 0
   let settled = false
-  floor.tell(step.hint)
+  floor.tell(step.hint, step.touch)
   return {
     update(dt, { dir }) {
       if (dir) {

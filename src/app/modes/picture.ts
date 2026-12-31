@@ -46,7 +46,7 @@ export class PictureMode implements Mode {
   /** 三格一排，上下是換排。 */
   moveCursor(step: number, vertical = false): void {
     const { at, def } = this.picture
-    const to = at + step * (vertical ? 3 : 1)
+    const to = at + step * (vertical && !def.panels[at].sheet ? 3 : 1)
     if (to < def.panels.length) this.picture.look(to)
   }
 

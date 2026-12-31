@@ -4,7 +4,7 @@ import { ActRun } from '../src/content/acts/act-run.ts'
 import { CHAPTERS } from '../src/content/story/index.ts'
 
 /** 用搖桿的人不會找路，只會朝亮點直直推。每一關的亮點都要這樣走得到，不能被站著的人擋死。 */
-const WITH_POINTS = ['c1-01b', 'c1-02', 'c1-04b']
+const WITH_POINTS = ['c1-01b', 'c1-02', 'c1-04b', 'c1-05b', 'c1-05c']
 for (const act of CHAPTERS.flatMap((c) => c.acts ?? []).filter((a) => WITH_POINTS.includes(a.id))) {
   it(`${act.id}：朝著亮點直直推，全部收得完`, () => {
     const run = new ActRun(act, {}, CHARACTERS[act.hero.who].move)

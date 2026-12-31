@@ -1,4 +1,4 @@
-import type { PictureDef } from '../acts/index.ts'
+import type { PictureDef, Sheet } from '../acts/index.ts'
 
 /** 小人圖是三乘三的格子，畫框從 26 像素開始，一格 129.5，整張 440。 */
 const cell = (i: number): [number, number, number, number] => [(26 + (i % 3) * 129.5) / 440, (26 + Math.floor(i / 3) * 129.5) / 440, 129 / 440, 129 / 440]
@@ -19,8 +19,28 @@ const chart: PictureDef = {
   ].map((p, i) => ({ ...p, area: cell(i) })),
 }
 
+/** 信紙一頁：字的位置照 paper.json。 */
+const page = (i: number, text: string, more: Partial<Sheet> = {}): Sheet => ({ image: `letter-${i}`, size: [400, 380], ink: [{ text, rect: [54, 44, 296, 296], size: 23, line: 2.1 }], ...more })
+/** 小人圖的落款，剪下來放在信的落款旁邊比。 */
+const sign: Sheet['match'] = { image: 'figures', from: [356 / 440, 292 / 440, 34 / 440, 119 / 440], at: [22, 212, 34, 119] }
+
+/** 甕裡的信，五頁。原文照規格 1-5 逐字。 */
+export const letter: PictureDef = {
+  id: 'letter', title: '信', image: 'letter-1', must: [0, 1, 2, 3, 4],
+  panels: [
+    page(1, '九月初'),
+    page(2, '霧嶺到了。妳抄的路單很清楚，一步也沒走錯。'),
+    page(3, '這家人好客，一家十一口輪流替我添茶。主人帶我去看後山的竹子，說竹子響過三聲，風才到。我聽了一晚，學到不少。'),
+    page(4, '夜深了，他們都歇下，我不好再驚動。走時我把茶盞一只只扣好，沒讓他們送。'),
+    page(5, '山裡潮，信折緊些才不會散。明日去驛上看馬。', { match: sign }),
+  ].map((sheet, i) => ({ name: `第${'一二三四五'[i]}頁`, text: i ? '' : '（後面那個字被潮氣糊掉了。）', sheet, next: '翻頁' })),
+}
+
 /** 留在身上的東西。拿到後記在旗標裡，有 picture 的可以從選單重看。icon 是 public/props/icons/ 裡的圖。 */
 export const KEEPSAKES: Record<string, { name: string; icon: string; picture?: PictureDef }> = {
   chart: { name: '小人圖', icon: 'figures', picture: chart },
   whistle: { name: '竹哨', icon: 'whistle' },
+  basket: { name: '竹籃', icon: 'basket' },
+  letter: { name: '第一封信', icon: 'letter', picture: letter },
+  soil: { name: '芋葉包的土', icon: 'soil' },
 }

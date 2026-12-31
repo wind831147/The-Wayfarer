@@ -149,7 +149,8 @@ body:not(.at-ending) #ending-invite { display: none; }
 #system button, #move button, #guide :is(button, a) { background: none; box-shadow: none; }
 #system > button { width: 100%; min-height: 52px; margin-bottom: 10px; font-size: 19px; }
 #system > button:last-child { margin-bottom: 0; }
-#system-picture img { width: 24px; height: 24px; margin-right: 10px; vertical-align: -5px; image-rendering: pixelated; }
+#system-pictures { display: contents; }
+#system-pictures img { width: 24px; height: 24px; margin-right: 10px; vertical-align: -5px; image-rendering: pixelated; }
 #settings { margin: 16px 0 0; padding: 18px 0 10px; border-top: 2px solid rgb(28 33 36 / 0.75); }
 .setting { display: grid; grid-template-columns: 84px repeat(3, 1fr); gap: 8px; align-items: center; margin-bottom: 10px; font-size: 18px; }
 .setting button { min-height: 44px; font-size: 17px; }
@@ -343,11 +344,14 @@ body.story #bout button.selected { background: #e2d8bd; border-color: var(--seal
 #bout button:disabled.selected { opacity: 1; }
 
 #picture { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 18px; background: rgb(12 13 16 / 0.82); }
-#picture-sheet { position: relative; width: min(calc(100cqw - 36px), calc(100cqh - 200px)); aspect-ratio: 1; background: center / 100% 100% no-repeat; filter: drop-shadow(0 8px 30px rgb(0 0 0 / 0.6)); }
+#picture-sheet { position: relative; width: min(calc(100cqw - 36px), calc((100cqh - 200px) * var(--ratio, 1))); aspect-ratio: var(--ratio, 1); container-type: inline-size; background: center / 100% 100% no-repeat; filter: drop-shadow(0 8px 30px rgb(0 0 0 / 0.6)); }
 /* 沒停在那一格就淡掉；看過的比沒看過的清楚一點 */
 body.story #picture-sheet button { position: absolute; min-height: 0; padding: 0; background: rgb(226 208 164 / 0.62); border: 0; border-radius: 0; box-shadow: none; transition: background 0.2s; }
 body.story #picture-sheet button.seen { background: rgb(226 208 164 / 0.34); }
 body.story #picture-sheet button.at { background: none; outline: 3px solid var(--seal); }
+#picture-sheet p { position: absolute; margin: 0; writing-mode: vertical-rl; color: #24282a; }
+#picture-sheet i { position: absolute; image-rendering: pixelated; outline: 2px solid var(--seal); animation: rise 0.9s ease-out; }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
 #picture-text { min-height: 1.5em; font-size: clamp(25px, 3.2cqw, 34px); font-weight: 700; text-align: center; color: #f1ecde; }
 #picture-buttons { display: flex; gap: 14px; min-height: 50px; }
 #picture-buttons button { display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 22px; font-size: 20px; }
@@ -500,7 +504,7 @@ body.phone .narration #line { padding-top: 16px; font-size: 21px; }
 
 /* 圖在左、字在右 */
 .phone #picture { display: grid; grid-template: 1fr 1fr / auto min(260px, 30cqw); justify-content: center; align-items: center; gap: 8px 24px; padding: 10px var(--east) max(10px, var(--bottom)) var(--west); }
-.phone #picture-sheet { grid-row: 1 / -1; width: min(calc(100cqh - 20px - var(--bottom)), 56cqw); }
+.phone #picture-sheet { grid-row: 1 / -1; width: min(calc((100cqh - 20px - var(--bottom)) * var(--ratio, 1)), 56cqw); }
 .phone #picture-text { align-self: end; font-size: 23px; line-height: 1.45; text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; }
 .phone #picture-buttons { align-self: start; flex-direction: column; gap: 10px; min-height: 110px; }
 .phone #picture-buttons button { justify-content: center; }

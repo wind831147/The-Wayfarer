@@ -32,6 +32,8 @@ export class Field {
   private playing = HERO.id
   private readonly npcs = new Map<string, CharacterView>()
   private readonly enemies = new Map<string, CharacterView>()
+  /** 只有聲音的人在哪一格。 */
+  private hidden = new Map<string, Pt>()
   private view!: WorldView
   /** 照關卡走時多畫的東西。 */
   private extras: ActView | null = null
@@ -86,6 +88,7 @@ export class Field {
   /** 讓這一章或這一關的人與小物就位。還在場上的人留著。 */
   private populate(session: Session): void {
     const { run } = session
+    this.hidden = new Map((run?.def.cast ?? []).filter((c) => c.unseen).map((c) => [c.who, c.at]))
     this.extras?.setThings(run?.def.things ?? [], this.view.materials)
     for (const [who, view] of run ? this.npcs : []) {
       if (run!.def.cast.some((c) => c.who === who)) continue
@@ -93,7 +96,7 @@ export class Field {
       view.dispose()
       this.npcs.delete(who)
     }
-    for (const { who, at } of run?.def.cast ?? []) if (!this.npcs.has(who)) this.npcs.set(who, this.stand(who, at))
+    for (const { who, at, unseen } of run?.def.cast ?? []) if (!unseen && !this.npcs.has(who)) this.npcs.set(who, this.stand(who, at))
     for (const { character, at } of session.chapter.npcs) this.npcs.set(character, this.stand(character, at))
     for (const { id, character, at } of session.enemies) this.enemies.set(id, this.stand(character, at))
     for (const i of session.tour.visited) this.view.markVisited(i)
@@ -295,8 +298,11 @@ export class Field {
 
   /** 照關卡走時，某個人的頭頂；主角也可以。人不在場上就放在主角頭上。 */
   aboveActor(who: string): ScreenPoint {
-    const view = this.npcs.get(who) ?? this.player
-    return this.above(view.object.position, this.npcs.has(who) ? who : this.playing, 0.35)
+    const view = this.npcs.get(who)
+    // 只聽得到聲音的人：字浮在他站的地方
+    const voice = !view && this.extras ? this.hidden.get(who) : undefined
+    if (voice) return this.above(this.spot(voice), who, 0.35)
+    return this.above((view ?? this.player).object.position, view ? who : this.playing, 0.35)
   }
 
   /** 從主角往畫面上這一點走的方向；點在腳邊回傳 null。 */
