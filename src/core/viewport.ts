@@ -19,7 +19,7 @@ export const toInside = ({ x, y }: Point, turned: boolean, width: number): Point
 export class Viewport {
   readonly phone: boolean
   turned = false
-  /** 剛轉過來或轉回去。手指的位置全部作廢。 */
+  /** 剛轉過來或轉回去，手指的位置全部作廢；由 Input 接。 */
   onTurn: () => void = () => {}
   private readonly outer: HTMLElement
 
@@ -50,6 +50,11 @@ export class Viewport {
     this.turned = turned
     document.body.classList.toggle('turned', turned)
     this.onTurn()
+  }
+
+  /** 容器有多寬。 */
+  get width(): number {
+    return this.turned ? this.outer.clientHeight : this.outer.clientWidth
   }
 
   inside(e: { clientX: number; clientY: number }): Point {

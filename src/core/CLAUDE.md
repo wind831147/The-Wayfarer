@@ -5,7 +5,8 @@
 
 | 檔案 | 內容 |
 |---|---|
-| `input.ts` | `Input`：目前按著的方向與 Shift、`holding(按鍵)`、滑鼠按在哪 `pointer`、`onPress(按鍵, 做什麼)` |
+| `input.ts` | `Input`：目前按著的方向與跑步、`holding(按鍵)`、滑鼠或手指按在哪 `pointer`、`onPress(按鍵, 做什麼)`、全部放開 `release()` |
+| `stick.ts` | `Stick`：手機搖桿的規則，手感在 `STICK`。平板與電腦的 `Input.stick` 是 `null` |
 | `viewport.ts` | `Viewport`：整個遊戲的容器。是不是手機、有沒有轉過來、手指按在容器的哪裡 |
 | `loop.ts` | `startLoop`：規則固定每秒 60 格（`FIXED_DT`），畫面依螢幕更新率內插 |
 | `random.ts` | `createRng(種子)`、`hash2(x, z)`、`noise2`：同樣的輸入永遠得到同樣的結果 |
@@ -33,13 +34,15 @@
 - 不用 `window.innerWidth`、`100vw`、`dvh`、`@media (max-width)`：手機轉過來時長短邊相反。`tests/viewport.test.ts` 會擋。
 - 同一個按鍵只能有一個 `onPress`，後註冊的會蓋掉前面的。
 - 焦點在按鈕上時，空白鍵與 Enter 留給按鈕。
-- 視窗失去焦點時要清空按著的鍵，否則角色會自己一直走。
+- 視窗失去焦點、切走、轉動手機、來電打斷時都要 `release()`，否則角色會自己一直走。
+- 搖桿放開就停，不能有慣性：第一關躲燈籠時，多走一步就被看見。
+- 同時有好幾隻手指，放開哪一隻要看 `pointerId`，不能「有人放開就全部放開」。
 - **不要改 `random.ts` 的算法**：所有地圖與貼圖的樣子都跟著它，`docs/art-samples/` 的樣張也用它。
 - 儲存鍵 `four-seasons:settings` 不要改名。
 
 ## 測試
 
-`tests/save.test.ts` 的「設定」、`tests/viewport.test.ts`（手機的判斷、座標換算、尺寸都問容器）。
+`tests/save.test.ts` 的「設定」、`tests/stick.test.ts`（搖桿、好幾隻手指、被打斷）、`tests/viewport.test.ts`（手機的判斷、座標換算、尺寸都問容器）。
 
 ## 還沒做的
 

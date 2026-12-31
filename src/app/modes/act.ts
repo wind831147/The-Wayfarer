@@ -4,6 +4,8 @@ import type { Director, Mode } from './mode.ts'
 
 /** 按下滑鼠不到這麼久就放開，算點一下：走到那裡。更久是按著走。 */
 const TAP = 0.2
+/** 手指比滑鼠慢一點；手機上按著不走，所以放寬也不會混淆。 */
+const FINGER_TAP = 0.35
 
 /** 照關卡走：把輸入交給 ActRun，畫出它現在的樣子，它要求換場面時就換。 */
 export class ActMode implements Mode {
@@ -49,16 +51,17 @@ export class ActMode implements Mode {
     else if (request?.ask === 'next') game.nextAct()
   }
 
-  /** 按著滑鼠就往那個方向走；很快放開則是點一下。 */
+  /** 按著滑鼠就往那個方向走；很快放開則是點一下。手機往哪裡走由搖桿決定，這裡只看是不是點一下。 */
   private drag(dt: number): { x: number; z: number } | null {
     if (this.dragged === null) return null
     const { input, game } = this
     if (input.pointer) {
       this.dragged += dt
       this.pointer = input.pointer
-      return game.field.heading(this.pointer.x, this.pointer.y)
+      return input.stick ? null : game.field.heading(this.pointer.x, this.pointer.y)
     }
-    const hit = this.dragged < TAP && game.field.pick(this.pointer.x, this.pointer.y)
+    const tapped = input.stick ? this.dragged < FINGER_TAP && !input.strayed : this.dragged < TAP
+    const hit = tapped && game.field.pick(this.pointer.x, this.pointer.y)
     if (hit) game.session.run!.tap(hit.at[0] + 0.5, hit.at[1] + 0.5)
     this.dragged = null
     return null
@@ -86,6 +89,8 @@ export class ActMode implements Mode {
   }
 
   click(x: number, y: number): void {
+    // 手指碰到搖桿就先站住：正走去點過的地方時，燈舉起來了要停得下來
+    if (this.input.stick?.base) this.game.session.walker.stop()
     this.dragged = 0
     this.pointer = { x, y }
   }

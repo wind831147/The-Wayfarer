@@ -289,7 +289,7 @@ export class ActRun implements ActFloor {
         return null
       case 'hint':
         this.soon(step.after, () => {
-          this.hint = { text: step.text, ...(step.touch ? { touch: step.touch } : {}), flash: 0 }
+          this.hint = { text: step.text, touch: step.touch, stick: step.stick, flash: 0 }
           this.lesson = typeof step.until === 'number' ? { until: 'time', left: step.until, shown: 0 } : { until: step.until, left: THREE_STEPS, shown: 0 }
         })
         return null

@@ -1,6 +1,7 @@
 import type { BattleScene } from '../battle/index.ts'
 import { CHARACTERS } from '../characters/index.ts'
 import type { ActRun, DrillPanel } from '../content/acts/index.ts'
+import type { Stick } from '../core/index.ts'
 
 type Choice = 'attack' | 'defend'
 /** 選過這麼多次，就不再寫怎麼操作。 */
@@ -25,15 +26,21 @@ export class ActPanel {
   /** 選過幾次了。頭幾次把怎麼選、怎麼出手寫出來。 */
   private tries = 0
   private asking = false
+  /** 按著按鍵的是哪一隻手指；另一隻在推搖桿，放開它不能算放開按鍵。 */
+  private finger: number | null = null
+  private readonly stick: Stick | null
 
-  constructor() {
+  constructor(stick: Stick | null) {
+    this.stick = stick
     const deed = el('deed')
     deed.addEventListener('pointerdown', (e) => {
       e.preventDefault()
+      this.finger = e.pointerId
       this.holding = true
       this.onPress()
     })
-    for (const end of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(end, () => { this.holding = false })
+    for (const end of ['pointerup', 'pointercancel'] as const) window.addEventListener(end, (e) => { if (e.pointerId === this.finger) this.release() })
+    window.addEventListener('blur', () => this.release())
     el('run-toggle').addEventListener('click', (e) => {
       ;(e.currentTarget as HTMLElement).blur()
       this.running = !this.running
@@ -47,6 +54,12 @@ export class ActPanel {
       })
       b.addEventListener('pointerenter', () => { this.selected = choice })
     }
+  }
+
+  /** 按鍵當作已經放開。 */
+  release(): void {
+    this.holding = false
+    this.finger = null
   }
 
   /** 大字面板的上緣在畫面第幾個像素。 */
@@ -71,6 +84,7 @@ export class ActPanel {
     el('dark').style.opacity = String(run.dark)
     this.drawFloats(run, above!)
     this.drawFoot(run)
+    this.drawStick(run.free)
     this.drawBout(run.drill)
   }
 
@@ -93,6 +107,19 @@ export class ActPanel {
     }
   }
 
+  /** 搖桿在手指下面；沒按的時候，在左下角留一個淡淡的圈告訴玩家可以按哪裡。 */
+  private drawStick(free: boolean): void {
+    const { stick } = this
+    if (!stick) return
+    const { base, knob, running } = stick
+    const ring = el('stick')
+    ring.hidden = !base && !free
+    ring.classList.toggle('held', !!base)
+    ring.classList.toggle('running', running)
+    ring.style.transform = base ? `translate(${base.x}px, ${base.y}px)` : ''
+    el('stick-knob').style.transform = `translate(${knob.x}px, ${knob.y}px)`
+  }
+
   private clearFloats(): void {
     for (const node of this.floats.values()) node.remove()
     this.floats.clear()
@@ -102,7 +129,7 @@ export class ActPanel {
     const lesson = el('lesson')
     lesson.hidden = !hint
     if (hint) {
-      for (const [part, text] of [['.by-keys', hint.text], ['.by-touch', hint.touch ?? hint.text]] as const) {
+      for (const [part, text] of [['.by-keys', hint.text], ['.by-touch', (this.stick && hint.stick) ?? hint.touch ?? hint.text]] as const) {
         const span = lesson.querySelector(part)!
         if (span.textContent !== text) span.textContent = text
       }
@@ -128,6 +155,7 @@ export class ActPanel {
     el('act').hidden = false
     this.drawFloats(run, above)
     this.drawFoot(run)
+    el('stick').hidden = true
     el('bout').hidden = false
     const { text, result } = scene.tell
     this.showBout(text, scene.awaiting, scene.guarding ? 'defend' : 'attack', result)

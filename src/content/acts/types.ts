@@ -130,8 +130,8 @@ export type Step =
   | { do: 'reach'; zone: Zone }
   /** 頭上一行字，不停住操作。after 是幾秒後才出現。 */
   | { do: 'float'; who: string; text: string; after?: number }
-  /** 系統提示。touch 是用手指玩的人看到的寫法。until：walk、run 是走或跑了三步就收；數字是停留幾秒。after 是幾秒後才出現。 */
-  | { do: 'hint'; text: string; touch?: string; until: 'walk' | 'run' | number; after?: number }
+  /** 系統提示。touch 是用手指玩的人看到的寫法，stick 是手機上有搖桿的人看到的。until：walk、run 是走或跑了三步就收；數字是停留幾秒。after 是幾秒後才出現。 */
+  | { do: 'hint'; text: string; touch?: string; stick?: string; until: 'walk' | 'run' | number; after?: number }
   /** 從現在起走不出去的地方，取代之前的。 */
   | { do: 'fence'; fences: Fence[] }
   /** 玩家自由走，把 need 裡的點都做完才往下。tally 是做完第幾個時多發生的事。 */

@@ -13,8 +13,7 @@ function boot(): void {
   const params = new URLSearchParams(location.search)
   const storage = browserStorage()
   const viewport = new Viewport(document.getElementById('viewport')!)
-  const input = new Input()
-  viewport.onTurn = () => input.release()
+  const input = new Input(viewport)
   const settings = loadSettings(storage, input.touch)
   // 開發用：?map=winter 跳過標題直接進入地圖，&auto=1 自動行走；?act=1-2 直接從那一關開始。這時不讀也不寫存檔。
   // ?dev=1 只打開跳章與自動行走，照常存檔
@@ -35,14 +34,20 @@ function boot(): void {
   }
 
   const session = new Session()
-  input.watch(stage.renderer.domElement, viewport)
+  input.watch(stage.renderer.domElement)
+  const panel = new ActPanel(input.stick)
   const game = new Game({
-    session, system, field: new Field(stage), input, hud: new Hud(), panel: new ActPanel(), picture: new PictureView(), menu: new Menu(session.progress), title: new TitleScreen(), ending: new EndingScreen(), sounds,
+    session, system, field: new Field(stage), input, hud: new Hud(), panel, picture: new PictureView(), menu: new Menu(session.progress), title: new TitleScreen(), ending: new EndingScreen(), sounds,
     dev, saves: map || act ? null : new SaveStore(storage),
   })
   stage.renderer.domElement.addEventListener('pointerdown', (e) => { const { x, y } = viewport.inside(e); game.click(x, y) })
-  // 關閉分頁或手機切走 App 時補存一次位置
-  document.addEventListener('visibilitychange', () => { if (document.hidden) game.save() })
+  // 關閉分頁或手機切走 App 時補存一次位置；切走時收不到手指放開，回來才不會自己一直走
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) return
+    input.release()
+    panel.release()
+    game.save()
+  })
   window.addEventListener('pagehide', () => game.save())
 
   if (map || act) {

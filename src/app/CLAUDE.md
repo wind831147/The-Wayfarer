@@ -10,7 +10,7 @@
 | `field.ts` | `Field`：場上的 3D 模型、鏡頭看哪、格子與畫面座標換算、點到了誰。只照吩咐擺放，不決定發生什麼事 |
 | `game.ts` | `Game`：場面切換、黑幕、按鍵、存檔時機 |
 | `modes/mode.ts` | `Mode` 是場面的介面；`Director` 是場面能向 `Game` 要求的事 |
-| `modes/act.ts` | 照關卡走：輸入交給 `content/acts` 的 `ActRun`，它要求換場面時就換。按住滑鼠往那裡走、點一下走過去也在這裡 |
+| `modes/act.ts` | 照關卡走：輸入交給 `content/acts` 的 `ActRun`，它要求換場面時就換。按住滑鼠往那裡走、點一下走過去也在這裡（手機往哪裡走由搖桿決定，只看是不是點一下） |
 | `modes/picture.ts` | 全螢幕看圖 |
 | `modes/duel.ts` | 走著走著就地比武，輸贏都往下走 |
 | `modes/ending.ts` | 最後一關做完的全黑畫面，按任意鍵回標題 |

@@ -22,8 +22,8 @@ export interface Activity {
 
 /** 頭上的一行字。big 是數茶那種要大的字。 */
 export interface Float { who: string; text: string; left: number; big?: boolean }
-/** 系統提示；flash 加一就再亮一次。touch 是用手指玩的人看到的寫法，沒有就一樣。 */
-export interface Hint { text: string; touch?: string; flash: number }
+/** 系統提示；flash 加一就再亮一次。touch 是用手指玩的人看到的寫法，stick 是手機上有搖桿的人看到的，沒有就一樣。 */
+export interface Hint { text: string; touch?: string; stick?: string; flash: number }
 /** 畫面下方的按鍵。held 是按住了幾成。 */
 export interface Prompt { label: string; held?: number }
 /** 光點：可以做事的地方。at 是走過去要站的格子，over 是光點浮在哪裡（y 是離地多高）；near 是現在按下去就會做的那一個；must 是目前任務要做的，不是順便看看。 */
