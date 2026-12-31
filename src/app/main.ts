@@ -43,8 +43,7 @@ function boot(): void {
   const handheld = viewport.phone || matchMedia('(pointer: coarse)').matches
   const install = new Install(handheld)
   inviteHome(install, move)
-  // iPhone 主畫面那一份的進度和瀏覽器是分開的
-  if (install.installed && /iPhone|iPad|Macintosh/.test(navigator.userAgent)) title.newcomer = '在瀏覽器玩過的話，用「設定」裡的「搬移進度」帶過來。'
+  if (install.apart) title.newcomer = '在瀏覽器玩過的話，用「設定」裡的「搬移進度」帶過來。'
   const game = new Game({
     session, system, field: new Field(stage), input, hud: new Hud(), panel, picture: new PictureView(), menu: new Menu(session.progress), title, ending: new EndingScreen(), sounds,
     dev, saves, move,

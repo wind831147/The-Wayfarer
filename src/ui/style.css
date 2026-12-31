@@ -455,6 +455,9 @@ body.phone .narration #line { padding-top: 16px; font-size: 21px; }
 .phone #move-status { margin-top: 6px; }
 .phone #move-foot { margin-top: 4px; }
 
+/* Android 橫拿又有網址列時，高只剩 290 */
+@container phone (max-height: 310px) { .phone #system { padding: 6px 20px 8px; } .phone #system[open] { row-gap: 4px; } .phone #settings { gap: 4px; } }
+
 /* 圖在左、字在右 */
 .phone #picture { display: grid; grid-template: 1fr 1fr / auto min(260px, 30cqw); justify-content: center; align-items: center; gap: 8px 24px; padding: 10px var(--east) max(10px, var(--bottom)) var(--west); }
 .phone #picture-sheet { grid-row: 1 / -1; width: min(calc(100cqh - 20px - var(--bottom)), 56cqw); }

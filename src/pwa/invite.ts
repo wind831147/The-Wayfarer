@@ -56,6 +56,11 @@ export class Install {
     return inviteFor({ agent: navigator.userAgent, handheld: this.handheld, installed: this.installed, offered: !!this.offer })
   }
 
+  /** iPhone 主畫面那一份的進度和瀏覽器是分開的，第一次打開會是空的。 */
+  get apart(): boolean {
+    return this.installed && /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)
+  }
+
   /** 叫出安裝視窗。同一個只能用一次，玩家不要就先不提了。 */
   async prompt(): Promise<void> {
     const { offer } = this
