@@ -21,10 +21,12 @@ export class Stick {
   /** 推到底了。 */
   running = false
   private finger: number | null = null
+  /** 還在推的時候又按下的另一隻手指。 */
+  private spare: { finger: number; at: Point } | null = null
 
-  /** 已經有一隻手指在推，後來的不理。 */
+  /** 已經有一隻手指在推，後來的先等著；前一隻放開就換它，換手時才不會推了不動。 */
   press(finger: number, at: Point): void {
-    if (this.finger !== null) return
+    if (this.finger !== null) { this.spare = { finger, at: { ...at } }; return }
     this.finger = finger
     this.base = { ...at }
     this.knob = { x: 0, y: 0 }
@@ -32,7 +34,8 @@ export class Stick {
   }
 
   move(finger: number, { x, y }: Point): void {
-    const { base } = this
+    const { base, spare } = this
+    if (finger === spare?.finger) spare.at = { x, y }
     if (finger !== this.finger || !base) return
     let [dx, dy] = [x - base.x, y - base.y]
     const far = Math.hypot(dx, dy)
@@ -50,10 +53,13 @@ export class Stick {
 
   /** 放開就停，不留任何速度。不給 finger 是全部作廢：切走、轉動手機、被來電打斷。 */
   release(finger?: number): void {
+    const { spare } = this
+    if (finger === undefined || finger === spare?.finger) this.spare = null
     if (finger !== undefined && finger !== this.finger) return
-    this.finger = this.base = null
+    this.finger = this.base = this.spare = null
     this.knob = { x: 0, y: 0 }
     this.running = false
+    if (finger !== undefined && spare) this.press(spare.finger, spare.at)
   }
 
   /** 往哪裡走，長度是 1；沒推夠遠是 null。 */
