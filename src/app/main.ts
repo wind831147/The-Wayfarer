@@ -1,6 +1,7 @@
 import '../ui/style.css'
 import { CHAPTERS } from '../content/story/index.ts'
 import { browserStorage, Input, loadSettings, Pace, startLoop, Viewport } from '../core/index.ts'
+import { Offline } from '../pwa/index.ts'
 import { Stage } from '../render/index.ts'
 import { SaveStore } from '../save/index.ts'
 import { ActPanel, EndingScreen, Hud, Menu, PictureView, Sounds, SystemMenu, TitleScreen } from '../ui/index.ts'
@@ -66,6 +67,13 @@ function boot(): void {
     game.load(Math.max(0, CHAPTERS.findIndex((c) => (act ? c.acts?.some((a) => a.id === act) : c.mapId === map))), act ?? undefined)
     if (params.get('auto') === '1') game.setAuto(true)
   } else game.showTitle()
+  if (import.meta.env.PROD) {
+    const offline = new Offline(() => game.atTitle)
+    const handheld = viewport.phone || matchMedia('(pointer: coarse)').matches
+    offline.onReady = () => { document.getElementById('title-offline')!.hidden = !handheld }
+    game.onTitle = () => void offline.renew()
+    void offline.start()
+  }
   if (import.meta.env.DEV) Object.assign(window, { game })
   startLoop((dt) => game.update(dt), (alpha, dt) => {
     document.body.classList.toggle('touch', input.touch)

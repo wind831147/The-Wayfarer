@@ -12,7 +12,7 @@
 | `npm run dev` | 開發版。`?map=spring` 跳過標題直接進圖，`&auto=1` 自動行走；`?act=<關卡 id>` 直接從那一關開始；帶這兩種參數時不讀寫存檔。跳章按鈕、數字鍵、自動行走只有帶參數（或 `?dev=1`）才有 |
 | `npm run check` | 型別檢查＋全部測試，約兩秒。**每次改完都跑** |
 | `npx vitest run tests/flow.test.ts` | 只跑一個測試檔 |
-| `npm run build` | 型別檢查＋輸出正式版到 `dist/` |
+| `npm run build` | 型別檢查＋輸出正式版到 `dist/`，連同離線用的 `sw.js` |
 | `npm run map:preview -- spring` | 在終端機看地圖 |
 | `npm run publish:web` | 產生公開版並檢查；加 `-- --push` 才推到 GitHub，網頁會自動更新 |
 
@@ -46,6 +46,7 @@
 | [content/story](src/content/story/CLAUDE.md) | 章節與每一關的內容、劇情段落、觸發條件、景點進度 | content/acts content/maps |
 | [content/dialogue](src/content/dialogue/CLAUDE.md) | 一段對話怎麼播 | content/acts |
 | [save](src/save/CLAUDE.md) | 存檔格式、檢查、轉版 | characters content/acts content/maps content/story core items |
+| [pwa](src/pwa/CLAUDE.md) | 離線能玩、換新版、加到主畫面 | 無 |
 | [render](src/render/CLAUDE.md) | 所有 3D 畫面：主題、立牌、建物、地形、鏡頭、後製 | characters content/maps core items |
 | [ui](src/ui/CLAUDE.md) | 介面：對話框、戰鬥面板、背包、選單、標題 | battle characters content/dialogue content/acts content/story core items render save |
 | [app](src/app/CLAUDE.md) | 把全部接起來：場面切換、輸入、何時存檔 | 全部 |
@@ -54,7 +55,7 @@
 
 - 跨模組只從對方的 `index.ts` 引用；同模組內直接引用檔案，不繞 `index.ts`。
 - 規則與資料（battle、characters、content、items、save、skills）不碰 Three.js 與瀏覽器，才能在 Node 測試。`app` 裡也只有 `app/main.ts` 能碰瀏覽器。
-- `app` 裡只有 `app/main.ts`、`app/field.ts` 真的載入 render 與 ui，`app/field.ts` 又只由 `app/main.ts` 載入；其餘用 `import type`。
+- `app` 裡只有 `app/main.ts`、`app/field.ts` 真的載入 render、ui 與 pwa，`app/field.ts` 又只由 `app/main.ts` 載入；其餘用 `import type`。
 - 場面（`app/modes/`）之間不互相引用。
 - 沒有循環。需要反方向的資料時，用參數或回呼傳進去，不要改允許表。
 

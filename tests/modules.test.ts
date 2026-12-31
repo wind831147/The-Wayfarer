@@ -14,12 +14,13 @@ const MAY_USE: Record<string, string[]> = {
   'content/story': ['content/acts', 'content/maps'],
   'content/dialogue': ['content/acts'],
   save: ['characters', 'content/acts', 'content/maps', 'content/story', 'core', 'items'],
+  pwa: [],
   render: ['characters', 'content/maps', 'core', 'items'],
   ui: ['battle', 'characters', 'content/dialogue', 'content/acts', 'content/story', 'core', 'items', 'render', 'save'],
-  app: ['battle', 'characters', 'content/dialogue', 'content/acts', 'content/maps', 'content/story', 'core', 'items', 'render', 'save', 'skills', 'ui'],
+  app: ['battle', 'characters', 'content/dialogue', 'content/acts', 'content/maps', 'content/story', 'core', 'items', 'pwa', 'render', 'save', 'skills', 'ui'],
 }
 /** 可以碰瀏覽器的地方；其餘都要能在 Node 直接測試。 */
-const BROWSER_OK = /^(core|render|ui)\/|^app\/main\.ts$/
+const BROWSER_OK = /^(core|pwa|render|ui)\/|^app\/main\.ts$/
 const BROWSER = /\b(document|window|globalThis|navigator|localStorage|sessionStorage|indexedDB|(?:request|cancel)AnimationFrame|matchMedia|getComputedStyle|(?:add|remove)EventListener|(?:HTML|SVG)\w*Element|Canvas\w+)\b|\bnew (Image|Audio|AudioContext|ResizeObserver)\b/g
 const SRC = resolve(import.meta.dirname, '../src')
 
@@ -84,7 +85,7 @@ const RULES = {
   // 這樣整個流程才能用空的畫面在 Node 測試，見 tests/support/play.ts
   'app 只有 main.ts 與 field.ts 載入畫面與介面，field.ts 只由 main.ts 載入': (s: Sources) => importsOf(s)
     .filter(({ file, target, typeOnly }) => moduleOf(file) === 'app' && file !== 'app/main.ts' && !typeOnly
-      && (target === 'app/field.ts' || (file !== 'app/field.ts' && (!target || ['render', 'ui'].includes(moduleOf(target)!)))))
+      && (target === 'app/field.ts' || (file !== 'app/field.ts' && (!target || ['pwa', 'render', 'ui'].includes(moduleOf(target)!)))))
     .map((i) => `${i.file} 對 ${i.path} 只能用 import type`),
 
   '場面之間不互相引用，也不引用 Game': (s: Sources) => importsOf(s)
@@ -95,7 +96,7 @@ const RULES = {
     .filter(({ file, target }) => !target && !BROWSER_OK.test(file) && moduleOf(file) !== 'app')
     .map((i) => `${i.file} → ${i.path}`),
 
-  '只有 core、render、ui 與 main.ts 碰瀏覽器': (s: Sources) => Object.entries(s).filter(([file]) => !BROWSER_OK.test(file))
+  '只有 core、pwa、render、ui 與 main.ts 碰瀏覽器': (s: Sources) => Object.entries(s).filter(([file]) => !BROWSER_OK.test(file))
     .flatMap(([file, code]) => [...withoutComments(code).replace(/'[^'\n]*'|"[^"\n]*"/g, "''").matchAll(BROWSER)].map((m) => `${file} 用到 ${m[1] ?? m[2]}`)),
 }
 
@@ -140,10 +141,10 @@ describe('規則真的擋得住', () => {
     ['場面之間不互相引用，也不引用 Game', 'app/modes/x.ts', "import { BattleMode } from './battle.ts'"],
     ['場面之間不互相引用，也不引用 Game', 'app/modes/x.ts', "import type { Game } from '../game.ts'"],
     ['規則與資料不用外部套件', 'content/maps/x.ts', 'import * as THREE from "three"'],
-    ['只有 core、render、ui 與 main.ts 碰瀏覽器', 'save/x.ts', "sessionStorage.getItem('a')"],
-    ['只有 core、render、ui 與 main.ts 碰瀏覽器', 'items/x.ts', 'const i = new Image()'],
-    ['只有 core、render、ui 與 main.ts 碰瀏覽器', 'battle/x.ts', "addEventListener('click', () => {})"],
-    ['只有 core、render、ui 與 main.ts 碰瀏覽器', 'app/x.ts', 'document.title = "a"'],
+    ['只有 core、pwa、render、ui 與 main.ts 碰瀏覽器', 'save/x.ts', "sessionStorage.getItem('a')"],
+    ['只有 core、pwa、render、ui 與 main.ts 碰瀏覽器', 'items/x.ts', 'const i = new Image()'],
+    ['只有 core、pwa、render、ui 與 main.ts 碰瀏覽器', 'battle/x.ts', "addEventListener('click', () => {})"],
+    ['只有 core、pwa、render、ui 與 main.ts 碰瀏覽器', 'app/x.ts', 'document.title = "a"'],
   ]
   it.each(cases)('%s：%s 寫 %j', (name, file, code) => {
     expect(RULES[name]({ ...SOURCES, [file]: code })).not.toEqual([])

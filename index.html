@@ -19,7 +19,14 @@
     <meta property="og:image:alt" content="夜裡的霧嶺村，娘提著燈籠走在前面，背著竹竿的小孩偷偷跟在後面" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#14262a" />
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'><rect x='2' y='1' width='4' height='6' fill='%23ff4d3d'/></svg>" />
+    <!-- 加到主畫面以後的樣子。iPhone 只看 apple- 開頭的這幾行 -->
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="48x48" href="./icons/favicon-48.png" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-180.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="不還客" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   </head>
   <body>
     <!-- 手機直著拿時 screen 整個轉 90 度；所有看得到的東西都放在裡面 -->
@@ -124,6 +131,7 @@
           <button id="title-settings">設定</button>
         </div>
         <p id="title-note"></p>
+        <p id="title-offline" hidden>可以離線玩</p>
       </main>
       <button id="ending" hidden><span id="ending-text"></span></button>
       <dialog id="system" aria-labelledby="system-title">

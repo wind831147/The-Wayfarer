@@ -16,7 +16,7 @@
 | `modes/ending.ts` | 最後一關做完的全黑畫面，按任意鍵回標題 |
 | `modes/{title,explore,dialogue,battle}.ts` | 標題、四季原型的走路、對話、戰鬥 |
 
-可以引用所有模組，但只有 `main.ts` 與 `field.ts` 真的載入 `render`、`ui`、Three.js，其餘用 `import type`。這樣 `tests/flow.test.ts` 才能在 Node 裡用空的畫面跑完整個流程。
+可以引用所有模組，但只有 `main.ts` 與 `field.ts` 真的載入 `render`、`ui`、`pwa`、Three.js，其餘用 `import type`。這樣 `tests/flow.test.ts` 才能在 Node 裡用空的畫面跑完整個流程。
 
 ## 場面怎麼切換
 

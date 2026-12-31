@@ -40,6 +40,8 @@ export class Game implements Director {
   readonly field: Field
   readonly hud: Hud
   readonly settings: Settings
+  /** 剛回到標題畫面。 */
+  onTitle: () => void = () => {}
   auto = false
   busy = false
   private readonly menu: Menu
@@ -202,6 +204,10 @@ export class Game implements Director {
     this.field.snap()
   }
 
+  get atTitle(): boolean {
+    return this.mode === this.title && !this.busy
+  }
+
   /** 進入標題畫面，背景是存檔所在的章節。 */
   showTitle(): void {
     const save = this.saves?.load() ?? { status: 'empty' as const }
@@ -211,6 +217,7 @@ export class Game implements Director {
     this.to(this.title)
     this.hud.toast()
     this.title.show(save)
+    this.onTitle()
   }
 
   private async toTitle(): Promise<void> {
