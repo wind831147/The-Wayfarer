@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { dirname, join, relative, resolve } from 'node:path'
+import { dirname, join, relative, resolve, sep } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 /** 模組 → 可以引用的模組。要改這張表之前，先讀根目錄 CLAUDE.md 的「模組」。 */
@@ -166,7 +166,7 @@ describe('給 AI 的說明', () => {
     const left = ['docs', '.claude'].map((dir) => join(root, dir)).filter((dir) => !existsSync(dir))
     const missing = (paths: string[], from: string[]) => paths.filter((path) => !from.some((dir) => {
       const target = resolve(dir, path)
-      return existsSync(target) || left.some((gone) => target.startsWith(`${gone}/`))
+      return existsSync(target) || left.some((gone) => target.startsWith(gone + sep))
     }))
     expect(missing([...text.matchAll(/\]\(([^)#]+)/g)].map((m) => m[1]), [here])).toEqual([])
     // 反引號裡的檔名從模組自己、src/ 或專案根目錄算起；單獨的 index.ts 是泛指各模組的入口
