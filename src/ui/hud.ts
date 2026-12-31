@@ -98,6 +98,11 @@ export class Hud {
     p.style.transform = `translate(${Math.round(prompt.x)}px, ${Math.round(prompt.y)}px) translate(-50%, -100%)`
   }
 
+  /** 對話框的上緣在畫面第幾個像素。 */
+  get dialogueTop(): number {
+    return el('dialogue').offsetTop
+  }
+
   setDialogue(d: Dialogue | null): void {
     document.body.classList.toggle('talking', d !== null)
     el('dialogue').hidden = d === null

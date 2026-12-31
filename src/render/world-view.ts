@@ -12,6 +12,7 @@ import type { SeasonTheme } from './theme.ts'
 import { themeFor } from './tones.ts'
 import type { Mats } from './town/build.ts'
 import { buildScenery } from './town/scenery.ts'
+import type { SeeThrough } from './town/see-through.ts'
 
 const MAX_LIGHTS = 6
 /** 四季的霧。 */
@@ -43,6 +44,7 @@ export class WorldView {
   private readonly lantern = new THREE.PointLight('#ff9f4a', 0, 14, 1)
   private readonly beacons: { material: THREE.Material & { opacity: number }; opacity: number; at: THREE.Vector3 }[] = []
   private readonly horizon: THREE.Group | null = null
+  private readonly seeThrough: SeeThrough | null = null
 
   constructor(map: GameMap, tone: Tone = 'qing') {
     this.map = map
@@ -74,8 +76,9 @@ export class WorldView {
 
     this.kit = { theme, ground: materials, tickers: [], lamps: [] }
     if (this.town) {
-      const { object, materials: mats, lamps, beacons } = buildScenery(map, theme.lamps > 0)
+      const { object, materials: mats, lamps, beacons, seeThrough } = buildScenery(map, theme.lamps > 0)
       this.materials = mats
+      this.seeThrough = seeThrough
       this.kit.lamps.push(...lamps)
       scene.add(object)
       object.updateMatrixWorld(true)
@@ -254,6 +257,11 @@ export class WorldView {
     const { near, far } = this.scene.fog as THREE.Fog
     const clear = THREE.MathUtils.smoothstep(far, 52, 70)
     for (const { material, opacity, at } of this.beacons) material.opacity = opacity * Math.max(clear, THREE.MathUtils.clamp((far - at.distanceTo(camera)) / (far - near), 0, 1))
+  }
+
+  /** 擋在鏡頭與這個人中間的東西變淡。 */
+  clearView(camera: THREE.PerspectiveCamera, feet: THREE.Vector3, height: number, dt: number): void {
+    this.seeThrough?.update(camera, feet, height, dt)
   }
 
   /** 天空與遠山跟著鏡頭走。 */

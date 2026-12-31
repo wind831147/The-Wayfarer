@@ -15,8 +15,8 @@ export interface ScreenPoint {
 
 /** 戰鬥時雙方離舞台中央的距離。 */
 const STANCE = 2.2
-/** 比武的面板佔掉畫面下方，人要往上挪這麼多才看得到。 */
-const PANEL = 0.26
+/** 離主角這麼近的人，算是同一個畫面裡的。 */
+const TOGETHER = 9
 /** 劇情裡的姿勢，畫出來是哪一種。 */
 const BODY: Record<Actor['pose'], BodyStance> = { stand: 'carry', crouch: 'crouch', sit: 'sit', bow: 'bow', guard: 'guard', lunge: 'strike' }
 
@@ -211,7 +211,6 @@ export class Field {
 
   /** 就地比武：兩個人站在原地，只套上動作。 */
   placeDuel(run: ActRun, foe: string, scene: BattleScene): void {
-    this.stage.raised = PANEL
     for (const [side, who, view] of [['hero', run.hero.who, this.player], ['enemy', foe, this.npcs.get(foe)!]] as const) {
       const { walker } = run.actor(who)
       const pose = scene.pose(side)
@@ -224,7 +223,6 @@ export class Field {
   }
 
   endDuel(): void {
-    this.stage.raised = 0
     for (const view of [this.player, ...this.npcs.values()]) view.glow(0)
   }
 
@@ -249,11 +247,20 @@ export class Field {
     this.stage.follow(this.focus, 0, true)
   }
 
+  /** 下方的面板從第 top 個像素開始：主角與身邊的人要整個露在上面。null 是沒有面板。 */
+  keepAbove(top: number | null): void {
+    if (!this.extras) return
+    const feet = this.player.object.position
+    const near = [...this.npcs].filter(([, v]) => v.object.visible && v.object.position.distanceTo(feet) < TOGETHER)
+    this.stage.keepAbove(top, [[this.playing, this.player] as const, ...near].map(([who, v]) => ({ feet: v.object.position, head: v.object.position.clone().setY(v.object.position.y + CHARACTERS[who].appearance.size[1]) })))
+  }
+
   /** 每次繪製前推進動畫與鏡頭。talking 是正在說話的人物。 */
   update(dt: number, talking: string | null): void {
     this.time += dt
     this.player.update(dt)
     this.stage.follow(this.focus, dt)
+    this.view.clearView(this.stage.camera, this.player.object.position, CHARACTERS[this.playing].appearance.size[1], dt)
     for (const [id, npc] of this.npcs) {
       if (npc.speed > 0) npc.update(dt)
       else npc.idle(this.time, id === talking)

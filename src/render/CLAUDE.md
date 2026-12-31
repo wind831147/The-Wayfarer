@@ -12,6 +12,7 @@
 | `town/paint.ts` | 霧嶺村的色階 `W` 與像素圖：葉叢、竹葉、茶、草、牆面、瓦、碑、樹皮 |
 | `town/build.ts` | 一張圖共用的材質 `createMats`、立牌合批 `Cards`、瓦頂、平房、竹叢、樟樹、`fuse`（同材質合併） |
 | `town/scenery.ts` | 照 `MapRecipe.builds` 把房屋、草木、擺設擺出來；窗燈、地圖外圍的竹林、草葉 |
+| `town/see-through.ts` | `SeeThrough`：近處的房子整棟變淡、竹葉在主角周圍讓開。新的高擺設要加進 `town/scenery.ts` 的 `TALL` |
 | `town/things.ts` | 劇情小物：茶杯、硯盒、竹竿、竹枝…，`kind` 對應 `content/story` 的 `things` |
 | `terrain.ts`、`textures.ts` | 地面與崖壁、地面圖磚 |
 | `sprites.ts` | 植物與石頭的像素立牌 `SPRITES` |
@@ -34,6 +35,7 @@
 
 ## 不能破壞的規則
 
+- **主角要看得到**：擋住他或佔掉畫面一成多的房子會變淡；下方有對話框或比武面板時用 `Stage.keepAbove`，鏡頭往上讓，兩個人整個露在上面。
 - 1 格＝24 像素（`PPU`），要更大就重畫，不放大。
 - 全場同時最多 6 盞點光源，數量固定；變動會重新編譯材質而卡頓。
 - 燈籠佔其中一盞，城鎮的窗燈最多五盞。燈籠照到的圈（`ActView`）只鋪在同一層地面，否則會沿崖壁拉出尖角。

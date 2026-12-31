@@ -31,10 +31,12 @@ export class DialogueMode implements Mode {
 
   draw(): void {
     this.game.hud.setDialogue(this.playing)
+    this.game.field.keepAbove(this.game.hud.dialogueTop)
   }
 
   exit(): void {
     this.game.hud.setDialogue(null)
+    this.game.field.keepAbove(null)
   }
 
   interact(): void {

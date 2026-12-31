@@ -51,6 +51,11 @@ export class ActPanel {
     }
   }
 
+  /** 大字面板的上緣在畫面第幾個像素。 */
+  get boutTop(): number {
+    return el('bout').offsetTop
+  }
+
   /** 到底了就停住：連按同一個方向一定停在同一個，不用看著畫面選。 */
   moveChoice(step: number): void {
     this.selected = step < 0 ? 'attack' : 'defend'

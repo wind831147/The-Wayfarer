@@ -95,8 +95,8 @@ export class Stage {
   private frame: Frame = { ...SEASON.field, near: 27, far: 50 }
   private from: { frame: Frame; look: THREE.Vector3 } | null = null
   private moved = 0
-  /** 畫面往上挪幾成高，讓下方的大面板不會蓋住人。 */
-  raised = 0
+  /** 畫面往上挪幾成高，讓下方的面板不會蓋住人：目標與現在。 */
+  private raised = 0
   private raise = 0
 
   constructor(container: HTMLElement) {
@@ -182,7 +182,9 @@ export class Stage {
     const [near, far] = direction.fog ?? (view?.fogRange ?? [27, 50]).map((d) => d - closer)
     // 直式螢幕放寬視角，否則左右看不到路
     const upright = this.camera.aspect < 1
-    return { ...lens, fov: upright ? lens.fov * 1.43 : lens.fov, distance: direction.dist ?? (upright && this.shot === 'battle' ? lens.distance * 1.35 : lens.distance), near, far }
+    // 拉近時對準的點也放低，人才留在畫面裡
+    const lift = direction.dist ? lens.lift * (direction.dist / lens.distance) : lens.lift
+    return { ...lens, lift, fov: upright ? lens.fov * 1.43 : lens.fov, distance: direction.dist ?? (upright && this.shot === 'battle' ? lens.distance * 1.35 : lens.distance), near, far }
   }
 
   /** 平滑跟隨；snap 用於換地圖時直接就位。 */
@@ -190,7 +192,8 @@ export class Stage {
     const { goal, from, look, direction } = this
     const aim = direction.look ?? target
     if (snap) this.from = null
-    this.raise = snap ? this.raised : THREE.MathUtils.lerp(this.raise, this.raised, 1 - Math.exp(-4 * dt))
+    // 讓開要快；對話一段接一段，回去慢一點才不會一直上下晃
+    this.raise = snap ? this.raised : THREE.MathUtils.lerp(this.raise, this.raised, 1 - Math.exp((this.raised > this.raise ? -8 : -2.2) * dt))
     if (from && !snap) {
       this.moved = Math.min(1, this.moved + dt / direction.seconds!)
       const k = THREE.MathUtils.smoothstep(this.moved, 0, 1)
@@ -203,6 +206,16 @@ export class Stage {
       else look.lerp(aim, 1 - Math.exp(-6 * dt))
     }
     this.place()
+  }
+
+  /** 下方的面板從畫面的第 top 個像素開始；鏡頭往上讓，people（每個人的腳與頭）才會整個露出來。null 是沒有面板。 */
+  keepAbove(top: number | null, people: { feet: THREE.Vector3; head: THREE.Vector3 }[]): void {
+    this.raised = 0
+    if (top === null) return
+    const y = (at: THREE.Vector3) => (1 - at.clone().project(this.camera).y) / 2 + this.raise
+    for (const { feet } of people) this.raised = Math.max(this.raised, y(feet) - top / this.height + 0.025)
+    // 頭不能反過來頂出畫面
+    for (const { head } of people) this.raised = Math.max(0, Math.min(this.raised, y(head) - 0.07))
   }
 
   private place(): void {

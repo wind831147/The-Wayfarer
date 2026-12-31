@@ -4,6 +4,7 @@ import { createRng, hash2, noise2 } from '../../core/index.ts'
 import { PPU, toTexture } from '../pixel.ts'
 import { bambooClump, box, camphorTree, Cards, createMats, fuse, house, type Mats, tileRoof, tube, type V3 } from './build.ts'
 import * as paint from './paint.ts'
+import { SeeThrough } from './see-through.ts'
 
 /** 房子的簷高。角色 2.3 格高，再低就碰頭。 */
 const EAVES = 3.4
@@ -15,6 +16,8 @@ export interface Scenery {
   beacons: THREE.Object3D[]
   /** 需要點光源的地方。 */
   lamps: { pos: THREE.Vector3; color: string; power: number }[]
+  /** 擋到主角的房子與竹葉會變淡。 */
+  seeThrough: SeeThrough
 }
 
 type Maker = (M: Mats, b: Build, seed: number) => THREE.Object3D
@@ -142,6 +145,9 @@ const FURNITURE: Partial<Record<BuildKind, Maker>> = {
   },
 }
 
+/** 高到會擋住人的擺設。 */
+const TALL = new Set<BuildKind>(['gate', 'wall', 'eaves'])
+
 /** 一團光暈，永遠朝著鏡頭。不吃霧，遠遠看也是一盞燈。 */
 export function halo(size: number, opacity: number, color = '#ffb45e'): THREE.Sprite {
   const canvas = document.createElement('canvas')
@@ -166,6 +172,7 @@ export function buildScenery(map: GameMap, night: boolean): Scenery {
   const object = new THREE.Group()
   const lamps: Scenery['lamps'] = []
   const beacons: THREE.Object3D[] = []
+  const seeThrough = new SeeThrough()
   const { builds = [], seed } = map.recipe
   const ground = (x: number, z: number) => map.height[map.idx(Math.min(map.w - 1, Math.max(0, Math.floor(x))), Math.min(map.d - 1, Math.max(0, Math.floor(z))))]
   const bushes = [0, 1, 2, 3].map((i) => new Cards(paint.teaBush(300 + i)))
@@ -180,7 +187,8 @@ export function buildScenery(map: GameMap, night: boolean): Scenery {
     if (b.kind === 'house') {
       const g = fuse(house(M, { w, d, h: EAVES, bays: b.bays ?? 'wdw', seed: seed + i, rise: 1.75 }))
       g.position.set(x + w / 2, y, z + d)
-      if (b.lit && night) lightWindows(g, b, lamps, beacons)
+      seeThrough.house(g)
+      if (b.lit && night) lightWindow(g, b, lamps, beacons)
       object.add(g)
     } else if (b.kind === 'bamboo') {
       const spots = []
@@ -201,21 +209,26 @@ export function buildScenery(map: GameMap, night: boolean): Scenery {
     } else {
       const g = fuse(FURNITURE[b.kind]!(M, b, i))
       g.position.set(x, y, z)
+      if (TALL.has(b.kind)) seeThrough.house(g)
       object.add(g)
       if (b.kind === 'garden') for (let cz = 0; cz < d; cz++) for (let cx = 0; cx < w; cx += 0.7) greens.add(x + cx + 0.3, y + 0.1, z + cz + 0.55, { scale: 0.55, tint: 0.95 })
     }
   })
-  object.add(...skirt(M, map))
-  object.add(...[...bushes, ...plumes, greens].map((c) => c.build()), ...undergrowth(map))
+  object.add(...skirt(M, map), ...plumes.map((c) => c.build()))
+  seeThrough.apply(object)
+  // 踩得過去的矮東西不會擋人
+  object.add(...[...bushes, greens].map((c) => c.build()), ...undergrowth(map))
   // 沒用到的立牌是空的，畫了會有警告
   for (const o of [...object.children]) if (o instanceof THREE.Mesh && !o.geometry.attributes.position.count) object.remove(o)
-  return { object, materials: M, lamps, beacons }
+  return { object, materials: M, lamps, beacons, seeThrough }
 }
 
-/** 窗裡點著燈。全村都睡了，只有這一盞。 */
-function lightWindows(g: THREE.Group, b: Build, lamps: Scenery['lamps'], beacons: THREE.Object3D[]): void {
+/** 一扇窗裡點著燈。全村都睡了，只有這一盞，遠遠看就是一個點。 */
+function lightWindow(g: THREE.Group, b: Build, lamps: Scenery['lamps'], beacons: THREE.Object3D[]): void {
   const [w, d] = b.size
-  const bays = b.bays ?? 'wdw'
+  const all = b.bays ?? 'wdw'
+  const only = all.lastIndexOf('w')
+  const bays = [...all].map((bay, i) => (bay === 'w' && i !== only ? 'p' : bay)).join('')
   const map = toTexture(paint.facadeGlow(w, EAVES, bays))
   const pane = new THREE.Mesh(new THREE.PlaneGeometry(w, EAVES), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }))
   pane.position.set(0, EAVES / 2, 0.03)
