@@ -1,7 +1,6 @@
 import { BALANCE, type Battle, type BattleScene, type Command, type Popup } from '../battle/index.ts'
 import { CHARACTERS, expToNext, type Intent, type Progress } from '../characters/index.ts'
 import type { Dialogue } from '../content/dialogue/index.ts'
-import type { ActRun } from '../content/acts/index.ts'
 import { type ChapterDef, CHAPTERS } from '../content/story/index.ts'
 import { ITEMS } from '../items/index.ts'
 import { nextUsable } from './cursor.ts'
@@ -81,12 +80,6 @@ export class Hud {
     card.classList.add('show')
   }
 
-  /** 照關卡走的時候：目標文字。null 是收起來。 */
-  setAct(run: ActRun | null): void {
-    const goal = run?.goal ?? ''
-    if (el('goal').textContent !== goal) el('goal').textContent = goal
-  }
-
   /** guard 為擋住出口的頭目名稱。 */
   setProgress(done: number, total: number, guard: string | null): void {
     el('progress').textContent = done === total ? (guard ? `景點全數造訪，${guard}擋住了出口` : '景點全數造訪，前往光柱') : `景點 ${done} / ${total}`
@@ -118,6 +111,11 @@ export class Hud {
       const who = d.line.speaker ? CHARACTERS[d.line.speaker] : null
       el('dialogue').classList.toggle('narration', !who)
       el('speaker').textContent = who?.name ?? ''
+      if (d.line.face) {
+        const face = document.createElement('em')
+        face.textContent = d.line.face
+        el('speaker').append(face)
+      }
       el('speaker').style.setProperty('--who', who?.appearance.color ?? 'transparent')
       // 螢幕報讀器一次讀整句，不跟著逐字更新
       el('line-full').textContent = who ? `${who.name}：${d.line.text}` : d.line.text

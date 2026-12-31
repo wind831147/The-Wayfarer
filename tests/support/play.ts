@@ -6,7 +6,7 @@ import type { Dialogue } from '../../src/content/dialogue/index.ts'
 import { type Pt, Walker } from '../../src/content/maps/index.ts'
 import { defaultSettings, type Input } from '../../src/core/index.ts'
 import { SAVE_KEY, type SaveData, SaveStore } from '../../src/save/index.ts'
-import type { Hud, Menu, SystemMenu, TitleScreen } from '../../src/ui/index.ts'
+import type { ActPanel, Hud, Menu, PictureView, SystemMenu, TitleScreen } from '../../src/ui/index.ts'
 
 /** 玩家按住的方向與跑步鍵。 */
 export interface Pad { dir: { x: number; z: number } | null; run: boolean }
@@ -37,14 +37,16 @@ export function start(save?: Partial<SaveData>) {
   const menu = stub<Menu>({ open: false } as Partial<Menu>)
   const system = stub<SystemMenu>({ open: false, settings: defaultSettings(false) } as Partial<SystemMenu>)
   const title = stub<TitleScreen>({})
+  const panel = stub<ActPanel>({ holding: false, running: false, selected: 'attack' })
+  const picture = stub<PictureView>({})
   const field = stub<Field>({ aboveNpc: () => ({ x: 0, y: 0 }), aboveFighter: () => ({ x: 0, y: 0 }) })
   const pad: Pad = { dir: null, run: false }
-  const input = { onPress: (code: string, fn: (e: KeyboardEvent) => void) => { keys.set(code, fn) }, direction: () => pad.dir, get running() { return pad.run } } as unknown as Input
-  const game = new Game({ session, field, hud, input, menu, system, title, saves, dev: true })
+  const input = { onPress: (code: string, fn: (e: KeyboardEvent) => void) => { keys.set(code, fn) }, direction: () => pad.dir, get running() { return pad.run }, holding: () => false } as unknown as Input
+  const game = new Game({ session, field, hud, panel, picture, input, menu, system, title, saves, dev: true })
   game.showTitle()
 
   const play = {
-    pad, game, session, title, system, menu, hud, calls, messages, written,
+    pad, panel, picture, game, session, title, system, menu, hud, calls, messages, written,
     /** 正在播的對話，格式是「段落 id:第幾句:已顯示的字」；沒有對話時是 null。 */
     get line() { return line },
     press: (code: string) => keys.get(code)!({ preventDefault: () => {} } as KeyboardEvent),

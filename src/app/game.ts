@@ -1,14 +1,15 @@
-import type { Passage } from '../content/acts/index.ts'
-import { CHAPTERS, type EnemyPlacement, type StoryTrigger } from '../content/story/index.ts'
+import { keepsakeFlag, type Passage, type PictureDef } from '../content/acts/index.ts'
+import { CHAPTERS, type EnemyPlacement, KEEPSAKES, type StoryTrigger } from '../content/story/index.ts'
 import type { Input, Settings } from '../core/index.ts'
 import type { SaveData, SaveStore } from '../save/index.ts'
-import type { Hud, Menu, SystemMenu, TitleScreen } from '../ui/index.ts'
+import type { ActPanel, Hud, Menu, PictureView, SystemMenu, TitleScreen } from '../ui/index.ts'
 import type { Field } from './field.ts'
 import { BattleMode } from './modes/battle.ts'
 import { DialogueMode } from './modes/dialogue.ts'
 import { ExploreMode } from './modes/explore.ts'
 import { ActMode } from './modes/act.ts'
 import type { Action, Director, Mode } from './modes/mode.ts'
+import { PictureMode } from './modes/picture.ts'
 import { TitleMode } from './modes/title.ts'
 import type { Session } from './session.ts'
 
@@ -17,6 +18,8 @@ export interface Parts {
   session: Session
   field: Field
   hud: Hud
+  panel: ActPanel
+  picture: PictureView
   input: Input
   menu: Menu
   system: SystemMenu
@@ -42,11 +45,12 @@ export class Game implements Director {
   private readonly title: TitleMode
   private readonly explore: ExploreMode
   private readonly acting: ActMode
+  private readonly picture: PictureMode
   private readonly dialogue = new DialogueMode(this)
   private readonly battle = new BattleMode(this)
   private mode: Mode
 
-  constructor({ session, field, hud, input, menu, system, title, saves, dev }: Parts) {
+  constructor({ session, field, hud, panel, picture, input, menu, system, title, saves, dev }: Parts) {
     this.session = session
     this.field = field
     this.hud = hud
@@ -56,7 +60,8 @@ export class Game implements Director {
     this.saves = saves
     this.title = new TitleMode(title)
     this.mode = this.explore = new ExploreMode(this, input)
-    this.acting = new ActMode(this, input)
+    this.acting = new ActMode(this, input, panel)
+    this.picture = new PictureMode(picture)
     this.bind(input, title, dev)
   }
 
@@ -71,9 +76,12 @@ export class Game implements Director {
     menu.onClose = () => this.save()
 
     press(['KeyE', 'Space', 'Enter'], hud.onInteract = () => this.interact())
-    press(['KeyI', 'KeyB'], hud.onMenu = () => this.toggleBag())
-    press(['KeyA', 'ArrowLeft', 'KeyW', 'ArrowUp'], () => this.mode.moveCursor?.(-1))
-    press(['KeyD', 'ArrowRight', 'KeyS', 'ArrowDown'], () => this.mode.moveCursor?.(1))
+    press(['KeyI', 'KeyB'], hud.onMenu = () => { if (!this.review()) this.toggleBag() })
+    system.onPicture = () => this.review()
+    press(['KeyA', 'ArrowLeft'], () => this.mode.moveCursor?.(-1))
+    press(['KeyD', 'ArrowRight'], () => this.mode.moveCursor?.(1))
+    press(['KeyW', 'ArrowUp'], () => this.mode.moveCursor?.(-1, true))
+    press(['KeyS', 'ArrowDown'], () => this.mode.moveCursor?.(1, true))
     press(['Escape'], (e) => {
       if (this.mode.cancel) this.mode.cancel()
       else if (this.can('system')) {
@@ -107,7 +115,22 @@ export class Game implements Director {
   }
 
   private openSystem(): void {
-    if (this.can('system') && !this.busy) this.system.show(false)
+    if (this.can('system') && !this.busy) this.system.show(false, this.owned.some((k) => k.picture))
+  }
+
+  /** 已經拿到的隨身東西。 */
+  private get owned() {
+    const { run } = this.session
+    return run ? Object.entries(KEEPSAKES).filter(([id]) => run.flags[keepsakeFlag(id)]).map(([, k]) => k) : []
+  }
+
+  /** 重看拿到的圖；沒有圖或現在不能看，回傳 false。 */
+  private review(): boolean {
+    const picture = this.owned.find((k) => k.picture)?.picture
+    if (!picture || this.busy || !this.can('picture')) return false
+    this.picture.begin(picture, () => this.walk(), true)
+    this.to(this.picture)
+    return true
   }
 
   private toggleBag(): void {
@@ -254,6 +277,18 @@ export class Game implements Director {
       this.walk()
       then()
     })
+  }
+
+  show(picture: PictureDef, then: () => void): void {
+    this.picture.begin(picture, () => {
+      this.walk()
+      then()
+    })
+    this.to(this.picture)
+  }
+
+  gain(keepsake: string): void {
+    this.hud.toast(`拿到了${KEEPSAKES[keepsake].name}`)
   }
 
   private speak(passage: Passage, done: () => void): void {

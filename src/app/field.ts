@@ -4,7 +4,7 @@ import { CHARACTERS } from '../characters/index.ts'
 import type { Actor } from '../content/acts/index.ts'
 import type { GameMap, Pt, Walker } from '../content/maps/index.ts'
 import type { EnemyPlacement } from '../content/story/index.ts'
-import { CharacterView, type Stage, WorldView } from '../render/index.ts'
+import { ActView, CharacterView, type Stage, WorldView } from '../render/index.ts'
 import { HERO, type Session } from './session.ts'
 
 /** 畫面上的位置，單位是 CSS 像素。 */
@@ -28,6 +28,8 @@ export class Field {
   private readonly npcs = new Map<string, CharacterView>()
   private readonly enemies = new Map<string, CharacterView>()
   private view!: WorldView
+  /** 照關卡走時多畫的東西。 */
+  private extras: ActView | null = null
   private map!: GameMap
   /** 戰鬥中的對手。 */
   private foe: EnemyPlacement | null = null
@@ -57,6 +59,8 @@ export class Field {
     this.map = session.walker.map
     this.view = new WorldView(this.map)
     this.view.scene.add(this.player.object)
+    this.extras = run && new ActView(this.map)
+    if (this.extras) this.view.scene.add(this.extras.object)
     this.npcs.clear()
     for (const [who, actor] of run?.cast ?? []) this.npcs.set(who, this.stand(who, actor.walker.cell))
     for (const { character, at } of session.chapter.npcs) this.npcs.set(character, this.stand(character, at))
@@ -94,11 +98,19 @@ export class Field {
     this.focus.copy(this.player.object.position)
     this.focus.y += 0.6
     if (!run) return
+    this.dress(this.player, run.hero)
     for (const [who, view] of this.npcs) {
       const actor: Actor | undefined = run.cast.get(who)
       view.object.visible = !!actor
-      if (actor) this.put(view, actor.walker, alpha)
+      if (!actor) continue
+      this.put(view, actor.walker, alpha)
+      this.dress(view, actor)
     }
+    this.extras!.update(this.time, run.ring, run.marks)
+  }
+
+  private dress(view: CharacterView, { angle, pose }: Actor): void {
+    view.face(angle, pose === 'crouch' || pose === 'sit')
   }
 
   private put(view: CharacterView, { x, z, prevX, prevZ, map }: Walker, alpha: number): void {
@@ -198,6 +210,27 @@ export class Field {
     return this.above(this.battleSpot(side), side === 'hero' ? HERO.id : this.foe!.character, gap)
   }
 
+  /** 照關卡走時，某個人的頭頂；主角也可以。人不在場上就放在主角頭上。 */
+  aboveActor(who: string): ScreenPoint {
+    const view = this.npcs.get(who) ?? this.player
+    return this.above(view.object.position, this.npcs.has(who) ? who : this.playing, 0.35)
+  }
+
+  /** 從主角往畫面上這一點走的方向；點在腳邊回傳 null。 */
+  heading(x: number, y: number): { x: number; z: number } | null {
+    const feet = this.player.object.position
+    this.aim(x, y)
+    const at = this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -feet.y), new THREE.Vector3())
+    if (!at) return null
+    const [dx, dz] = [at.x - feet.x, at.z - feet.z]
+    const far = Math.hypot(dx, dz)
+    return far < 0.4 ? null : { x: dx / far, z: dz / far }
+  }
+
+  private aim(x: number, y: number): void {
+    this.raycaster.setFromCamera(new THREE.Vector2((x / this.stage.width) * 2 - 1, 1 - (y / this.stage.height) * 2), this.stage.camera)
+  }
+
   private above(feet: THREE.Vector3, character: string, gap: number): ScreenPoint {
     const p = feet.clone()
     p.y += CHARACTERS[character].appearance.size[1] + gap
@@ -207,8 +240,7 @@ export class Field {
 
   /** 畫面上這一點是哪一格，以及是否點在某個 NPC 身上；沒點到地面回傳 null。 */
   pick(x: number, y: number): { at: Pt; npc: string | null } | null {
-    const ndc = new THREE.Vector2((x / this.stage.width) * 2 - 1, 1 - (y / this.stage.height) * 2)
-    this.raycaster.setFromCamera(ndc, this.stage.camera)
+    this.aim(x, y)
     const hit = this.raycaster.intersectObject(this.view.ground)[0]
     if (!hit) return null
     const at: Pt = [Math.floor(hit.point.x), Math.floor(hit.point.z)]

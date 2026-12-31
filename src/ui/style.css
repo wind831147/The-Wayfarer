@@ -194,8 +194,77 @@ kbd { font: 600 12px ui-monospace, monospace; padding: 2px 6px; border: 1px soli
 /* 跳章與自動行走只給開發版 */
 body:not(.dev) :is(#chapters, #auto) { display: none; }
 
-/* ── 照關卡走 ── */
+/* ── 照關卡走：紙與墨 ── */
 
-#goal { position: fixed; top: 18px; left: 22px; margin: 0; font-size: 20px; pointer-events: none; }
+body.story { --paper: #f1ecde; --sumi: #1c2124; --seal: #a8322a; }
+body.story :is(#status, #open-menu, #controls .hint) { display: none; }
+body.story #controls { top: 20px; bottom: auto; left: auto; right: 24px; }
+body.story :is(#open-system, #run-toggle, #deed, #bout button, #picture button, .paper) {
+  color: var(--sumi); background: var(--paper); border: 1px solid rgb(28 33 36 / 0.45); box-shadow: 0 2px 10px rgb(0 0 0 / 0.28);
+}
+body.story button:focus-visible { outline-color: var(--seal); }
+
+#goal {
+  position: fixed; top: 20px; left: 24px; padding: 7px 20px 8px 18px; font-size: 21px; pointer-events: none;
+  color: #1c2124; background: rgb(241 236 222 / 0.92); border-left: 5px solid #a8322a; box-shadow: 0 2px 10px rgb(0 0 0 / 0.28);
+}
 #goal:empty { display: none; }
-body.story #status { display: none; }
+#dark { position: fixed; inset: 0; background: #07090d; opacity: 0; transition: opacity 0.14s; pointer-events: none; }
+
+#floats { position: fixed; inset: 0; pointer-events: none; }
+.float {
+  position: absolute; top: 0; left: 0; width: max-content; max-width: min(20em, calc(100vw - 24px)); padding: 6px 16px 7px; font-size: 23px; line-height: 1.4;
+  color: #1c2124; background: rgb(241 236 222 / 0.94); border-radius: 2px; box-shadow: 0 2px 10px rgb(0 0 0 / 0.3); animation: appear 0.18s ease-out; transition: opacity 0.25s;
+}
+.float::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 13px; height: 13px; margin-left: -7px; background: inherit; transform: rotate(45deg); }
+.float.big { padding: 2px 18px 6px; font-size: 40px; font-weight: 700; }
+.float.leaving { opacity: 0; }
+@keyframes appear { from { opacity: 0; } }
+
+/* 系統提示與按鍵固定在畫面下方中央直排，不和頭上的浮字搶位置 */
+#act-foot { position: fixed; left: 50%; bottom: 44px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 14px; }
+#lesson { padding: 8px 26px 9px; font-size: 24px; white-space: nowrap; color: #f1ecde; background: rgb(28 33 36 / 0.86); border-block: 1px solid rgb(241 236 222 / 0.45); animation: appear 0.2s; }
+#lesson.again { animation: lesson-again 0.9s ease-in-out; }
+@keyframes lesson-again { 0%, 60% { background: #a8322a; transform: scale(1.06); } 100% { transform: none; } }
+#lesson b { padding: 0 3px; font-weight: 700; color: #ffd9a0; }
+#meter { width: 260px; height: 12px; background: rgb(28 33 36 / 0.7); border: 1px solid rgb(241 236 222 / 0.6); }
+#meter i { display: block; height: 100%; background: #f1ecde; transform-origin: left; }
+#deed { position: relative; display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 0 30px; font-size: 27px; font-weight: 700; overflow: hidden; touch-action: none; animation: appear 0.15s; }
+#deed > :not(i) { position: relative; }
+#deed kbd, #run-toggle kbd { font-size: 14px; }
+#deed-fill { position: absolute; inset: 0; background: rgb(168 50 42 / 0.4); transform-origin: left; }
+#run-toggle { position: fixed; right: 24px; bottom: 28px; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 20px; font-size: 20px; }
+body.story #run-toggle[aria-pressed='true'] { color: var(--paper); background: var(--seal); }
+
+/* 動作描述是玩家學會的地方，字要大 */
+#bout { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); width: min(820px, calc(100vw - 28px)); padding: 22px 28px 20px; color: #1c2124; background: #f1ecde; border-top: 5px solid #1c2124; box-shadow: 0 4px 26px rgb(0 0 0 / 0.45); z-index: 1; }
+#bout-text { min-height: 1.5em; margin-bottom: 14px; font-size: clamp(26px, 3.6vw, 40px); font-weight: 700; line-height: 1.4; text-align: center; }
+#bout-text.result { color: #a8322a; }
+#bout-commands { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+body.story #bout button { display: flex; align-items: center; justify-content: center; gap: 16px; min-height: 84px; padding: 4px 16px; font-size: 27px; font-weight: 700; box-shadow: none; }
+#bout svg { width: 62px; height: 74px; }
+body.story #bout button.selected { background: #e2d8bd; border-color: var(--seal); box-shadow: inset 0 0 0 2px var(--seal); }
+#bout button:disabled { cursor: default; opacity: 0.45; }
+#bout button:disabled.selected { opacity: 1; }
+
+#picture { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 18px; background: rgb(12 13 16 / 0.82); }
+#picture-sheet {
+  display: grid; grid-template: repeat(2, 1fr) / repeat(4, 1fr) 0.62fr; gap: 8px; width: min(900px, calc(100vw - 36px), 118vh); aspect-ratio: 1.86; padding: 26px;
+  background: radial-gradient(circle at 18% 20%, #e9dcb8, transparent 45%), radial-gradient(circle at 85% 80%, #cfbb8d, transparent 50%), #e0d0a6; box-shadow: 0 8px 50px rgb(0 0 0 / 0.6), inset 0 0 60px rgb(120 86 40 / 0.35);
+}
+#picture-sheet .signature { grid-area: 1 / 5 / 3 / 6; }
+body.story #picture-sheet button { display: grid; place-content: center; min-height: 0; padding: 4px; color: #1c2124; background: none; border: 1px solid rgb(70 50 24 / 0.28); box-shadow: none; opacity: 0.42; transition: opacity 0.2s; }
+#picture-sheet svg { width: 100%; height: 100%; max-height: 24vh; font-family: inherit; }
+body.story #picture-sheet button.seen { opacity: 0.75; }
+body.story #picture-sheet button.at { opacity: 1; outline: 3px solid var(--seal); background: rgb(255 250 230 / 0.5); }
+#picture-text { min-height: 1.5em; font-size: clamp(25px, 3.2vw, 34px); font-weight: 700; text-align: center; color: #f1ecde; }
+#picture-buttons { display: flex; gap: 14px; min-height: 50px; }
+#picture-buttons button { display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 22px; font-size: 20px; }
+
+body.story #dialogue { width: min(1000px, calc(100vw - 28px)); min-height: 156px; padding: 20px 36px 24px; color: var(--sumi); background: var(--paper); border: 0; border-top: 5px solid var(--sumi); box-shadow: 0 4px 26px rgb(0 0 0 / 0.45); }
+body.story #speaker { font-size: 21px; color: var(--seal); }
+body.story #line { font-size: clamp(24px, 2.9vw, 32px); line-height: 1.5; }
+body.story .narration #line { font-size: clamp(22px, 2.5vw, 28px); padding-top: 26px; color: #4a5052; }
+body.story #next { background: var(--seal); }
+body.story #speaker em { font-style: normal; font-size: 17px; color: #5d6568; }
+body.story #toast { color: var(--paper); background: rgb(28 33 36 / 0.88); font-size: 22px; bottom: auto; top: 92px; }

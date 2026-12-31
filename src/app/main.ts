@@ -3,7 +3,7 @@ import { CHAPTERS } from '../content/story/index.ts'
 import { browserStorage, Input, loadSettings, startLoop } from '../core/index.ts'
 import { Stage } from '../render/index.ts'
 import { SaveStore } from '../save/index.ts'
-import { Hud, Menu, SystemMenu, TitleScreen } from '../ui/index.ts'
+import { ActPanel, Hud, Menu, PictureView, SystemMenu, TitleScreen } from '../ui/index.ts'
 import { Field } from './field.ts'
 import { Game } from './game.ts'
 import { Session } from './session.ts'
@@ -26,8 +26,10 @@ function boot(): void {
   system.onChange = (s) => stage.apply(s)
 
   const session = new Session()
+  const input = new Input()
+  input.watch(stage.renderer.domElement)
   const game = new Game({
-    session, system, field: new Field(stage), input: new Input(), hud: new Hud(), menu: new Menu(session.progress), title: new TitleScreen(),
+    session, system, field: new Field(stage), input, hud: new Hud(), panel: new ActPanel(), picture: new PictureView(), menu: new Menu(session.progress), title: new TitleScreen(),
     dev, saves: map || act ? null : new SaveStore(storage),
   })
   stage.renderer.domElement.addEventListener('pointerdown', (e) => game.click(e.clientX, e.clientY))

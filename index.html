@@ -14,7 +14,32 @@
       <p id="progress"></p>
       <p id="vital-line"></p>
     </header>
-    <p id="goal"></p>
+    <section id="act" hidden>
+      <div id="dark"></div>
+      <p id="goal"></p>
+      <div id="floats"></div>
+      <div id="act-foot">
+        <p id="lesson" role="status"></p>
+        <div id="meter"><i id="meter-fill"></i></div>
+        <button id="deed" tabindex="-1"><i id="deed-fill"></i><kbd>E</kbd><span id="deed-label"></span></button>
+      </div>
+      <button id="run-toggle" tabindex="-1" aria-pressed="false"><kbd>Shift</kbd><span>跑</span></button>
+    </section>
+    <section id="bout" aria-label="對練" hidden>
+      <p id="bout-text" aria-live="polite"></p>
+      <div id="bout-commands">
+        <button id="bout-attack"><span>攻擊</span></button>
+        <button id="bout-defend"><span>防禦</span></button>
+      </div>
+    </section>
+    <section id="picture" aria-label="圖" hidden>
+      <div id="picture-sheet"></div>
+      <p id="picture-text" aria-live="polite"></p>
+      <div id="picture-buttons">
+        <button id="picture-next" tabindex="-1"><kbd>E</kbd><span>下一格</span></button>
+        <button id="picture-close" tabindex="-1"><kbd>Esc</kbd><span>收起來</span></button>
+      </div>
+    </section>
     <nav id="chapters" aria-label="切換章節"></nav>
     <footer id="controls">
       <button id="auto" aria-pressed="false"><kbd>P</kbd><span id="auto-label">自動走完全程</span></button>
@@ -77,6 +102,7 @@
     <dialog id="system" aria-labelledby="system-title">
       <h2 id="system-title">選單</h2>
       <button id="system-close"><span id="system-close-label">繼續遊戲</span></button>
+      <button id="system-picture" hidden>看小人圖</button>
       <div id="settings"></div>
       <button id="to-title">存檔並回到標題</button>
     </dialog>

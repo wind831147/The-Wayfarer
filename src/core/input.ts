@@ -8,6 +8,8 @@ const KEYS: Record<string, [number, number]> = {
 export class Input {
   private held = new Set<string>()
   private listeners = new Map<string, (e: KeyboardEvent) => void>()
+  /** 滑鼠或手指正按在畫面的哪裡；沒按是 null。要先呼叫 watch()。 */
+  pointer: { x: number; y: number } | null = null
 
   constructor() {
     window.addEventListener('keydown', (e) => {
@@ -20,7 +22,20 @@ export class Input {
     })
     window.addEventListener('keyup', (e) => this.held.delete(e.code))
     // 切換視窗時不會收到 keyup，必須清空以免角色自己一直走
-    window.addEventListener('blur', () => this.held.clear())
+    window.addEventListener('blur', () => { this.held.clear(); this.pointer = null })
+  }
+
+  /** 在這個元素上按下去才算；按著拖出去也還算。 */
+  watch(target: HTMLElement): void {
+    const at = (e: PointerEvent) => ({ x: e.clientX, y: e.clientY })
+    target.addEventListener('pointerdown', (e) => { this.pointer = at(e) })
+    window.addEventListener('pointermove', (e) => { if (this.pointer) this.pointer = at(e) })
+    for (const end of ['pointerup', 'pointercancel'] as const) window.addEventListener(end, () => { this.pointer = null })
+  }
+
+  /** 這些鍵有沒有哪一個正按著。 */
+  holding(...codes: string[]): boolean {
+    return codes.some((code) => this.held.has(code))
   }
 
   onPress(code: string, fn: (e: KeyboardEvent) => void): void {
@@ -28,7 +43,7 @@ export class Input {
   }
 
   get running(): boolean {
-    return this.held.has('ShiftLeft') || this.held.has('ShiftRight')
+    return this.holding('ShiftLeft', 'ShiftRight')
   }
 
   /** 正規化後的移動方向，沒有輸入時為 null。 */

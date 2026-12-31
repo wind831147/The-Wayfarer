@@ -1,39 +1,45 @@
 import { GameMap, MAPS, type Pt } from '../maps/index.ts'
+import type { ActFloor, Activity, Controls, DrillPanel, DriveOptions, Float, Hint, Mark, Prompt, Ring } from './activity.ts'
 import { Actor } from './actor.ts'
+import { Drill } from './drill.ts'
 import { linesFor, meets } from './flags.ts'
-import type { Flags, ActDef, Passage, Step, Zone } from './types.ts'
-
-/** 這一格玩家做了什麼。 */
-export interface Controls {
-  dir: { x: number; z: number } | null
-  /** 按著跑步鍵。 */
-  run: boolean
-}
+import { Follow } from './follow.ts'
+import { Points } from './points.ts'
+import { Race } from './race.ts'
+import { Count, press, stance } from './simple.ts'
+import type { ActDef, CameraView, Fence, Flags, Passage, PictureDef, Step } from './types.ts'
+import { inZone } from './zone.ts'
 
 /** 要由畫面那邊接手的事；做完呼叫 resume()。 */
 export type Request =
   | { ask: 'say'; passage: Passage }
+  | { ask: 'picture'; picture: PictureDef }
   /** 這一關結束。 */
   | { ask: 'next' }
 
-/** 要持續好幾格的一件事。update 回傳 true 就是做完了。 */
-export interface Activity {
-  update(dt: number, controls: Controls): boolean
-}
+/** nested 是某一步中途插進來的，做完要回到那一步，不是換下一步。 */
+interface Frame { steps: Step[]; i: number; activity: Activity | null; nested?: boolean }
 
-interface Frame { steps: Step[]; i: number; activity: Activity | null }
-
-const HALT: Controls = { dir: null, run: false }
+const HALT: Controls = { dir: null, run: false, press: false, hold: false, choice: null }
 /** 走路時和別人至少隔這麼遠，不會穿過去。 */
 const ELBOW = 0.75
+/** 同一句浮字至少隔這麼久才再說一次。 */
+const NAG = 3.2
+/** 「走了三步」是幾格。 */
+const THREE_STEPS = 2
+/** 提示亮了這麼久還沒照做，再亮一次。 */
+const REMIND = 2
 
-export const inZone = ([[x, z], [w, d]]: Zone, px: number, pz: number): boolean => px >= x && px < x + w && pz >= z && pz < z + d
+/** 浮字停多久：兩秒，長的句子多一點。 */
+export const floatTime = (text: string): number => Math.max(2, 0.9 + text.length * 0.16)
+/** 拿到隨身的東西，記成這個旗標。 */
+export const keepsakeFlag = (id: string): string => `got_${id}`
 
 /**
  * 正在玩的一關：照順序做每一件事，記住人在哪、目標是什麼。
  * 只有規則，不碰畫面，所以整關可以在 Node 裡從頭跑到尾。
  */
-export class ActRun {
+export class ActRun implements ActFloor {
   readonly def: ActDef
   readonly map: GameMap
   readonly flags: Flags
@@ -46,8 +52,29 @@ export class ActRun {
   request: Request | null = null
   /** 上一格玩家能不能自己走。 */
   free = false
+  floats: Float[] = []
+  hint: Hint | null = null
+  prompt: Prompt | null = null
+  marks: Mark[] = []
+  ring: Ring | null = null
+  drill: DrillPanel | null = null
+  meter: number | null = null
+  dark = 0
+  view: CameraView | null = null
+  readonly sounds: string[] = []
+  /** 剛拿到的隨身東西，等畫面報出來。 */
+  readonly gained: string[] = []
+
   private readonly speed: { walk: number; run: number }
   private readonly frames: Frame[]
+  private fences: Fence[] = []
+  private waiting: Float[] = []
+  private readonly later: { left: number; who: string; text: string }[] = []
+  private readonly nagged = new Map<string, number>()
+  /** 目前的提示要怎麼收：走幾格、跑幾格，或還剩幾秒。 */
+  private lesson: { until: 'walk' | 'run' | 'time'; left: number; shown: number } | null = null
+  private toldNoRun = false
+  private clock = 0
 
   /** before 是緊接著的上一關，主角與還在場上的人留在原地。 */
   constructor(def: ActDef, flags: Flags, speed: { walk: number; run: number }, before?: ActRun) {
@@ -58,6 +85,9 @@ export class ActRun {
     this.hero = before?.hero ?? new Actor(this.map, def.hero)
     for (const stand of def.cast) this.cast.set(stand.who, before?.cast.get(stand.who) ?? new Actor(this.map, stand))
     this.things = new Set((def.things ?? []).filter((t) => !t.hidden).map((t) => t.id))
+    this.goal = before?.goal ?? ''
+    this.floats = before?.floats ?? []
+    this.view = before?.view ?? null
     this.frames = [{ steps: def.steps, i: 0, activity: null }]
     // 開頭的目標、站位馬上生效，亮起來就是對的樣子
     this.advance()
@@ -70,12 +100,19 @@ export class ActRun {
   update(dt: number, controls: Controls = HALT): void {
     this.free = false
     if (this.request) return
+    this.clock += dt
+    this.prompt = null
     this.hero.walker.hold()
     for (const actor of this.cast.values()) actor.update(dt)
+    this.speak(dt)
+    this.teach(dt)
     const frame = this.frames.at(-1)!
     if (frame.activity) {
       if (!frame.activity.update(dt, controls)) return
       frame.activity = null
+      // 最後一刻插進來的步驟要先做完
+      if (this.frames.at(-1) !== frame) { frame.i++; return }
+      this.prompt = null
       frame.i++
     }
     this.advance()
@@ -94,10 +131,67 @@ export class ActRun {
     for (const actor of [this.hero, ...this.cast.values()]) actor.walker.hold()
   }
 
-  /** 玩家點了地上的一格。現在不能走、或走不到，回傳 false。 */
-  goTo(at: Pt): boolean {
-    return this.free && this.hero.walker.goTo(at)
+  /** 玩家點了地上的一點：點到可以做事的地方，就走過去做。現在不能走、或走不到，回傳 false。 */
+  tap(x: number, z: number): boolean {
+    if (!this.free) return false
+    const { activity } = this.frames.at(-1)!
+    const at: Pt = (activity instanceof Points && activity.tap(x, z)) || [Math.floor(x), Math.floor(z)]
+    return this.hero.walker.goTo(at)
   }
+
+  // ── 給步驟用的 ──
+
+  float(who: string, text: string, big = false): void {
+    const last = this.nagged.get(text)
+    if (!big && last !== undefined && this.clock - last < NAG) return
+    this.nagged.set(text, this.clock)
+    const next = { who, text, left: big ? 1.1 : floatTime(text), big }
+    if (big) this.floats = [...this.floats.filter((f) => f.who !== who), next]
+    else this.waiting.push(next)
+    this.release()
+  }
+
+  hush(): void {
+    this.floats = []
+    this.waiting = []
+    this.nagged.clear()
+  }
+
+  show(...things: string[]): void {
+    for (const id of things) this.things.add(id)
+  }
+
+  drive(dt: number, { dir, run }: Controls, { pace, block }: DriveOptions = {}): void {
+    const { walker } = this.hero
+    const { x: fromX, z: fromZ } = walker
+    this.free = true
+    if (run && !this.def.run && this.def.noRun && !this.toldNoRun && (dir || walker.following)) {
+      this.toldNoRun = true
+      this.float(this.hero.who, this.def.noRun)
+    }
+    walker.update(dt, dir, pace !== undefined ? Math.min(pace, this.speed.walk) : run && this.def.run ? this.speed.run : this.speed.walk)
+    if (!walker.moving) return
+    const no = block?.(walker.x, walker.z, fromX, fromZ)
+    const fence = this.fences.find(({ zone, keep }) => inZone(zone, walker.x, walker.z) !== !!keep && inZone(zone, fromX, fromZ) === !!keep)
+    if (no) this.float(this.hero.who, no)
+    else if (fence) this.float(fence.who, fence.text)
+    this.hero.faceForward()
+    if (no || fence || this.bumped()) this.stepBack()
+    else if (this.lesson && this.lesson.until !== 'time' && (this.lesson.until === 'walk' || (run && this.def.run))) this.lesson.left -= Math.hypot(walker.x - fromX, walker.z - fromZ)
+  }
+
+  tell(text: string | null): void {
+    this.hint = text === null ? null : { text, flash: 0 }
+    this.lesson = null
+  }
+
+  perform(steps: Step[]): void {
+    if (!steps.length) return
+    this.frames.push({ steps, i: 0, activity: null, nested: true })
+    this.advance()
+  }
+
+  // ── 進行 ──
 
   /** 一直做到需要等的那一件。 */
   private advance(): void {
@@ -111,7 +205,9 @@ export class ActRun {
         if (this.frames.length === depth) frame.i++
       } else if (this.frames.length > 1) {
         this.frames.pop()
-        this.frames.at(-1)!.i++
+        if (frame.nested) {
+          if (this.frames.at(-1)!.activity) return
+        } else this.frames.at(-1)!.i++
       } else this.request = { ask: 'next' }
     }
   }
@@ -125,35 +221,27 @@ export class ActRun {
       case 'flag':
         Object.assign(this.flags, step.set)
         return null
-      case 'say': {
-        const lines = linesFor(step.passage.lines, this.flags)
-        if (lines.length) this.request = { ask: 'say', passage: { id: step.passage.id, lines } }
-        return null
-      }
+      case 'say': return this.say(step.passage)
       case 'wait': {
         let left = step.seconds
         return { update: (dt) => (left -= dt) <= 1e-9 }
       }
       case 'thing':
-        for (const id of step.show ?? []) this.things.add(id)
+        this.show(...(step.show ?? []))
         for (const id of step.hide ?? []) this.things.delete(id)
         return null
-      case 'move': {
-        const actor = this.actor(step.who)
-        let there = false
-        actor.travel(step.stops, step.speed ?? this.speed.walk, () => {
-          there = true
-          if (step.face) actor.turn(step.face)
-          if (step.leave) this.cast.delete(step.who)
-        })
-        const waiting: Activity = { update: (dt) => { if (actor === this.hero) actor.update(dt); return there } }
-        return step.wait || actor === this.hero ? waiting : null
-      }
+      case 'move': return this.move(step)
       case 'put': {
         const actor = this.actor(step.who)
         actor.jump(step.at[0] + 0.5, step.at[1] + 0.5)
         if (step.face) actor.turn(step.face)
         if (step.lamp !== undefined) actor.lamp = step.lamp
+        return null
+      }
+      case 'pose': {
+        const actor = this.actor(step.who)
+        actor.pose = step.pose
+        if (step.face) actor.turn(step.face)
         return null
       }
       case 'reach':
@@ -163,16 +251,92 @@ export class ActRun {
         if (steps?.length) this.frames.push({ steps, i: 0, activity: null })
         return null
       }
+      case 'float':
+        if (step.after) this.later.push({ left: step.after, who: step.who, text: step.text })
+        else this.float(step.who, step.text)
+        return null
+      case 'hint':
+        this.hint = { text: step.text, flash: 0 }
+        this.lesson = typeof step.until === 'number' ? { until: 'time', left: step.until, shown: 0 } : { until: step.until, left: THREE_STEPS, shown: 0 }
+        return null
+      case 'fence':
+        this.fences = step.fences
+        return null
+      case 'gain':
+        this.flags[keepsakeFlag(step.keepsake)] = '有'
+        this.gained.push(step.keepsake)
+        return null
+      case 'camera':
+        this.view = step.view
+        return null
+      case 'sound':
+        this.sounds.push(step.id)
+        return null
+      case 'picture':
+        this.request = { ask: 'picture', picture: step.picture }
+        return null
+      case 'points': return new Points(this, step)
+      case 'press': return press(this, step)
+      case 'stance': return stance(this, step)
+      case 'follow': return new Follow(this, step)
+      case 'count': return new Count(this, step)
+      case 'drill': return new Drill(this, step)
+      case 'race': return new Race(this, step)
     }
   }
 
-  /** 讓玩家走一格。 */
-  drive(dt: number, { dir, run }: Controls): void {
-    const { walker } = this.hero
-    this.free = true
-    walker.update(dt, dir, run && this.def.run ? this.speed.run : this.speed.walk)
-    if (this.bumped()) this.stepBack()
-    this.hero.faceForward()
+  /** 對白會蓋住浮字，所以等頭上的話說完再開口。 */
+  private say(passage: Passage): Activity | null {
+    const lines = linesFor(passage.lines, this.flags)
+    if (!lines.length) return null
+    const ask = () => { this.floats = []; this.tell(null); this.request = { ask: 'say', passage: { id: passage.id, lines } } }
+    if (!this.floats.length && !this.waiting.length) { ask(); return null }
+    return { update: () => { if (!this.floats.length && !this.waiting.length) ask(); return false } }
+  }
+
+  private move(step: Extract<Step, { do: 'move' }>): Activity | null {
+    const actor = this.actor(step.who)
+    let there = false
+    actor.travel(step.stops, step.speed ?? this.speed.walk, () => {
+      there = true
+      if (step.face) actor.turn(step.face)
+      if (step.leave) this.cast.delete(step.who)
+    })
+    if (!step.wait && actor !== this.hero) return null
+    return { update: (dt) => { if (actor === this.hero) actor.update(dt); return there } }
+  }
+
+  /** 浮字一句一句出來；同一個人上一句說完才說下一句。 */
+  private speak(dt: number): void {
+    for (const line of this.later) line.left -= dt
+    while (this.later[0]?.left <= 0) {
+      const { who, text } = this.later.shift()!
+      this.float(who, text)
+    }
+    for (const f of this.floats) f.left -= dt
+    this.floats = this.floats.filter((f) => f.left > 0)
+    this.release()
+  }
+
+  private release(): void {
+    this.waiting = this.waiting.filter((f) => {
+      if (this.floats.some((on) => on.who === f.who)) return true
+      this.floats = [...this.floats, f]
+      return false
+    })
+  }
+
+  /** 提示照做了就收；一直沒照做就再亮一次。 */
+  private teach(dt: number): void {
+    const { lesson, hint } = this
+    if (!lesson || !hint) return
+    lesson.shown += dt
+    if (lesson.until === 'time') lesson.left -= dt
+    else if (lesson.shown >= REMIND) {
+      lesson.shown = 0
+      this.hint = { ...hint, flash: hint.flash + 1 }
+    }
+    if (lesson.left <= 0) this.hint = this.lesson = null
   }
 
   /** 這一格是不是往別人身上撞。離開時不擋，否則會黏住。 */

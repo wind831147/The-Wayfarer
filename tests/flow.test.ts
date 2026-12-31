@@ -103,6 +103,17 @@ describe('一章分成很多關', () => {
     expect([play.session.walker.map.recipe.id, play.session.walker.cell]).toEqual(['hall', [2, 6]])
     expect(last(play).act).toBe('night')
 
+    play.stand([4, 6])
+    // 全螢幕看圖：該看的看過才關得掉，看完回到走路並且拿到圖
+    play.press('Escape')
+    play.tick()
+    expect(play.messages).not.toContain('拿到了小人圖')
+    play.press('ArrowRight')
+    play.press('KeyE')
+    play.tick()
+    play.tick()
+    expect(play.messages).toContain('拿到了小人圖')
+
     play.stand([9, 6])
     play.tick()
     await play.screen()
@@ -131,6 +142,24 @@ describe('一章分成很多關', () => {
     again.tick()
     expect(at(again)).toEqual(['dawn', '走到樹下'])
     expect([again.session.walker.cell, again.session.run!.flags]).toEqual([[2, 6], {}])
+  })
+
+  it('拿到的圖可以在走路中重看，看的時候不會走動；沒拿到就沒有', async () => {
+    const play = start({ chapter: 't3' })
+    await play.resume()
+    play.press('KeyI')
+    play.pad.dir = { x: 1, z: 0 }
+    play.tick()
+    const { x } = play.session.walker
+    expect(x).toBeGreaterThan(2.5)
+    play.session.run!.flags.got_chart = '有'
+    play.press('KeyI')
+    for (let i = 0; i < 30; i++) play.tick()
+    expect(play.session.walker.x).toBe(x)
+    play.press('Escape')
+    play.tick()
+    play.tick()
+    expect(play.session.walker.x).toBeGreaterThan(x)
   })
 
   it('玩家自己走：有方向就走、不能跑的關照樣用走的、撞不過去別人', async () => {

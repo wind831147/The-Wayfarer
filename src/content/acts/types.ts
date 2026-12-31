@@ -33,6 +33,74 @@ export interface Stand {
   lamp?: boolean
 }
 
+/** 身體的姿勢；站著以外的都由步驟指定。 */
+export type Pose = 'stand' | 'crouch' | 'sit' | 'guard' | 'lunge' | 'bow'
+
+/** 走不出去的地方。踏進範圍就退回來，冒一行浮字。 */
+export interface Fence {
+  zone: Zone
+  /** 反過來：不能走出這個範圍。 */
+  keep?: boolean
+  who: string
+  text: string
+}
+
+/** 走近後按一下的點：調查、說話、收杯子都是。 */
+export interface Point {
+  id: string
+  /** 玩家要站的那一格。 */
+  at?: Pt
+  /** 跟著一個人，用來說話。和 at 擇一。 */
+  who?: string
+  /** 按鍵上的字。 */
+  label: string
+  /** 這些點都做過才會出現。 */
+  after?: string[]
+  /** 可以一直按。不寫就是按過就不見。 */
+  again?: boolean
+  /** 不看也能往下走的東西：不亮光點，走近才有按鍵。 */
+  quiet?: boolean
+  steps: Step[]
+}
+
+/** 帶路的人停下來的地方。 */
+export type Stop =
+  /** 停燈：頓一下、舉燈、光圈變大，圈裡不能動。被看見就退回 back。 */
+  | { kind: 'lantern'; at: Pt; back: Pt; hint?: string }
+  /** 照路：站在石階底下等，等他踏下最後一階才走。不判定。half 是走到一半的浮字。 */
+  | { kind: 'stairs'; at: Pt; half?: string }
+
+/** 鏡頭。沒寫的部分照平常走路的鏡頭。 */
+export interface CameraView {
+  shot?: 'field' | 'wide' | 'battle'
+  /** 對準哪一格；不寫就跟著主角。 */
+  look?: Pt
+  dist?: number
+  /** 霧從幾格外開始、幾格外全白。 */
+  fog?: [near: number, far: number]
+  /** 幾秒移過去，0 是直接切。 */
+  seconds?: number
+}
+
+/** 原地對練的一回合：對手做了什麼、選防禦或攻擊各會怎樣。 */
+export interface DrillRound {
+  tell: string
+  /** 對手的動作：打過來、停在遠處、轉一圈。 */
+  foe: 'swing' | 'away' | 'spin'
+  defend: { text: string; /** 不算，這回合再來一次。 */ redo?: boolean }
+  attack: { text: string; /** 會撞到；again 是之前已經撞過時的字。 */ bump?: boolean; again?: string }
+}
+
+/** 全螢幕的圖，一格一格看。 */
+export interface PictureDef {
+  id: string
+  title: string
+  /** 停在那一格時說的話。最後一格是落款，沒看到就關，會自己移過去念完。 */
+  panels: { name: string; text: string }[]
+  /** 看過這幾格才能關（從 0 算）。 */
+  must: number[]
+}
+
 /**
  * 一關裡依序發生的一件事。沒註明「等」的都是馬上做完、接著下一件。
  * 要加新的一種：這裡加型別 → act-run.ts 的 begin() 接上 → 需要持續好幾格的寫成一個 Activity。
@@ -52,8 +120,45 @@ export type Step =
   | { do: 'put'; who: string; at: Pt; face?: Face; lamp?: boolean }
   /** 玩家自由走，等他走進範圍。 */
   | { do: 'reach'; zone: Zone }
+  /** 頭上一行字，不停住操作。after 是幾秒後才出現。 */
+  | { do: 'float'; who: string; text: string; after?: number }
+  /** 系統提示。until：walk、run 是走或跑了三步就收；數字是停留幾秒。 */
+  | { do: 'hint'; text: string; until: 'walk' | 'run' | number }
+  /** 從現在起走不出去的地方，取代之前的。 */
+  | { do: 'fence'; fences: Fence[] }
+  /** 玩家自由走，把 need 裡的點都做完才往下。tally 是做完第幾個時多發生的事。 */
+  | { do: 'points'; points: Point[]; need: string[]; tally?: Record<number, Step[]> }
+  /** 就地按一下。hold 是要按住幾秒；auto 是幾秒沒按就自己做。 */
+  | { do: 'press'; label: string; hold?: number; auto?: number }
+  /** 跟著一個人走，照她的路線與停的地方。route 要從主角站的地方開始，遠近是沿著它算的。handover 是幾秒後玩家才能動。 */
+  | { do: 'follow'; who: string; route: Pt[]; stops: Stop[]; until: Zone; handover?: number; says: FollowSays }
+  /** 跟著聲音按：她走到每個位置，變出小物，亮一下按鍵。最後再亮一次，數不到東西。 */
+  | { do: 'count'; who: string; spots: { at: Pt; thing: string }[]; words: string[]; label: string }
+  /** 放開方向鍵站好幾秒。 */
+  | { do: 'stance'; hint: string; seconds: number; moved: string }
+  /** 原地對練，不會輸。spill 是第一次撞到時發生的事，clean 是從頭到尾沒撞到。 */
+  | { do: 'drill'; rounds: DrillRound[]; spill: Step[]; clean: Step[] }
+  /** 賽跑：對方跑在前面，每個轉彎回頭喊一次。 */
+  | { do: 'race'; who: string; route: Pt[]; calls: Pt[]; shout: string; until: Zone; ahead?: string; behind?: string }
+  /** 看一張全螢幕的圖，等他關掉。 */
+  | { do: 'picture'; picture: PictureDef }
+  /** 拿到一樣留在身上的東西，之後選單看得到。 */
+  | { do: 'gain'; keepsake: string }
+  | { do: 'camera'; view: CameraView | null }
+  | { do: 'pose'; who: string; pose: Pose; face?: Face }
+  /** 發一個聲音。 */
+  | { do: 'sound'; id: string }
   /** 依旗標二選一。 */
   | { do: 'when'; is: Flags; then: Step[]; else?: Step[] }
+
+/** 跟著走的時候會冒出來的話，說話的都是主角。 */
+export interface FollowSays {
+  /** 被看見時，依序各說一句。 */
+  seen: string[]
+  close: string
+  ahead: string
+  back: string
+}
 
 /** 場上的小物：茶盞、竹枝、翻倒的茶葉。只有樣子，不擋路。 */
 export interface Thing {
@@ -78,6 +183,8 @@ export interface ActDef {
   things?: Thing[]
   /** 這一關可不可以跑。 */
   run?: boolean
+  /** 不能跑的關，第一次按跑步鍵時主角說的話。 */
+  noRun?: string
   /** 緊接上一關，不用黑幕，主角與還在場上的人留在原地。只能用在同一張圖、同一個時刻。 */
   seamless?: boolean
   steps: Step[]

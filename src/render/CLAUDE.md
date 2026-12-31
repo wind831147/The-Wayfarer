@@ -11,11 +11,12 @@
 | `terrain.ts`、`textures.ts` | 地面與崖壁、地面圖磚 |
 | `sprites.ts` | 植物與石頭的像素立牌 `SPRITES` |
 | `structures.ts` | 房子等 3D 模型 `STRUCTURES` |
+| `act-view.ts` | `ActView`：照關卡走時多畫的東西：鋪在地上的燈籠光圈、可以做事的光點 |
 | `character-view.ts` | `CharacterView`：人物，目前是色塊；換成圖只要改這個檔 |
 | `icons.ts` | `iconFor`：裝備與道具圖示 |
 | `particles.ts`、`pixel.ts` | 飄落物、像素畫布與密度 `PPU` |
 
-可以引用：`characters`、`content/maps`、`core`、`items`。對外只有 `Stage`、`WorldView`、`CharacterView`、`iconFor`。
+可以引用：`characters`、`content/maps`、`core`、`items`。對外只有 `Stage`、`WorldView`、`ActView`、`CharacterView`、`iconFor`。
 
 ## 常見工作
 

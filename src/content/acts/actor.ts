@@ -1,5 +1,5 @@
 import { type GameMap, type Pt, Walker } from '../maps/index.ts'
-import type { Face, Stand } from './types.ts'
+import type { Face, Pose, Stand } from './types.ts'
 
 /** 面向的角度，0 是面對鏡頭，逆時針為正。 */
 export const ANGLE: Record<Face, number> = { s: 0, e: Math.PI / 2, n: Math.PI, w: -Math.PI / 2 }
@@ -10,6 +10,12 @@ export class Actor {
   readonly walker: Walker
   angle: number
   lamp: boolean
+  pose: Pose = 'stand'
+  // 以下給畫面用：燈往後照、燈舉高、晃了幾下、正在揮手
+  lampBack = false
+  lampUp = false
+  sway = 0
+  waving = false
   private readonly stops: Pt[] = []
   private speed = 0
   private arrive: (() => void) | null = null

@@ -5,6 +5,7 @@
 
 | 檔案 | 內容 |
 |---|---|
+| `keepsakes.ts` | 留在身上的東西與可以重看的圖 `KEEPSAKES` |
 | `types.ts` | `ChapterDef`（有 `acts` 的照關卡走，沒有的照景點與敵人走）、`StoryBeat`（一段劇情）、`StoryTrigger`（何時播）、`NpcPlacement`、`EnemyPlacement` |
 | `story.ts` | `CHAPTERS`：全部內容，陣列順序就是遊玩順序 |
 | `story-director.ts` | `StoryDirector.pick`：這個事件該播哪一段；`seen` 記住播過的 |
@@ -41,7 +42,7 @@
 
 以 [09-systems.md](../../../docs/story-drafts/ch1-production/09-systems.md) 為準，那裡有「一段對白要存的資料」欄位表：
 
-- **對話選項**（B1）、表情與動作旁白（A10）：`StoryBeat.lines` 的每一格改成多種內容。
+- **對話選項**（B1）：`StoryBeat.lines` 的每一格改成多種內容。
 - **輸了接劇情**（A12）：`StoryTrigger` 加 `lose`。
 - **調查點**（A6）：現在只有景點，走近就觸發。要另外一種「按鍵才觸發」的點。
 - **同一張圖依時刻換人**（B2）：每個時刻一筆站位資料。

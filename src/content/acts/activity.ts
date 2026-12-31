@@ -1,0 +1,78 @@
+import type { GameMap, Pt } from '../maps/index.ts'
+import type { Actor } from './actor.ts'
+import type { DrillRound, Flags, Step } from './types.ts'
+
+/** 這一格玩家做了什麼。 */
+export interface Controls {
+  dir: { x: number; z: number } | null
+  /** 按著跑步鍵。 */
+  run: boolean
+  /** 這一格剛按下互動鍵。 */
+  press: boolean
+  /** 互動鍵還按著。 */
+  hold: boolean
+  /** 原地對練時選了什麼。 */
+  choice: 'attack' | 'defend' | null
+}
+
+/** 要持續好幾格的一件事。update 回傳 true 就是做完了。 */
+export interface Activity {
+  update(dt: number, controls: Controls): boolean
+}
+
+/** 頭上的一行字。big 是數茶那種要大的字。 */
+export interface Float { who: string; text: string; left: number; big?: boolean }
+/** 系統提示；flash 加一就再亮一次。 */
+export interface Hint { text: string; flash: number }
+/** 畫面下方的按鍵。held 是按住了幾成。 */
+export interface Prompt { label: string; held?: number }
+/** 地上的光點：可以做事的地方。near 是已經走到旁邊。 */
+export interface Mark { at: Pt; near: boolean }
+/** 燈籠照到的圈。hot 是正在判定；next 是馬上要變成多大。 */
+export interface Ring { x: number; z: number; r: number; hot: boolean; next?: number }
+/** 原地對練的畫面：對手的動作描述，或這一下的結果。 */
+export interface DrillPanel {
+  tell: string
+  result: string | null
+  foe: DrillRound['foe']
+  choice: Controls['choice']
+  /** 這一回合撞到了。 */
+  bumped: boolean
+  /** 從選好開始過了幾秒；還沒選是 0。 */
+  time: number
+}
+
+export interface DriveOptions {
+  /** 指定速度，不看跑步鍵。 */
+  pace?: number
+  /** 不准走到這裡時，回傳要說的話。 */
+  block?: (x: number, z: number, fromX: number, fromZ: number) => string | null
+}
+
+/** 進行中的步驟能用的東西，由 ActRun 提供。沒註明的欄位都是給畫面看的。 */
+export interface ActFloor {
+  readonly map: GameMap
+  readonly flags: Flags
+  readonly hero: Actor
+  prompt: Prompt | null
+  marks: Mark[]
+  ring: Ring | null
+  drill: DrillPanel | null
+  /** 就地要維持多久，0..1；null 是不顯示。 */
+  meter: number | null
+  /** 畫面多暗，0..1。 */
+  dark: number
+  /** 還沒播出去的聲音。 */
+  readonly sounds: string[]
+  actor(who: string): Actor
+  float(who: string, text: string, big?: boolean): void
+  /** 頭上的話全部收起來。 */
+  hush(): void
+  show(...things: string[]): void
+  /** 換上一句系統提示，null 是收起來。 */
+  tell(text: string | null): void
+  /** 讓玩家走一格。 */
+  drive(dt: number, controls: Controls, options?: DriveOptions): void
+  /** 插進一串步驟，做完再回到現在這件事。 */
+  perform(steps: Step[]): void
+}

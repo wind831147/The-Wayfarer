@@ -6,6 +6,8 @@
 | 檔案 | 內容 |
 |---|---|
 | `hud.ts` | `Hud`：章節名、目標、互動提示、對話框、戰鬥面板、訊息、黑幕 |
+| `act-panel.ts` | `ActPanel`：照關卡走時的目標、浮字、提示、按鍵、大字面板。讀 `ActRun` 的狀態畫出來 |
+| `picture-view.ts`、`ink-figures.ts` | 全螢幕的小人圖、每一格的毛筆小人（指令旁也用） |
 | `menu.ts` | `Menu`：背包與裝備視窗 |
 | `system-menu.ts` | `SystemMenu`：設定、回到標題 |
 | `title-screen.ts` | `TitleScreen`：標題畫面 |
@@ -15,7 +17,7 @@
 
 **元素寫在根目錄的 `index.html`**，這裡用 `id` 取用；少數清單（指令、背包、設定、章節鈕）由程式產生。
 
-可以引用：`battle`、`characters`、`content/dialogue`、`content/story`、`core`、`items`、`render`（只有 `iconFor`）、`save`。
+可以引用：`battle`、`characters`、`content/acts`、`content/dialogue`、`content/story`、`core`、`items`、`render`（只有 `iconFor`）、`save`。
 
 ## 常見工作
 
@@ -30,6 +32,8 @@
 - 按過的按鈕要 `blur()`，否則空白鍵與 Enter 會再按一次，而不是傳給遊戲。
 - 找「下一個能用的」一定要有上限（`cursor.ts` 最多找一圈）。分出勝負後指令全部不能用，沒有上限會讓整頁卡死。
 - 對話框給報讀器的是整句（`line-full`），不跟著逐字更新。
+- 照關卡走時，頭上只有浮字，畫面下方中央只有提示與按鍵，左上只有目標；對白出現時全部收起來。加新東西時不要疊上去。
+- 紙墨樣式只在 `body.story` 底下，四季原型維持原樣。
 - 手機直式也要能用；尺寸用 `Stage` 的畫面大小或元素自己的寬度算，不用 `window.innerWidth`。
 
 ## 測試
@@ -39,7 +43,7 @@
 ## 還沒做的
 
 - **對話選項**（B1）：`setDialogue` 畫出選項與游標；選了哪個由 `content/dialogue` 決定。
-- **半身像與表情**（A10）：對話框加圖。圖檔放 `public/`（還沒有這個資料夾），哪個表情寫在台詞上。
+- **半身像**（A10）：對話框加圖。圖檔放 `public/`（還沒有這個資料夾），哪個表情寫在台詞的 `face`，現在先用小字顯示。
 - **只給動作描述的戰鬥**（A11）：拿掉 `INTENTS` 的「下一步：重擊」，改成「？」加一行描述，再加每回合一句結果。
-- **浮字、目標文字、一行系統字**（A5、A1、A19），全螢幕圖、讀信、小冊（A9、B4、B14）。
+- 讀信、小冊（B4、B14）。
 - 換紙墨介面時，把戰鬥面板從 `hud.ts` 分出去。

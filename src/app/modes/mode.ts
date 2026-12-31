@@ -1,12 +1,12 @@
-import type { Passage } from '../../content/acts/index.ts'
+import type { Passage, PictureDef } from '../../content/acts/index.ts'
 import type { EnemyPlacement, StoryTrigger } from '../../content/story/index.ts'
 import type { Settings } from '../../core/index.ts'
 import type { Hud } from '../../ui/index.ts'
 import type { Field } from '../field.ts'
 import type { Session } from '../session.ts'
 
-/** 由 Game 統一處理的操作：自動行走開關、存檔、系統選單、背包、直接換章。 */
-export type Action = 'auto' | 'save' | 'system' | 'bag' | 'travel'
+/** 由 Game 統一處理的操作：自動行走開關、存檔、系統選單、背包、直接換章、重看拿到的圖。 */
+export type Action = 'auto' | 'save' | 'system' | 'bag' | 'travel' | 'picture'
 
 /**
  * 一個場面。同一時間只有一個在作用；黑幕中或選單開著時，update、interact、click 不會被呼叫。
@@ -29,8 +29,8 @@ export interface Mode {
   interact?(): void
   /** 點了畫面上的一點，單位是 CSS 像素。 */
   click?(x: number, y: number): void
-  /** 方向鍵移動選項游標，-1 往前、1 往後。黑幕中也會收到。 */
-  moveCursor?(step: number): void
+  /** 方向鍵移動選項游標，-1 往前、1 往後；vertical 是上下鍵。黑幕中也會收到。 */
+  moveCursor?(step: number, vertical?: boolean): void
   /** Esc。沒寫就是開系統選單。黑幕中也會收到。 */
   cancel?(): void
 }
@@ -49,6 +49,10 @@ export interface Director {
   play(trigger: StoryTrigger, then?: () => void): boolean
   /** 播一段指定的對白，播完回到走路，再做 then。 */
   say(passage: Passage, then: () => void): void
+  /** 全螢幕看一張圖，看完回到走路，再做 then。 */
+  show(picture: PictureDef, then: () => void): void
+  /** 拿到一樣隨身的東西。 */
+  gain(keepsake: string): void
   /** 黑幕後開戰。 */
   fight(enemy: EnemyPlacement): void
   /** 立刻回到走路。 */

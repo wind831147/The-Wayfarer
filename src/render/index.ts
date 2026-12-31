@@ -1,3 +1,4 @@
+export { ActView } from './act-view.ts'
 export { CharacterView } from './character-view.ts'
 export { iconFor } from './icons.ts'
 export { Stage } from './stage.ts'

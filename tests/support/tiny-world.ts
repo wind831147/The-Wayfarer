@@ -55,7 +55,10 @@ const ACTS: ActDef[] = [
       { do: 'say', passage: { id: 'at-well', lines: [{ speaker: 'friend', text: '見過了。', when: { met: '是' } }, { speaker: 'friend', text: '沒見過。', when: { met: '否' } }] } },
     ] },
   { id: 'night', title: '晚上', map: 'hall', tone: 'night', hero: { who: 'hero', at: [2, 6] }, cast: [],
-    steps: [{ do: 'goal', text: '' }, { do: 'reach', zone: [[9, 6], [1, 1]] }] },
+    steps: [
+      { do: 'goal', text: '' }, { do: 'reach', zone: [[4, 5], [1, 3]] }, { do: 'picture', picture: { id: 'sheet', title: '', must: [0, 1], panels: [{ name: '一', text: '一' }, { name: '二', text: '二' }] } },
+      { do: 'gain', keepsake: 'chart' }, { do: 'reach', zone: [[9, 6], [1, 1]] },
+    ] },
 ]
 
 export const CHAPTERS: ChapterDef[] = [

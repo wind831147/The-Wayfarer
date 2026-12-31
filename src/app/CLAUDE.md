@@ -10,7 +10,8 @@
 | `field.ts` | `Field`：場上的 3D 模型、鏡頭看哪、格子與畫面座標換算、點到了誰。只照吩咐擺放，不決定發生什麼事 |
 | `game.ts` | `Game`：場面切換、黑幕、按鍵、存檔時機 |
 | `modes/mode.ts` | `Mode` 是場面的介面；`Director` 是場面能向 `Game` 要求的事 |
-| `modes/act.ts` | 照關卡走：輸入交給 `content/acts` 的 `ActRun`，它要求換場面時就換 |
+| `modes/act.ts` | 照關卡走：輸入交給 `content/acts` 的 `ActRun`，它要求換場面時就換。按住滑鼠往那裡走、點一下走過去也在這裡 |
+| `modes/picture.ts` | 全螢幕看圖 |
 | `modes/{title,explore,dialogue,battle}.ts` | 標題、四季原型的走路、對話、戰鬥 |
 
 可以引用所有模組，但只有 `main.ts` 與 `field.ts` 真的載入 `render`、`ui`、Three.js，其餘用 `import type`。這樣 `tests/flow.test.ts` 才能在 Node 裡用空的畫面跑完整個流程。
@@ -26,6 +27,7 @@
 | → 戰鬥 | `fight(敵人)` | 黑幕 |
 | 戰鬥 → 走路 | `cutToWalk(在全黑時做的事)`；戰勝劇情在裡面呼叫 `play`，亮起來就在播 | 黑幕 |
 | 關卡中 → 對話 | `say(對白, 播完做什麼)` | 立刻 |
+| 關卡中 → 看圖 | `show(圖, 看完做什麼)`；從選單重看是 `Game.review()` | 立刻 |
 | → 下一關 | `nextAct()`；下一關寫了 `seamless` 就不用黑幕 | 黑幕或立刻 |
 | → 另一章 | `travel(第幾章)` | 黑幕 |
 | ↔ 標題 | `Game` 自己的 `begin()`、`toTitle()` | 黑幕 |
@@ -79,5 +81,4 @@
 - **對話選項**（B1）：`DialogueMode` 加 `moveCursor` 與選定後的處理，不必另開場面。
 - **戰鬥輸了照樣往下走**（A12）：`BattleMode.lost()`，依這場戰鬥的設定決定要不要回休息處。
 - **劇情給招式、道具**（B6）：`DialogueMode` 播完時，把段落上寫的東西交給 `Session`。
-- **進場鏡頭**（A15）、NPC 走動（A3）：`Field` 加方法，由場面決定何時呼叫。
-- **停燈、數茶、按住操作**（A4、A7、A8、B12）：各自是新場面或 `ExploreMode` 的一步；判定規則寫在 `content/story`，照 `Tour` 的寫法，才能測試。
+- **進場鏡頭**（A15）：`Field` 讀 `ActRun.view`，交給 `Stage`。

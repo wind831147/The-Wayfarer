@@ -13,6 +13,7 @@ const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as
 export class SystemMenu {
   onChange: (settings: Settings) => void = () => {}
   onTitle: () => void = () => {}
+  onPicture: () => void = () => {}
   readonly settings: Settings
   private readonly storage: KeyValue | null
   private readonly dialog = el<HTMLDialogElement>('system')
@@ -26,6 +27,10 @@ export class SystemMenu {
       this.dialog.close()
       this.onTitle()
     })
+    el('system-picture').addEventListener('click', () => {
+      this.dialog.close()
+      this.onPicture()
+    })
     arrowFocus(this.dialog, 'button')
     for (const key of Object.keys(CHOICES) as (keyof Settings)[]) el('settings').append(this.row(key))
     this.draw()
@@ -35,10 +40,12 @@ export class SystemMenu {
     return this.dialog.open
   }
 
-  show(fromTitle: boolean): void {
+  /** picture 是手上有沒有圖可以重看。 */
+  show(fromTitle: boolean, picture = false): void {
     el('system-title').textContent = fromTitle ? '設定' : '選單'
     el('system-close-label').textContent = fromTitle ? '返回' : '繼續遊戲'
     el('to-title').hidden = fromTitle
+    el('system-picture').hidden = !picture
     this.dialog.showModal()
     el('system-close').focus()
   }

@@ -1,4 +1,5 @@
 export type { ChapterDef, EnemyPlacement, NpcPlacement, StoryBeat, StoryTrigger } from './types.ts'
+export { KEEPSAKES } from './keepsakes.ts'
 export { CHAPTERS } from './story.ts'
 export { StoryDirector } from './story-director.ts'
 export { buildChapterMap, cellBeside, enemyTouched, npcInRange } from './chapter-map.ts'

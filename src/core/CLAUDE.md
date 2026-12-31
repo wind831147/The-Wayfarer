@@ -5,7 +5,7 @@
 
 | 檔案 | 內容 |
 |---|---|
-| `input.ts` | `Input`：目前按著的方向與 Shift、`onPress(按鍵, 做什麼)` |
+| `input.ts` | `Input`：目前按著的方向與 Shift、`holding(按鍵)`、滑鼠按在哪 `pointer`、`onPress(按鍵, 做什麼)` |
 | `loop.ts` | `startLoop`：規則固定每秒 60 格（`FIXED_DT`），畫面依螢幕更新率內插 |
 | `random.ts` | `createRng(種子)`、`hash2(x, z)`、`noise2`：同樣的輸入永遠得到同樣的結果 |
 | `settings.ts` | 畫質、文字速度、景深模糊；選項在 `CHOICES` |
@@ -33,6 +33,4 @@
 
 ## 還沒做的
 
-- **依關卡關掉跑步鍵**（A19）：由 `app` 的走路場面決定要不要理會 `input.running`，不必改這裡。
-- **按住、跟著節奏按**（A8、B12）：`Input` 目前沒有「放開」的通知，需要時在這裡加。
 - 音樂音效：還沒有，會是新模組。

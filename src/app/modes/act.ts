@@ -1,35 +1,82 @@
 import type { Input } from '../../core/index.ts'
+import type { ActPanel } from '../../ui/index.ts'
 import type { Director, Mode } from './mode.ts'
+
+/** 按下滑鼠不到這麼久就放開，算點一下：走到那裡。更久是按著走。 */
+const TAP = 0.2
 
 /** 照關卡走：把輸入交給 ActRun，畫出它現在的樣子，它要求換場面時就換。 */
 export class ActMode implements Mode {
-  readonly allows = ['save', 'system', 'travel'] as const
+  readonly allows = ['save', 'system', 'travel', 'picture'] as const
   private readonly game: Director
   private readonly input: Input
+  private readonly panel: ActPanel
+  private pressed = false
+  private choice: 'attack' | 'defend' | null = null
+  /** 在地上按住滑鼠多久了；沒按是 null。從別的場面按過來的不算。 */
+  private dragged: number | null = null
+  private pointer = { x: 0, y: 0 }
 
-  constructor(game: Director, input: Input) {
+  constructor(game: Director, input: Input, panel: ActPanel) {
     this.game = game
     this.input = input
+    this.panel = panel
+    panel.onPress = () => { this.pressed = true }
+    panel.onChoice = (choice) => { this.choice = choice }
   }
 
   update(dt: number): void {
-    const { game, input } = this
+    const { game, input, panel, pressed, choice } = this
     const run = game.session.run!
-    run.update(dt, { dir: input.direction(), run: input.running })
-    if (run.request?.ask === 'say') game.say(run.request.passage, () => run.resume())
-    else if (run.request?.ask === 'next') game.nextAct()
+    this.pressed = false
+    this.choice = null
+    run.update(dt, {
+      dir: input.direction() ?? this.drag(dt), run: input.running || panel.running,
+      press: pressed, hold: panel.holding || input.holding('KeyE', 'Space', 'Enter'), choice,
+    })
+    for (const keepsake of run.gained.splice(0)) game.gain(keepsake)
+    const { request } = run
+    if (request?.ask === 'say') game.say(request.passage, () => run.resume())
+    else if (request?.ask === 'picture') game.show(request.picture, () => run.resume())
+    else if (request?.ask === 'next') game.nextAct()
+  }
+
+  /** 按著滑鼠就往那個方向走；很快放開則是點一下。 */
+  private drag(dt: number): { x: number; z: number } | null {
+    if (this.dragged === null) return null
+    const { input, game } = this
+    if (input.pointer) {
+      this.dragged += dt
+      this.pointer = input.pointer
+      return game.field.heading(this.pointer.x, this.pointer.y)
+    }
+    const hit = this.dragged < TAP && game.field.pick(this.pointer.x, this.pointer.y)
+    if (hit) game.session.run!.tap(hit.at[0] + 0.5, hit.at[1] + 0.5)
+    this.dragged = null
+    return null
   }
 
   draw(): void {
-    this.game.hud.setAct(this.game.session.run)
+    this.panel.draw(this.game.session.run, (who) => this.game.field.aboveActor(who))
   }
 
   exit(): void {
-    this.game.hud.setAct(null)
+    this.pressed = false
+    this.choice = this.dragged = null
+    this.panel.draw(null)
+  }
+
+  interact(): void {
+    if (this.game.session.run?.drill) this.choice = this.panel.selected
+    else this.pressed = true
+  }
+
+  moveCursor(): void {
+    if (this.game.session.run?.drill) this.panel.moveChoice()
   }
 
   click(x: number, y: number): void {
-    const hit = this.game.field.pick(x, y)
-    if (hit) this.game.session.run!.goTo(hit.at)
+    this.dragged = 0
+    this.pointer = { x, y }
   }
 }

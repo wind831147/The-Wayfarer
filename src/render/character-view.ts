@@ -58,6 +58,12 @@ export class CharacterView {
     })
   }
 
+  /** 朝向與姿勢。0 是面對鏡頭。 */
+  face(angle: number, crouch = false): void {
+    this.body.rotation.y = angle
+    this.object.scale.y = crouch ? 0.62 : 1
+  }
+
   /** 走路的步伐；站著不動時收腳。 */
   update(dt: number): void {
     const { speed } = this
