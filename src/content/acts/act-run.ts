@@ -14,6 +14,8 @@ import { inZone } from './zone.ts'
 export type Request =
   | { ask: 'say'; passage: Passage }
   | { ask: 'picture'; picture: PictureDef }
+  /** 和場上的這個人比武，打完呼叫 settle()。 */
+  | { ask: 'duel'; foe: string }
   /** 這一關結束。 */
   | { ask: 'next' }
 
@@ -123,6 +125,19 @@ export class ActRun implements ActFloor {
     this.request = null
     this.frames.at(-1)!.i++
     this.advance()
+  }
+
+  /** 比武打完：記下輸贏，接著下一件事。 */
+  settle(won: boolean): void {
+    const frame = this.frames.at(-1)!
+    const step = frame.steps[frame.i]
+    if (step.do === 'duel') Object.assign(this.flags, won ? step.won : step.lost)
+    this.resume()
+  }
+
+  /** 只讓浮字往下走，比武時用。 */
+  chat(dt: number): void {
+    this.speak(dt)
   }
 
   /** 全部停住，畫面不再內插。 */
@@ -274,6 +289,10 @@ export class ActRun implements ActFloor {
         return null
       case 'picture':
         this.request = { ask: 'picture', picture: step.picture }
+        return null
+      case 'duel':
+        this.tell(null)
+        this.request = { ask: 'duel', foe: step.foe }
         return null
       case 'points': return new Points(this, step)
       case 'press': return press(this, step)

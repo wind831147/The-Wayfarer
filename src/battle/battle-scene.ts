@@ -1,6 +1,7 @@
 import type { Intent } from '../characters/index.ts'
 import { readTheEnemy } from './auto-play.ts'
 import { Battle } from './battle.ts'
+import { BoutTalk } from './bout.ts'
 import type { BattleEvent, Command, Side } from './types.ts'
 
 const TIMING: Record<BattleEvent['kind'], { length: number; impact: number }> = {
@@ -15,12 +16,15 @@ const TIMING: Record<BattleEvent['kind'], { length: number; impact: number }> = 
   qi: { length: 0.7, impact: 0.15 },
   broken: { length: 0.75, impact: 0.1 },
   phase: { length: 1.9, impact: 0.5 },
+  verdict: { length: 1.7, impact: 0.05 },
   end: { length: 0.9, impact: 0.1 },
 }
 const LUNGE = 3.1
 const AUTO_THINK = 0.4
 
-export interface Pose { x: number; scaleX: number; scaleY: number; flash: number }
+/** 比武時的身體：站好、腳先動、往後拉、壓過來、出手、擋、坐倒。 */
+export type Stance = 'idle' | 'step' | 'windup' | 'press' | 'strike' | 'guard' | 'down'
+export interface Pose { x: number; scaleX: number; scaleY: number; flash: number; stance: Stance }
 export interface Popup { side: Side; text: string; tone: 'damage' | 'strong' | 'guarded' | 'insight' | 'heal' }
 
 /** 把一回合的事件攤成時間軸：何時衝刺、何時扣血、何時輪到玩家（不含渲染）。 */
@@ -34,6 +38,12 @@ export class BattleScene {
   finished = false
   guarding = false
   onPopup: (popup: Popup) => void = () => {}
+  /** 比武時對手喊話。 */
+  onShout: (text: string) => void = () => {}
+  private readonly talk: BoutTalk | null
+  /** 這一回合的結果，還沒輪到玩家之前一直留著。 */
+  private verdict = ''
+  private greeted = false
   private queue: BattleEvent[] = []
   private current: BattleEvent | null = null
   private t = 0
@@ -45,11 +55,19 @@ export class BattleScene {
     this.shown = { hero: battle.hero.hp, enemy: battle.enemy.hp }
     this.intent = battle.intent
     this.qi = battle.qi
+    const { bout } = battle.enemy.def
+    this.talk = bout ? new BoutTalk(bout) : null
   }
 
   /** 是否正在等玩家下指令。 */
   get awaiting(): boolean {
     return !this.current && !this.queue.length && !this.battle.result
+  }
+
+  /** 比武時大字寫的：輪到玩家時是對手的動作，打完是這一回合的結果。 */
+  get tell(): { text: string; result: boolean } {
+    if (!this.awaiting) return { text: this.verdict, result: true }
+    return { text: this.battle.enemy.def.bout?.tells[this.intent] ?? '', result: false }
   }
 
   get message(): string {
@@ -81,12 +99,23 @@ export class BattleScene {
     if (!this.awaiting || !this.battle.can(c)) return
     this.guarding = c === 'defend'
     this.qi -= this.battle.skills.find((s) => s.id === c)?.cost ?? 0
+    this.verdict = ''
+    const { intent } = this.battle
     this.queue = this.battle.act(c)
+    if (this.talk) {
+      const verdict: BattleEvent = { kind: 'verdict', ...this.talk.judge(intent, c, this.queue) }
+      const over = this.queue.at(-1)?.kind === 'end' ? 1 : 0
+      this.queue.splice(this.queue.length - over, 0, verdict)
+    }
     this.idle = 0
   }
 
   update(dt: number, auto: boolean): void {
     if (this.finished) return
+    if (this.talk && !this.greeted) {
+      this.greeted = true
+      this.shout(this.talk.open())
+    }
     if (this.awaiting) {
       this.guarding = false
       this.idle += dt
@@ -110,6 +139,11 @@ export class BattleScene {
     if (this.queue.length) return
     this.intent = this.battle.intent
     this.qi = this.battle.qi
+    if (!this.battle.result) this.shout(this.talk?.brag(this.intent) ?? null)
+  }
+
+  private shout(text: string | null): void {
+    if (text) this.onShout(text)
   }
 
   private impact(e: BattleEvent): void {
@@ -129,12 +163,16 @@ export class BattleScene {
     } else if (e.kind === 'broken') {
       this.intent = 'strike'
       this.onPopup({ side: 'enemy', text: '打斷', tone: 'insight' })
+    } else if (e.kind === 'verdict') {
+      this.verdict = e.text
+      this.shout(e.shout)
     } else if (e.kind === 'insight') this.onPopup({ side: 'hero', text: '看破', tone: 'insight' })
   }
 
   /** 目前姿勢；x 為朝對手方向的位移（格）。 */
   pose(side: Side): Pose {
-    const pose: Pose = { x: 0, scaleX: 1, scaleY: 1, flash: 0 }
+    if (this.talk) return this.boutPose(side)
+    const pose: Pose = { x: 0, scaleX: 1, scaleY: 1, flash: 0, stance: 'idle' }
     const e = this.current
     if (side === 'hero' && this.guarding) Object.assign(pose, { x: -0.2, scaleX: 1.12, scaleY: 0.84 })
     // 重擊前維持膨脹，不看文字也知道危險
@@ -174,4 +212,34 @@ export class BattleScene {
     }
     return pose
   }
+
+  /** 比武的身體語言：不靠變大變小，靠身體往哪傾、兵器在哪裡。 */
+  private boutPose(side: Side): Pose {
+    const pose: Pose = { x: 0, scaleX: 1, scaleY: 1, flash: 0, stance: 'idle' }
+    const e = this.current
+    if (side === 'hero') pose.stance = this.guarding ? 'guard' : 'idle'
+    else pose.stance = ({ strike: 'step', charge: 'windup', heavy: 'press', brace: 'guard' } as const)[this.intent]
+    if (!e) return pose
+    const { length, impact } = TIMING[e.kind]
+    const after = Math.max(0, (this.t - impact) / (length - impact))
+    if (e.kind === 'hit') {
+      if (e.by === side) {
+        const reach = this.t < impact ? (this.t / impact) ** 2 : (1 - after) ** 2
+        pose.x = reach * BOUT_LUNGE * (e.strong ? 1.15 : 1)
+        pose.stance = 'strike'
+      } else if (this.t >= impact) {
+        const power = e.guarded ? 0.35 : e.strong ? 2.6 : 0.8
+        pose.x = -0.45 * power * Math.sin(Math.PI * Math.min(1, after * 1.1)) + Math.sin(this.t * 55) * 0.06 * power * (1 - after)
+        pose.flash = (1 - after) * (e.guarded ? 0.25 : 0.8)
+      }
+    } else if (e.kind === 'verdict' && side === 'enemy') {
+      // 說結果的時候，他還停在剛剛的樣子；換成下一個動作要等輪到玩家
+      pose.stance = this.intent === 'charge' ? 'windup' : 'idle'
+    } else if (e.kind === 'phase' && side === 'enemy') {
+      pose.x = -0.7 * Math.min(1, this.t / 0.4)
+      pose.stance = 'idle'
+    } else if (e.kind === 'end' && (e.result === 'win' ? 'enemy' : 'hero') === side) pose.stance = 'down'
+    return pose
+  }
 }
+const BOUT_LUNGE = 3.2

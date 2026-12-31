@@ -39,7 +39,7 @@ export function start(save?: Partial<SaveData>) {
   const title = stub<TitleScreen>({})
   const panel = stub<ActPanel>({ holding: false, running: false, selected: 'attack' })
   const picture = stub<PictureView>({})
-  const field = stub<Field>({ aboveNpc: () => ({ x: 0, y: 0 }), aboveFighter: () => ({ x: 0, y: 0 }) })
+  const field = stub<Field>({ aboveNpc: () => ({ x: 0, y: 0 }), aboveActor: () => ({ x: 0, y: 0 }), aboveFighter: () => ({ x: 0, y: 0 }) })
   const pad: Pad = { dir: null, run: false }
   const input = { onPress: (code: string, fn: (e: KeyboardEvent) => void) => { keys.set(code, fn) }, direction: () => pad.dir, get running() { return pad.run }, holding: () => false } as unknown as Input
   const game = new Game({ session, field, hud, panel, picture, input, menu, system, title, saves, dev: true })

@@ -1,3 +1,5 @@
+import type { BattleScene } from '../battle/index.ts'
+import { CHARACTERS } from '../characters/index.ts'
 import type { ActRun, DrillPanel } from '../content/acts/index.ts'
 import { COMMAND_FIGURE, inkFigure } from './ink-figures.ts'
 
@@ -112,8 +114,29 @@ export class ActPanel {
     runs.setAttribute('aria-pressed', String(this.running))
   }
 
+  /** 比武：同一個大字面板，加上兩個人的體力。對手頭上只有「？」。 */
+  drawDuel(run: ActRun, scene: BattleScene, foe: string, above: (who: string) => Spot): void {
+    el('act').hidden = false
+    this.drawFloats(run, above)
+    this.drawFoot(run)
+    el('bout').hidden = false
+    const { text, result } = scene.tell
+    this.showBout(text, !result, scene.guarding ? 'defend' : 'attack')
+    el('bout-vitals').hidden = false
+    for (const [side, who, max] of [['hero', run.hero.who, scene.battle.hero.stats.hp], ['foe', foe, scene.battle.enemy.stats.hp]] as const) {
+      write(`bout-${side}-name`, CHARACTERS[who].name)
+      el(`bout-${side}-hp`).style.transform = `scaleX(${scene.shown[side === 'foe' ? 'enemy' : 'hero'] / max})`
+    }
+    const mark = el('bout-mark')
+    // 有人在喊話時，讓出頭上的位置
+    mark.hidden = result || run.floats.some((f) => f.who === foe)
+    const at = above(foe)
+    mark.style.transform = `translate(${Math.round(at.x)}px, ${Math.round(at.y)}px) translate(-50%, -100%)`
+  }
+
   private drawBout(drill: DrillPanel | null): void {
     el('bout').hidden = !drill
+    el('bout-vitals').hidden = el('bout-mark').hidden = true
     if (!drill) return
     this.showBout(drill.result ?? drill.tell, !drill.choice, drill.choice)
   }

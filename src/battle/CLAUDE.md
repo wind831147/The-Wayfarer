@@ -8,6 +8,7 @@
 | `types.ts` | `Command`、`BattleEvent`、`Fighter`、`HeroState` |
 | `balance.ts` | `BALANCE`：所有平衡用的數字 |
 | `battle.ts` | `Battle`：規則。`act(指令)` 走完一回合，回傳依序發生的事 |
+| `bout.ts` | `BoutTalk`：比武時每一回合的一句結果，與對手的喊話 |
 | `battle-scene.ts` | `BattleScene`：把那些事攤成時間軸（何時衝刺、扣血、輪到玩家），以及姿勢與提示文字 |
 | `auto-play.ts` | `readTheEnemy`：自動行走時的打法，也是平衡測試裡「看懂預告的玩家」 |
 
@@ -20,6 +21,15 @@
 - **加一種招式效果**：`skills` 的 `SkillDef.effect` → `Battle.useSkill`；需要新的演出，就在 `BattleEvent` 加一種 `kind`，型別檢查會指出 `TIMING` 要補。
 - 設計原則與平衡標準：`character-design` 的 [battle-and-growth.md](../../.claude/skills/character-design/references/battle-and-growth.md)。
 
+## 比武（只給動作描述的戰鬥）
+
+對手的 `CharacterDef` 有 `bout` 就是比武：只有攻擊、防禦與會的招式，主角先手，沒有看破、道具、逃跑。數字、描述、喊話全部寫在 `characters`，這裡只有規則。
+
+- 出招用 `phases`，`round` 是「打到第幾回合也會變招」。變招那一回合他不出手，畫面寫 `line`。
+- 畫面讀 `BattleScene.tell`：輪到玩家時是對手的動作，打完是這一回合的結果。結果至少停 1.4 秒，那是玩家學會的地方。
+- 對手的動作靠 `Pose.stance` 表現（往後拉、壓過來、擋），不靠變大變小。
+- 加一個對手：照 [characters](../characters/CLAUDE.md) 裡的 `FIRST_BOUT` 寫一份 → 用很多場模擬對照規格的試算，照 `tests/bout.test.ts`。
+
 ## 不能破壞的規則
 
 - 亂數一律用傳入的 `rng`，測試才能重現。
@@ -31,14 +41,13 @@
 
 ## 測試
 
-`tests/battle.test.ts`（規則、一般敵人的平衡、演出與規則一致）、`tests/boss.test.ts`（頭目招式與平衡）。平衡測試是機器模擬很多場；不合格時調敵人，不要放寬標準。
+`tests/battle.test.ts`（規則、一般敵人的平衡、演出與規則一致）、`tests/boss.test.ts`（頭目招式與平衡）、`tests/bout.test.ts`（比武的規則、平衡、每一回合看到的字與喊話）。平衡測試是機器模擬很多場；不合格時調敵人，不要放寬標準。
 
 ## 還沒做的
 
 以 [06-battles.md](../../docs/story-drafts/ch1-production/06-battles.md) 與 [09-systems.md](../../docs/story-drafts/ch1-production/09-systems.md) 為準：
 
-- **只給動作描述**（A11）：描述文字寫在 `characters`，`BattleScene.message` 改讀它；每回合多一句結果，放進 `BattleEvent` 或由時間軸組成。
-- **只出現指定的指令**（A11）：`HeroState` 加允許的指令，`Battle.commands` 照它列。
-- **第幾回合變招、喊停、喊話、重擊減半**（A14）：寫成敵人的資料，規則在 `Battle`。變招那一回合對手不出手，現在的頭目已經是這樣。
-- **起始體力與氣、回合上限、中途插入對白**（B7）：開戰參數從 `Battle` 的建構子進來；插入對白由 `app` 接。
-- **原地對打、不切戰鬥鏡頭**（A13）：規則不變，是 `app/field.ts` 的擺法。
+- **破勢、調息的結果句**：`BoutDef.results` 目前只有攻擊與防禦兩欄。
+- **回合上限到了比體力比例**（1-4）：現在喊停一律算對手贏。
+- **起始體力與氣、中途插入對白**（B7）：開戰參數從 `Battle` 的建構子進來；插入對白由 `app` 接。
+- 1-2 的原地對練不用這個模組，在 [content/acts](../content/acts/CLAUDE.md)。

@@ -54,6 +54,7 @@
 | 加裝備、道具 | items；掉落寫在 characters 的 `drops` |
 | 加地圖、換站位 | content/maps、content/story；新物件的樣子在 render |
 | 寫劇情與對白 | content/story |
+| 加一場比武（只給動作描述） | characters 的 `bout` → content/story 用 `duel` 步驟 |
 | 調戰鬥難度 | battle 的 `BALANCE`、characters 的數值 |
 | 加畫面、按鍵、流程 | app |
 | 加一種走路中的互動（停燈、按一下、數茶…） | content/acts 加步驟；內容寫在 content/story |
@@ -71,7 +72,6 @@
 | 功能 | 資料 | 規則 | 流程與畫面 |
 |---|---|---|---|
 | 對話選項（B1） | content/story 的 `StoryBeat` | content/dialogue 記游標與選了什麼 | app 的 `DialogueMode`、ui 的 `Hud` |
-| 只給動作描述的戰鬥（A11、A12、A14） | characters 寫每個動作的描述 | battle 限制指令、回合與變招 | ui 改顯示；輸了接劇情在 app 的 `BattleMode` |
 | 劇情給招式（B6） | content/story 標明給什麼 | characters 的 `Progress` | app 播完時套用，save 存 |
 | 進場鏡頭（A15） | content/story 或 content/maps 標明時機 | — | render 的 `Stage`、`WorldView`，app 的 `Field` |
 | 半身像（A10） | 每句的 `face` 已經有了 | — | ui 的 `Hud` |

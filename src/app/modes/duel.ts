@@ -1,0 +1,65 @@
+import { Battle, BattleScene } from '../../battle/index.ts'
+import { CHARACTERS } from '../../characters/index.ts'
+import type { ActPanel } from '../../ui/index.ts'
+import type { Director, Mode } from './mode.ts'
+
+/** 走著走著就地開打的比武：不換場景、沒有經驗與戰利品，輸贏都往下走。 */
+export class DuelMode implements Mode {
+  readonly allows = ['system'] as const
+  private readonly game: Director
+  private readonly panel: ActPanel
+  private foe = ''
+  private scene!: BattleScene
+  private done!: (won: boolean) => void
+
+  constructor(game: Director, panel: ActPanel) {
+    this.game = game
+    this.panel = panel
+  }
+
+  begin(foe: string, done: (won: boolean) => void): void {
+    const { game } = this
+    const run = game.session.run!
+    const scene = new BattleScene(new Battle(CHARACTERS[run.hero.who], CHARACTERS[foe]))
+    scene.onShout = (text) => run.float(foe, text)
+    scene.onPopup = (popup) => {
+      const { x, y } = game.field.aboveActor(popup.side === 'hero' ? run.hero.who : foe)
+      game.hud.popup(popup, x, y)
+    }
+    this.foe = foe
+    this.scene = scene
+    this.done = done
+  }
+
+  update(dt: number): void {
+    this.game.session.run!.chat(dt)
+    this.scene.update(dt, false)
+    if (this.scene.finished) this.done(this.scene.battle.result === 'win')
+  }
+
+  choose(choice: 'attack' | 'defend'): void {
+    this.scene.command(choice)
+  }
+
+  place(): void {
+    this.game.field.placeDuel(this.game.session.run!, this.foe, this.scene)
+  }
+
+  draw(): void {
+    const { field, session } = this.game
+    this.panel.drawDuel(session.run!, this.scene, this.foe, (who) => field.aboveActor(who))
+  }
+
+  exit(): void {
+    this.panel.draw(null)
+    this.game.field.endDuel()
+  }
+
+  interact(): void {
+    this.choose(this.panel.selected)
+  }
+
+  moveCursor(): void {
+    this.panel.moveChoice()
+  }
+}

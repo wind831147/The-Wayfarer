@@ -36,6 +36,7 @@ export const CHARACTERS: Record<string, CharacterDef> = {
   hero: person('hero', { role: 'player', stats: { hp: 100, atk: 10, def: 8, spd: 10 }, skills: [{ id: SKILL, level: 2 }] }),
   friend: person('friend', {}),
   grunt: person('grunt', { role: 'enemy', stats: { hp: 10, atk: 5, def: 0, spd: 1 }, exp: 5, drops: [{ id: ITEM, chance: 1 }, { id: GEAR, chance: 1 }] }),
+  rival: person('rival', { role: 'enemy', stats: { hp: 30, atk: 5, def: 0, spd: 1 }, phases: [{ from: 1, pattern: ['strike'] }], bout: { tells: { strike: '動了' }, results: { strike: { attack: '撞上', defend: '擋住' } }, shouts: { open: '來！' } } }),
   chief: person('chief', { role: 'enemy', stats: { hp: 30, atk: 10, def: 0, spd: 1 }, exp: 5 }),
 }
 
@@ -54,10 +55,11 @@ const ACTS: ActDef[] = [
       { do: 'reach', zone: [[11, 1], [2, 3]] },
       { do: 'say', passage: { id: 'at-well', lines: [{ speaker: 'friend', text: '見過了。', when: { met: '是' } }, { speaker: 'friend', text: '沒見過。', when: { met: '否' } }] } },
     ] },
-  { id: 'night', title: '晚上', map: 'hall', tone: 'night', hero: { who: 'hero', at: [2, 6] }, cast: [],
+  { id: 'night', title: '晚上', map: 'hall', tone: 'night', hero: { who: 'hero', at: [2, 6] }, cast: [{ who: 'rival', at: [8, 9] }],
     steps: [
       { do: 'goal', text: '' }, { do: 'reach', zone: [[4, 5], [1, 3]] }, { do: 'picture', picture: { id: 'sheet', title: '', must: [0, 1], panels: [{ name: '一', text: '一' }, { name: '二', text: '二' }] } },
-      { do: 'gain', keepsake: 'chart' }, { do: 'reach', zone: [[9, 6], [1, 1]] },
+      { do: 'gain', keepsake: 'chart' }, { do: 'reach', zone: [[7, 6], [1, 1]] },
+      { do: 'duel', foe: 'rival', won: { result: '贏' }, lost: { result: '輸' } }, { do: 'reach', zone: [[9, 6], [1, 1]] },
     ] },
 ]
 

@@ -6,6 +6,7 @@ import type { ActPanel, Hud, Menu, PictureView, SystemMenu, TitleScreen } from '
 import type { Field } from './field.ts'
 import { BattleMode } from './modes/battle.ts'
 import { DialogueMode } from './modes/dialogue.ts'
+import { DuelMode } from './modes/duel.ts'
 import { ExploreMode } from './modes/explore.ts'
 import { ActMode } from './modes/act.ts'
 import type { Action, Director, Mode } from './modes/mode.ts'
@@ -46,6 +47,7 @@ export class Game implements Director {
   private readonly explore: ExploreMode
   private readonly acting: ActMode
   private readonly picture: PictureMode
+  private readonly dueling: DuelMode
   private readonly dialogue = new DialogueMode(this)
   private readonly battle = new BattleMode(this)
   private mode: Mode
@@ -62,6 +64,9 @@ export class Game implements Director {
     this.mode = this.explore = new ExploreMode(this, input)
     this.acting = new ActMode(this, input, panel)
     this.picture = new PictureMode(picture)
+    this.dueling = new DuelMode(this, panel)
+    panel.onPress = () => { if (!this.busy && !this.paused) this.acting.press() }
+    panel.onChoice = (choice) => { if (!this.busy && !this.paused) (this.mode === this.dueling ? this.dueling : this.acting).choose(choice) }
     this.bind(input, title, dev)
   }
 
@@ -285,6 +290,14 @@ export class Game implements Director {
       then()
     })
     this.to(this.picture)
+  }
+
+  duel(foe: string, then: (won: boolean) => void): void {
+    this.dueling.begin(foe, (won) => {
+      this.walk()
+      then(won)
+    })
+    this.to(this.dueling)
   }
 
   gain(keepsake: string): void {

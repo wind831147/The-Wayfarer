@@ -5,7 +5,7 @@
 
 | 檔案 | 內容 |
 |---|---|
-| `types.ts` | `CharacterDef`、`Intent`（敵人預告）、`BossPhase` |
+| `types.ts` | `CharacterDef`、`Intent`（敵人預告）、`BossPhase`、`BoutDef`（比武的描述、結果、喊話） |
 | `characters.ts` | `CHARACTERS`：角色資料，鍵值等於 `id`；同檔有 `npc()` 可以少寫欄位 |
 | `stats.ts` | `effectiveStats`：基礎能力加裝備 |
 | `progress.ts` | `Progress`：主角的等級、經驗、體力、背包、會的招式；`ProgressData` 是其中要存檔的部分 |
@@ -19,6 +19,7 @@
 - **加 NPC**：`CHARACTERS` 加一筆 `npc(id, 名字, 剪影, 主色, [寬, 高])` → 在 [content/story](../content/story/CLAUDE.md) 放進章節的 `npcs`，並至少寫一段不帶 `requires` 的 `talk` 對白。
 - **加敵人**：`role: 'enemy'`，填 `ai`（蓄力與架盾的機率）、`exp`、`drops` → 放進章節的 `enemies`；那張地圖要有 `arena`。`npm test` 會自動驗證設定，並模擬平衡；勝率不合格時調數值，注意速度高於主角（10）會先出手。
 - **加頭目**：用 `phases` 取代 `ai`，第一階段 `from` 是 1，`charge` 後面必須接 `heavy` → 章節的 `boss` 填它的配置 `id`。
+- **加比武的對手**：`phases` 寫出招，`bout` 寫每個動作的描述、結果、喊話，不必寫 `exp` 與 `drops`。同一個人不同年紀登記成不同角色（`yu8`、`ch9`），各有自己的數值。
 - **改成長**：`progress.ts` 的 `GROWTH` 與 `expToNext`。
 - 造型怎麼定、數值怎麼抓：`character-design` skill；數值標準在 [battle-and-growth.md](../../.claude/skills/character-design/references/battle-and-growth.md)。
 
@@ -35,7 +36,6 @@
 
 ## 還沒做的
 
-- **每個動作的描述文字**（A11）：依角色不同，寫在 `CharacterDef`，由 `battle` 讀。
 - **劇情給招式**（B6）：`Progress.skills` 現在只看等級。加一份「劇情學會的」，並放進 `ProgressData`，存檔才會記得。
 - **每個年齡固定的能力與會的招式**（B6）：第一鎮沒有經驗與等級，數值表在 [06-battles.md](../../docs/story-drafts/ch1-production/06-battles.md)。
 - **角色圖檔**：`appearance.kind` 目前只有 `block`（色塊）。半身像與表情見 [ui](../ui/CLAUDE.md)。

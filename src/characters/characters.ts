@@ -1,6 +1,42 @@
-import type { CharacterDef } from './types.ts'
+import type { BoutDef, CharacterDef } from './types.ts'
+
+/** 1-3 九歲的程不讓。數字、描述、喊話照 06-battles.md。 */
+const FIRST_BOUT: BoutDef = {
+  heavyPower: 2.2, mercyFrom: 3, limit: 20,
+  tells: { strike: '腳先動了', charge: '手往後拉，吸了一口氣', heavy: '整個人壓過來' },
+  results: {
+    strike: { attack: '兩根竹竿撞在一起。', defend: '擋住了。不太痛。' },
+    charge: { attack: '打中了！他手還拉在後面。', defend: '他還沒出手。手還拉在後面。' },
+    heavy: { attack: '來不及——整個人被撞飛！', defend: '接住了！手麻，人沒倒。' },
+  },
+  shouts: {
+    open: '看好了！', charge: '這招我練了一早上！', heavy: '你怎麼不擋！', early: '喂，我還沒出手耶。',
+    earlyAgain: '我舉這麼高，你等我下來再擋啊！', blocked: '……你怎麼知道？', limit: '你一直擋！那算我贏！',
+  },
+}
 
 export const CHARACTERS: Record<string, CharacterDef> = {
+  // ── 霧嶺村 ──
+  yu8: {
+    id: 'yu8', name: '阿歸', role: 'player',
+    silhouette: '八歲的余歸：一頭亂髮綁著長長的朱紅髮帶，背一根比人高的翠綠竹竿',
+    appearance: { kind: 'block', color: '#3f5f86', size: [0.62, 1.5] },
+    move: { walk: 4.2, run: 7 }, stats: { hp: 60, atk: 8, def: 4, spd: 10 }, equipment: {},
+  },
+  mom: npc('mom', '母親', '深紫梅色長衣、淺灰圍裙，左手燈籠右手竹籃', '#5a3f58', [0.72, 2.3]),
+  ch9: {
+    id: 'ch9', name: '程不讓', role: 'enemy',
+    silhouette: '九歲的程不讓：歪掉的玉冠、藍黑馬尾、墨綠背心，腰上一本大冊子',
+    appearance: { kind: 'block', color: '#2f5a4a', size: [0.62, 1.6] },
+    move: { walk: 4.2, run: 6.3 }, stats: { hp: 48, atk: 8, def: 4, spd: 9 }, equipment: {},
+    phases: [
+      { from: 1, pattern: ['strike'] },
+      { from: 0.75, round: 6, pattern: ['charge', 'heavy', 'strike'], line: '他退了半步。' },
+    ],
+    bout: FIRST_BOUT,
+  },
+
+  // ── 四季原型 ──
   hero: {
     id: 'hero',
     name: '旅人',

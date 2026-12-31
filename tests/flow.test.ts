@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { Battle } from '../src/battle/index.ts'
 import { type Play, start, steadyLuck } from './support/play.ts'
 import { foe, ITEM } from './support/tiny-world.ts'
 
@@ -114,6 +115,13 @@ describe('一章分成很多關', () => {
     play.tick()
     expect(play.messages).toContain('拿到了小人圖')
 
+    // 就地比武：沒有黑幕、不存檔，打完記下輸贏接著走
+    play.stand([7, 6])
+    const saved = play.written.length
+    for (let i = 0; i < 60 * 60 && !play.session.run!.flags.result; i++) { play.press('KeyE'); play.tick() }
+    expect(play.session.run!.flags.result).toBe('贏')
+    expect([play.game.busy, play.written.length]).toEqual([false, saved])
+
     play.stand([9, 6])
     play.tick()
     await play.screen()
@@ -142,6 +150,33 @@ describe('一章分成很多關', () => {
     again.tick()
     expect(at(again)).toEqual(['dawn', '走到樹下'])
     expect([again.session.walker.cell, again.session.run!.flags]).toEqual([[2, 6], {}])
+  })
+
+  it('比武輸了照樣往下走，只是旗標不同；比武中 Esc 開選單，回標題不會存到一半的東西', async () => {
+    const play = start({ chapter: 't3', act: 'night', flags: { met: '是' } })
+    await play.resume()
+    const fight = async () => {
+      play.stand([4, 6])
+      play.press('ArrowRight')
+      for (let i = 0; i < 4; i++) { play.press('KeyE'); play.tick() }
+      play.stand([7, 6])
+    }
+    await fight()
+    play.press('Escape')
+    expect(play.calls).toContain('show false')
+    play.system.onTitle()
+    await play.screen()
+    expect(last(play)).toEqual({ chapter: 't3', act: 'night', flags: { met: '是' } })
+
+    await play.resume()
+    await fight()
+    vi.spyOn(Battle.prototype, 'act').mockImplementation(function (this: Battle) { this.result = 'lose'; this.hero.hp = 0; return [{ kind: 'end', result: 'lose' }] })
+    for (let i = 0; i < 1000 && !play.session.run!.flags.result; i++) { play.press('KeyE'); play.tick() }
+    expect(play.session.run!.flags.result).toBe('輸')
+    play.stand([9, 6])
+    play.tick()
+    await play.screen()
+    expect(play.messages.join()).not.toMatch(/經驗|休息|擊退/)
   })
 
   it('拿到的圖可以在走路中重看，看的時候不會走動；沒拿到就沒有', async () => {

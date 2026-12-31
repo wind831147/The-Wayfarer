@@ -21,8 +21,14 @@ export class ActMode implements Mode {
     this.game = game
     this.input = input
     this.panel = panel
-    panel.onPress = () => { this.pressed = true }
-    panel.onChoice = (choice) => { this.choice = choice }
+  }
+
+  press(): void {
+    this.pressed = true
+  }
+
+  choose(choice: 'attack' | 'defend'): void {
+    this.choice = choice
   }
 
   update(dt: number): void {
@@ -38,6 +44,7 @@ export class ActMode implements Mode {
     const { request } = run
     if (request?.ask === 'say') game.say(request.passage, () => run.resume())
     else if (request?.ask === 'picture') game.show(request.picture, () => run.resume())
+    else if (request?.ask === 'duel') game.duel(request.foe, (won) => run.settle(won))
     else if (request?.ask === 'next') game.nextAct()
   }
 

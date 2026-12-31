@@ -21,6 +21,8 @@ export type BattleEvent =
   | { kind: 'broken' }
   /** 頭目變招，該回合不行動。 */
   | { kind: 'phase'; index: number; line: string }
+  /** 比武：這一回合的結果，用一句話說。shout 是對手喊的話。 */
+  | { kind: 'verdict'; text: string; shout: string | null }
   | { kind: 'end'; result: Result }
 
 export interface Fighter { def: CharacterDef; stats: Stats; hp: number }

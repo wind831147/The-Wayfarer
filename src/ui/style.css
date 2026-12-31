@@ -238,6 +238,12 @@ body.story #run-toggle[aria-pressed='true'] { color: var(--paper); background: v
 
 /* 動作描述是玩家學會的地方，字要大 */
 #bout { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); width: min(820px, calc(100vw - 28px)); padding: 22px 28px 20px; color: #1c2124; background: #f1ecde; border-top: 5px solid #1c2124; box-shadow: 0 4px 26px rgb(0 0 0 / 0.45); z-index: 1; }
+#bout-vitals { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-bottom: 12px; font-size: 19px; }
+#bout-vitals p { display: flex; align-items: center; gap: 12px; }
+#bout-vitals .life { flex: 1; height: 12px; background: rgb(28 33 36 / 0.18); border: 1px solid rgb(28 33 36 / 0.55); }
+#bout-vitals b { display: block; height: 100%; background: #1c2124; transform-origin: left; transition: transform 0.35s; }
+#bout-vitals p:last-child b { transform-origin: right; }
+#bout-mark { position: fixed; top: 0; left: 0; width: 46px; height: 46px; line-height: 42px; text-align: center; font-size: 30px; font-weight: 700; color: #1c2124; background: #f1ecde; border: 2px solid #1c2124; border-radius: 50%; pointer-events: none; }
 #bout-text { min-height: 1.5em; margin-bottom: 14px; font-size: clamp(26px, 3.6vw, 40px); font-weight: 700; line-height: 1.4; text-align: center; }
 #bout-text.result { color: #a8322a; }
 #bout-commands { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }

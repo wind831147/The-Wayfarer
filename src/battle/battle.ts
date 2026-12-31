@@ -15,6 +15,10 @@ export class Battle {
   /** 頭目目前的階段與招式位置。 */
   phase = 0
   private step = 0
+  /** 第幾回合，第一回合是 1。 */
+  round = 0
+  /** 沒防住而挨了幾次重擊。 */
+  private heavies = 0
   /** 看破：下一次攻擊加倍。 */
   insight = false
   qi = BALANCE.qiStart
@@ -33,6 +37,7 @@ export class Battle {
   }
 
   get commands(): Command[] {
+    if (this.enemy.def.bout) return ['attack', 'defend', ...this.skills.map((s) => s.id)]
     return ['attack', 'defend', ...this.skills.map((s) => s.id), ...Object.keys(this.bag).map((id) => `item:${id}`), 'flee']
   }
 
@@ -53,6 +58,8 @@ export class Battle {
       this.result = 'fled'
       return [{ kind: 'end', result: 'fled' }]
     }
+    this.round++
+    const { bout } = this.enemy.def
     const skill = this.skills.find((s) => s.id === command)
     const guarding = command === 'defend'
     // 防禦與技能一定先生效；普通攻擊依速度決定先後
@@ -68,17 +75,19 @@ export class Battle {
       const bracing = this.intent === 'brace'
       const { phase } = this
       if (bracing) this.enemyAct(false, events)
-      const heroFirst = bracing || this.hero.stats.spd >= this.enemy.stats.spd
+      const heroFirst = bracing || !!bout || this.hero.stats.spd >= this.enemy.stats.spd
       if (heroFirst) this.heroAttack(events)
       if (!this.result && !bracing) this.enemyAct(false, events)
       if (!heroFirst && !this.result) this.heroAttack(events)
       if (bracing && this.phase === phase) this.chooseNext('brace')
     } else if (!this.result) {
+      if (bout && !this.stunned) this.changePhase(events)
       const bracing = this.intent === 'brace' && !this.stunned
       this.enemyAct(guarding, events)
       if (bracing) this.chooseNext('brace')
     }
     this.stunned = false // 打斷與變招只影響當回合
+    if (bout?.limit && !this.result && this.round >= bout.limit) this.result = 'lose'
     if (this.result) events.push({ kind: 'end', result: this.result })
     return events
   }
@@ -125,7 +134,7 @@ export class Battle {
     const { phases } = this.enemy.def
     if (!phases) return false
     const ratio = this.enemy.hp / this.enemy.stats.hp
-    const next = phases.findLastIndex((p) => ratio <= p.from)
+    const next = phases.findLastIndex((p) => ratio <= p.from || (p.round !== undefined && this.round >= p.round))
     if (next <= this.phase) return false
     this.phase = next
     this.step = 0
@@ -166,8 +175,11 @@ export class Battle {
       return
     }
     const heavy = intent === 'heavy'
-    this.hit('enemy', heavy ? BALANCE.heavyPower : 1, heavy, guarding, events)
-    if (heavy && guarding && !this.result) {
+    const { bout } = this.enemy.def
+    if (heavy && !guarding) this.heavies++
+    const mercy = heavy && bout?.mercyFrom && this.heavies >= bout.mercyFrom ? 0.5 : 1
+    this.hit('enemy', (heavy ? bout?.heavyPower ?? BALANCE.heavyPower : 1) * mercy, heavy, guarding, events)
+    if (heavy && guarding && !this.result && !bout) {
       this.insight = true
       this.addQi(BALANCE.qiInsight)
       events.push({ kind: 'insight' })

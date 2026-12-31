@@ -142,6 +142,8 @@ export type Step =
   | { do: 'race'; who: string; route: Pt[]; calls: Pt[]; shout: string; until: Zone; ahead?: string; behind?: string }
   /** 看一張全螢幕的圖，等他關掉。 */
   | { do: 'picture'; picture: PictureDef }
+  /** 就地比武，輸贏都往下走，只是記下不同的旗標。 */
+  | { do: 'duel'; foe: string; won: Flags; lost: Flags }
   /** 拿到一樣留在身上的東西，之後選單看得到。 */
   | { do: 'gain'; keepsake: string }
   | { do: 'camera'; view: CameraView | null }

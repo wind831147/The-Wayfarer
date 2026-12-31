@@ -1,10 +1,10 @@
 import * as THREE from 'three'
 import type { BattleScene, Side } from '../battle/index.ts'
 import { CHARACTERS } from '../characters/index.ts'
-import type { Actor } from '../content/acts/index.ts'
+import type { Actor, ActRun } from '../content/acts/index.ts'
 import type { GameMap, Pt, Walker } from '../content/maps/index.ts'
 import type { EnemyPlacement } from '../content/story/index.ts'
-import { ActView, CharacterView, type Stage, WorldView } from '../render/index.ts'
+import { ActView, type BodyStance, CharacterView, type Stage, WorldView } from '../render/index.ts'
 import { HERO, type Session } from './session.ts'
 
 /** 畫面上的位置，單位是 CSS 像素。 */
@@ -15,6 +15,8 @@ export interface ScreenPoint {
 
 /** 戰鬥時雙方離舞台中央的距離。 */
 const STANCE = 2.2
+/** 劇情裡的姿勢，畫出來是哪一種。 */
+const BODY: Record<Actor['pose'], BodyStance> = { stand: 'carry', crouch: 'crouch', sit: 'sit', bow: 'bow', guard: 'guard', lunge: 'strike' }
 
 /**
  * 場上的 3D：地圖、主角、NPC、敵人的模型，鏡頭要看哪裡，以及格子與畫面座標的換算。
@@ -109,8 +111,10 @@ export class Field {
     this.extras!.update(this.time, run.ring, run.marks)
   }
 
-  private dress(view: CharacterView, { angle, pose }: Actor): void {
-    view.face(angle, pose === 'crouch' || pose === 'sit')
+  private dress(view: CharacterView, { angle, pose, lamp, lampUp, lampBack, sway }: Actor): void {
+    view.face(angle)
+    view.stance = BODY[pose]
+    view.setLamp({ lit: lamp, up: lampUp, back: lampBack, sway }, 1 / 60)
   }
 
   private put(view: CharacterView, { x, z, prevX, prevZ, map }: Walker, alpha: number): void {
@@ -162,6 +166,23 @@ export class Field {
     return at
   }
 
+  /** 就地比武：兩個人站在原地，只套上動作。 */
+  placeDuel(run: ActRun, foe: string, scene: BattleScene): void {
+    for (const [side, who, view] of [['hero', run.hero.who, this.player], ['enemy', foe, this.npcs.get(foe)!]] as const) {
+      const { walker } = run.actor(who)
+      const pose = scene.pose(side)
+      this.put(view, walker, 1)
+      view.object.position.x += side === 'hero' ? pose.x : -pose.x
+      view.face(side === 'hero' ? Math.PI / 2 : -Math.PI / 2)
+      view.stance = pose.stance
+      view.glow(pose.flash)
+    }
+  }
+
+  endDuel(): void {
+    for (const view of [this.player, ...this.npcs.values()]) view.glow(0)
+  }
+
   /** 打贏後對手退場。 */
   removeEnemy(id: string): void {
     const view = this.enemies.get(id)!
@@ -193,6 +214,7 @@ export class Field {
       else npc.idle(this.time, id === talking)
     }
     for (const enemy of this.enemies.values()) enemy.idle(this.time, false)
+    for (const view of [this.player, ...this.npcs.values()]) view.settle(dt, this.time)
     this.view.update(this.time, this.focus)
   }
 
