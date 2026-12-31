@@ -70,6 +70,32 @@ describe('浮字、提示、按鍵', () => {
     expect(run.hint).toBeNull()
   })
 
+  it('提示可以晚一點才出現，走了三步就收起來', () => {
+    const steps: Step[] = [{ do: 'hint', text: '怎麼走', until: 'walk', after: 1 }, { do: 'reach', zone: [[50, 0], [1, 12]] }]
+    const slow = play(steps, { cast: [] })
+    slow.wait(0.8)
+    expect(slow.run.hint).toBeNull()
+    slow.wait(0.4)
+    expect(slow.run.hint?.text).toBe('怎麼走')
+    slow.wait(1, EAST)
+    expect(slow.run.hint).toBeNull()
+  })
+
+  it('寫了 away 的人還沒到場，畫面上沒有他，叫他上場才出現', () => {
+    const { run, wait } = play([{ do: 'wait', seconds: 1 }, { do: 'put', who: 'mom', at: [8, 5] }, { do: 'wait', seconds: 1 }], { cast: [{ who: 'mom', at: [15, 5], away: true }] })
+    wait(0.5)
+    expect(run.cast.has('mom')).toBe(false)
+    wait(0.7)
+    expect(run.cast.get('mom')!.walker.cell).toEqual([8, 5])
+  })
+
+  it('用滑鼠點遠處：路上站著人就繞過去', () => {
+    const { run, tick, until } = play([{ do: 'reach', zone: [[25, 5], [1, 1]] }])
+    tick()
+    expect(run.tap(25.5, 5.5)).toBe(true)
+    until(() => run.request?.ask === 'next')
+  })
+
   it('不能跑的關：照樣用走的，只說一次', () => {
     const { run, wait, said } = play([{ do: 'reach', zone: [[50, 0], [1, 12]] }], { noRun: '不能跑。' })
     wait(1, { ...EAST, run: true })

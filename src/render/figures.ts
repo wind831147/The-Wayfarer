@@ -7,6 +7,8 @@ export interface Figure {
   parts: Part[]
   /** 竹竿：長度與顏色。carry 是平常背著還是拄著。 */
   staff?: { length: number; color: string; node: string; carry: 'back' | 'hand' }
+  /** 站著時髮帶或馬尾往下垂多少（弧度）；本來就畫成垂著的不用寫。 */
+  droop?: number
   /** 提得動燈籠的手離地多高。 */
   hand: number
 }
@@ -20,6 +22,7 @@ const FAIR = '#f1d3bd'
  */
 export const FIGURES: Record<string, Figure> = {
   yu8: {
+    droop: 1.25,
     hand: 0.56,
     staff: { length: 2.15, color: '#9fae5a', node: '#5d7034', carry: 'back' },
     parts: [

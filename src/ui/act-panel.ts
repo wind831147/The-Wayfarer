@@ -121,7 +121,8 @@ export class ActPanel {
     this.drawFoot(run)
     el('bout').hidden = false
     const { text, result } = scene.tell
-    this.showBout(text, !result, scene.guarding ? 'defend' : 'attack')
+    this.showBout(text, scene.awaiting, scene.guarding ? 'defend' : 'attack', result)
+    el('run-toggle').hidden = true
     el('bout-vitals').hidden = false
     for (const [side, who, max] of [['hero', run.hero.who, scene.battle.hero.stats.hp], ['foe', foe, scene.battle.enemy.stats.hp]] as const) {
       write(`bout-${side}-name`, CHARACTERS[who].name)
@@ -138,13 +139,13 @@ export class ActPanel {
     el('bout').hidden = !drill
     el('bout-vitals').hidden = el('bout-mark').hidden = true
     if (!drill) return
-    this.showBout(drill.result ?? drill.tell, !drill.choice, drill.choice)
+    this.showBout(drill.result ?? drill.tell, !drill.choice, drill.choice, !!drill.result)
   }
 
   /** 大字面板：動作描述或這一下的結果，加兩個指令。 */
-  showBout(text: string, awaiting: boolean, chosen: Choice | null): void {
+  private showBout(text: string, awaiting: boolean, chosen: Choice | null, result: boolean): void {
     write('bout-text', text)
-    el('bout-text').classList.toggle('result', !awaiting)
+    el('bout-text').classList.toggle('result', result)
     for (const choice of ['attack', 'defend'] as const) {
       const b = el<HTMLButtonElement>(`bout-${choice}`)
       b.disabled = !awaiting

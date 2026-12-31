@@ -8,7 +8,7 @@
 | `input.ts` | `Input`：目前按著的方向與 Shift、`holding(按鍵)`、滑鼠按在哪 `pointer`、`onPress(按鍵, 做什麼)` |
 | `loop.ts` | `startLoop`：規則固定每秒 60 格（`FIXED_DT`），畫面依螢幕更新率內插 |
 | `random.ts` | `createRng(種子)`、`hash2(x, z)`、`noise2`：同樣的輸入永遠得到同樣的結果 |
-| `settings.ts` | 畫質、文字速度、景深模糊；選項在 `CHOICES` |
+| `settings.ts` | 畫質、文字速度、景深模糊、聲音；選項在 `CHOICES` |
 | `storage.ts` | `browserStorage()`：瀏覽器禁止儲存時回傳 `null`，不丟例外 |
 
 不引用任何模組。
@@ -33,4 +33,4 @@
 
 ## 還沒做的
 
-- 音樂音效：還沒有，會是新模組。
+- 音樂與正式音效：現在只有 `ui` 的合成短音，內容多了會是新模組。

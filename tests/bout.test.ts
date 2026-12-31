@@ -120,6 +120,18 @@ describe('比武的演出', () => {
     return { scene, shouts, lines }
   }
 
+  it('出手到結果出來之前，還看得到他剛才的動作，不留白', () => {
+    const { scene } = watch([])
+    scene.command('attack')
+    let blank = 0
+    while (!scene.awaiting) {
+      scene.update(1 / 60, false)
+      if (!scene.tell.text) blank++
+      if (!scene.tell.result) expect(scene.tell.text).toBe('腳先動了')
+    }
+    expect(blank).toBe(0)
+  })
+
   it('輪到玩家時寫動作，打完寫結果；變招那回合寫他退了半步', () => {
     const { lines } = watch(['attack', 'defend', 'attack'], (b) => { b.enemy.hp = 44 })
     expect(lines.slice(0, 4)).toEqual(['腳先動了', '兩根竹竿撞在一起。', '腳先動了', '擋住了。不太痛。'])

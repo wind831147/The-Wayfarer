@@ -14,7 +14,7 @@ const WULING: Pick<SeasonTheme, 'ramps' | 'leaves' | 'pine' | 'bush' | 'flowers'
 const TONES: Record<Tone, Omit<SeasonTheme, keyof typeof WULING>> = {
   // 清麗：晨光從左上斜進來，茶綠與天色都透一點
   qing: {
-    fog: '#cfe3df', fogRange: [35, 60],
+    fog: '#cfe3df', fogRange: [33, 54],
     sun: { color: '#ffdca6', intensity: 3.5, dir: [-0.88, 0.75, 0.55] },
     hemi: { sky: '#c4e2ec', ground: '#7d9474', intensity: 1.75 },
     lamps: 0, bloom: { strength: 0.2, threshold: 0.92 },

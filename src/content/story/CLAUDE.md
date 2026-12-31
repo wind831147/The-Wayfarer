@@ -7,7 +7,8 @@
 |---|---|
 | `keepsakes.ts` | 留在身上的東西與可以重看的圖 `KEEPSAKES` |
 | `types.ts` | `ChapterDef`（有 `acts` 的照關卡走，沒有的照景點與敵人走）、`StoryBeat`（一段劇情）、`StoryTrigger`（何時播）、`NpcPlacement`、`EnemyPlacement` |
-| `story.ts` | `CHAPTERS`：全部內容，陣列順序就是遊玩順序 |
+| `story.ts` | `CHAPTERS`：全部內容，陣列順序就是遊玩順序。`draft` 是四季原型，只從開發網址進去；`ending` 是最後一關做完的全黑畫面寫什麼 |
+| `wuling/childhood.ts` | 霧嶺村 1-1～1-3：站位、對白、每一步 |
 | `story-director.ts` | `StoryDirector.pick`：這個事件該播哪一段；`seen` 記住播過的 |
 | `chapter-map.ts` | 建立章節地圖，以及碰到敵人、找得到誰說話、該站哪一格 |
 | `tour.ts` | `Tour`：景點去過幾個、是否在休息處、是否走到出口 |
@@ -46,4 +47,4 @@
 - **輸了接劇情**（A12）：`StoryTrigger` 加 `lose`。
 - **調查點**（A6）：現在只有景點，走近就觸發。要另外一種「按鍵才觸發」的點。
 - **同一張圖依時刻換人**（B2）：每個時刻一筆站位資料。
-- 內容變多後，`story.ts` 照章節拆成多檔。
+- **1-4 之後的關卡**：照 `wuling/childhood.ts` 開新檔，接在同一章的 `acts` 後面。

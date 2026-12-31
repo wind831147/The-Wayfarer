@@ -15,6 +15,8 @@ export interface ScreenPoint {
 
 /** 戰鬥時雙方離舞台中央的距離。 */
 const STANCE = 2.2
+/** 比武的面板佔掉畫面下方，人要往上挪這麼多才看得到。 */
+const PANEL = 0.2
 /** 劇情裡的姿勢，畫出來是哪一種。 */
 const BODY: Record<Actor['pose'], BodyStance> = { stand: 'carry', crouch: 'crouch', sit: 'sit', bow: 'bow', guard: 'guard', lunge: 'strike' }
 
@@ -209,6 +211,7 @@ export class Field {
 
   /** 就地比武：兩個人站在原地，只套上動作。 */
   placeDuel(run: ActRun, foe: string, scene: BattleScene): void {
+    this.stage.raised = PANEL
     for (const [side, who, view] of [['hero', run.hero.who, this.player], ['enemy', foe, this.npcs.get(foe)!]] as const) {
       const { walker } = run.actor(who)
       const pose = scene.pose(side)
@@ -221,6 +224,7 @@ export class Field {
   }
 
   endDuel(): void {
+    this.stage.raised = 0
     for (const view of [this.player, ...this.npcs.values()]) view.glow(0)
   }
 

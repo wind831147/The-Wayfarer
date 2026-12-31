@@ -40,7 +40,7 @@ export class WorldView {
   /** 城鎮共用的材質，劇情小物也用這一套。 */
   readonly materials: Mats | null = null
   /** 提在手上的燈籠。數量固定，沒有人提燈時亮度是 0。 */
-  private readonly lantern = new THREE.PointLight('#ff9f4a', 0, 14, 1.3)
+  private readonly lantern = new THREE.PointLight('#ff9f4a', 0, 14, 1)
   private readonly beacons: { material: THREE.Material & { opacity: number }; opacity: number; at: THREE.Vector3 }[] = []
   private readonly horizon: THREE.Group | null = null
 
@@ -242,16 +242,17 @@ export class WorldView {
   /** 燈籠照亮周圍。at 是燈籠在哪，null 是沒有人提燈；reach 是照多遠。 */
   setLantern(at: THREE.Vector3 | null, reach: number): void {
     const { lantern } = this
-    lantern.intensity = at ? 9 + reach * 3 : 0
+    lantern.intensity = at ? 5 + reach * 2.4 : 0
     if (!at) return
-    lantern.position.copy(at)
+    // 光源離身體遠一點，提燈的人才不會被照成一片白
+    lantern.position.set(at.x, at.y + 1.1, at.z + 1.3)
     lantern.distance = 5 + reach * 2.4
   }
 
   /** 窗裡的燈：平常跟著霧淡掉；霧往後推的那一幕，離得再遠都看得見。 */
   dimBeacons(camera: THREE.Vector3): void {
     const { near, far } = this.scene.fog as THREE.Fog
-    const clear = THREE.MathUtils.smoothstep(far, 60, 80)
+    const clear = THREE.MathUtils.smoothstep(far, 52, 70)
     for (const { material, opacity, at } of this.beacons) material.opacity = opacity * Math.max(clear, THREE.MathUtils.clamp((far - at.distanceTo(camera)) / (far - near), 0, 1))
   }
 

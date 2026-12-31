@@ -274,4 +274,9 @@ body.story .narration #line { font-size: clamp(22px, 2.5vw, 28px); padding-top: 
 body.story #next { background: var(--seal); }
 body.story #speaker em { font-style: normal; font-size: 17px; color: #5d6568; }
 body.story #toast { color: var(--paper); background: rgb(28 33 36 / 0.88); font-size: 22px; bottom: auto; top: 92px; }
-body.story #chapters, body.story #auto { display: none; }
+body.story :is(#chapters, #auto) { display: none; }
+
+/* 一段路走完：全黑，一行字慢慢浮出來 */
+#ending { position: fixed; inset: 0; z-index: 9; display: grid; place-content: center; width: 100%; padding: 24px; background: #07090d; border: 0; border-radius: 0; box-shadow: none; animation: appear 1s ease-out; cursor: default; }
+#ending[hidden] { display: none; }
+#ending span { font-size: clamp(26px, 3.6vw, 42px); letter-spacing: 0.12em; color: #f1ecde; animation: appear 2s 0.6s ease-out backwards; }

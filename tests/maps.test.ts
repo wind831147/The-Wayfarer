@@ -89,3 +89,15 @@ describe('移動規則', () => {
     expect(map.heightAt(3.5, 3.001)).toBeCloseTo(1, 2)
   })
 })
+
+it('走到一半再點同一個地方，不會先退回格子中央', () => {
+  const walker = new Walker(new GameMap(MAPS['wuling-town']), [28, 11])
+  let last = walker.x
+  for (let i = 0; i < 100; i++) {
+    if (i % 7 === 0) expect(walker.goTo([36, 11])).toBe(true)
+    walker.update(FIXED_DT, null, 4)
+    expect(walker.x).toBeGreaterThanOrEqual(last)
+    last = walker.x
+  }
+  expect(last).toBeGreaterThan(34)
+})

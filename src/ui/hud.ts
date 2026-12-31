@@ -55,7 +55,7 @@ export class Hud {
     el('dialogue').addEventListener('click', () => this.onInteract())
     this.buttons = CHAPTERS.map((ch, i) => {
       const b = document.createElement('button')
-      b.textContent = ch.title
+      b.textContent = ch.draft ? ch.title : ch.subtitle[0]
       b.title = ch.subtitle
       b.addEventListener('click', () => { b.blur(); this.onChapter(i) })
       el('chapters').append(b)

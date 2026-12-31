@@ -157,7 +157,8 @@ export function createGroundTextures(theme: SeasonTheme, snowy: boolean, town: b
   return {
     grass: tile((c) => grass(c, R.grass, 11, snowy)),
     path: town ? toTexture(slabTile(), true) : tile((c) => speckled(c, R.path, 22, 90)),
-    soil: tile((c) => soil(c, R.soil, 33)),
+    // 踩實的泥地，不是耕過的田
+    soil: tile((c) => (town ? speckled(c, R.soil, 23, 46) : soil(c, R.soil, 33))),
     sand: tile((c) => speckled(c, R.sand, 44, 40)),
     stone: tile((c) => bricks(c, R.stone, 55, 12, 10, 20)),
     water: tile((c) => water(c, R.water, 66)),

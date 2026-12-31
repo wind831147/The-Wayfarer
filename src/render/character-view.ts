@@ -95,6 +95,8 @@ export class CharacterView {
     mesh.renderOrder = 3
     parent.add(mesh)
     if (!silhouette) return mesh
+    // 看得見的地方先記下來，剪影才不會疊在自己的手腳上
+    Object.assign(material, { stencilWrite: true, stencilRef: 1, stencilZPass: THREE.ReplaceStencilOp })
     // 被樹或房子擋住時顯示剪影，玩家永遠找得到自己
     const ghost = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.4, depthFunc: THREE.GreaterDepth, depthWrite: false, stencilWrite: true, stencilFunc: THREE.EqualStencilFunc, stencilRef: 0, stencilZPass: THREE.IncrementStencilOp }))
     ghost.renderOrder = 4
@@ -207,8 +209,9 @@ export class CharacterView {
     this.limb('legR', now.legs * (this.stance === 'down' || this.stance === 'sit' ? -1 : 1) - swing)
     this.limb('armL', now.armL - swing * 0.8)
     this.limb('armR', this.waving ? -2.7 + Math.sin(time * 13) * 0.35 : now.armR + swing * 0.8)
-    // 髮帶與馬尾往後飄
-    this.limb('tail', 0.12 - Math.min(0.5, this.speed * 0.07) + Math.sin(time * 3.2) * 0.1 + Math.sin(this.stride * 2) * 0.12)
+    // 站著時垂在背後，跑起來往後飄平
+    const fly = Math.min(1, this.speed / 5.5)
+    this.limb('tail', (fly - 1) * (this.figure.droop ?? 0) + fly * 0.16 + Math.sin(time * 2.6) * 0.06 + Math.sin(this.stride * 2) * 0.12)
   }
 
   private limb(id: Limb, angle: number): void {

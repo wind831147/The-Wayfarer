@@ -43,6 +43,8 @@ export class BattleScene {
   private readonly talk: BoutTalk | null
   /** 這一回合的結果，還沒輪到玩家之前一直留著。 */
   private verdict = ''
+  /** 玩家下指令時看到的動作。 */
+  private asked: Intent
   private greeted = false
   private queue: BattleEvent[] = []
   private current: BattleEvent | null = null
@@ -53,7 +55,7 @@ export class BattleScene {
   constructor(battle: Battle) {
     this.battle = battle
     this.shown = { hero: battle.hero.hp, enemy: battle.enemy.hp }
-    this.intent = battle.intent
+    this.intent = this.asked = battle.intent
     this.qi = battle.qi
     const { bout } = battle.enemy.def
     this.talk = bout ? new BoutTalk(bout) : null
@@ -64,10 +66,10 @@ export class BattleScene {
     return !this.current && !this.queue.length && !this.battle.result
   }
 
-  /** 比武時大字寫的：輪到玩家時是對手的動作，打完是這一回合的結果。 */
+  /** 比武時大字寫的：對手的動作，直到這一回合的結果出來才換掉，中間不留白。 */
   get tell(): { text: string; result: boolean } {
-    if (!this.awaiting) return { text: this.verdict, result: true }
-    return { text: this.battle.enemy.def.bout?.tells[this.intent] ?? '', result: false }
+    if (!this.awaiting && this.verdict) return { text: this.verdict, result: true }
+    return { text: this.battle.enemy.def.bout?.tells[this.awaiting ? this.intent : this.asked] ?? '', result: false }
   }
 
   get message(): string {
@@ -100,6 +102,7 @@ export class BattleScene {
     this.guarding = c === 'defend'
     this.qi -= this.battle.skills.find((s) => s.id === c)?.cost ?? 0
     this.verdict = ''
+    this.asked = this.intent
     const { intent } = this.battle
     this.queue = this.battle.act(c)
     if (this.talk) {

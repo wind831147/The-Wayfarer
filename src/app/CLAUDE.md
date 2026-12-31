@@ -13,6 +13,7 @@
 | `modes/act.ts` | 照關卡走：輸入交給 `content/acts` 的 `ActRun`，它要求換場面時就換。按住滑鼠往那裡走、點一下走過去也在這裡 |
 | `modes/picture.ts` | 全螢幕看圖 |
 | `modes/duel.ts` | 走著走著就地比武，輸贏都往下走 |
+| `modes/ending.ts` | 最後一關做完的全黑畫面，按任意鍵回標題 |
 | `modes/{title,explore,dialogue,battle}.ts` | 標題、四季原型的走路、對話、戰鬥 |
 
 可以引用所有模組，但只有 `main.ts` 與 `field.ts` 真的載入 `render`、`ui`、Three.js，其餘用 `import type`。這樣 `tests/flow.test.ts` 才能在 Node 裡用空的畫面跑完整個流程。
@@ -30,7 +31,7 @@
 | 關卡中 → 對話 | `say(對白, 播完做什麼)` | 立刻 |
 | 關卡中 → 比武 | `duel(對手, 打完做什麼)` | 立刻 |
 | 關卡中 → 看圖 | `show(圖, 看完做什麼)`；從選單重看是 `Game.review()` | 立刻 |
-| → 下一關 | `nextAct()`；下一關寫了 `seamless` 就不用黑幕 | 黑幕或立刻 |
+| → 下一關 | `nextAct()`；下一關寫了 `seamless` 就不用黑幕，場景與鏡頭留在原地。沒有下一關就是結束畫面 | 黑幕或立刻 |
 | → 另一章 | `travel(第幾章)` | 黑幕 |
 | ↔ 標題 | `Game` 自己的 `begin()`、`toTitle()` | 黑幕 |
 
@@ -67,6 +68,8 @@
 - 關卡章節每進一關就存檔，存的是那一關的開頭（`Session.snapshot`），不是現在站的位置。
 - 對話播完的順序：記為看過 → 回到走路 → 執行「接著做什麼」→ 存檔。提前存檔會多存一次。
 - 回標題要先關自動行走再切換，否則按鈕文字會停在「停止自動行走」。
+- `Field.load` 遇到同一張圖、同一個時刻的下一關，只換人與小物，不重蓋場景，也不能呼叫 `snap()`，否則畫面會跳一下。
+- 比武面板佔畫面下方，`Field.placeDuel` 把畫面往上挪（`Stage.raised`），人才不會被蓋住。
 - 換地圖時，主角模型要先離開舊場景再釋放（`Field.load`）。
 - 讀檔時站在敵人旁邊，要當成剛逃離（`Session.enter`），否則一讀檔就開戰。
 - 對話中不能換章，否則正在播的劇情與它後面接的事會一起丟掉。
@@ -82,4 +85,3 @@
 
 - **對話選項**（B1）：`DialogueMode` 加 `moveCursor` 與選定後的處理，不必另開場面。
 - **劇情給招式、道具**（B6）：`DialogueMode` 播完時，把段落上寫的東西交給 `Session`。
-- **進場鏡頭**（A15）：`Field` 讀 `ActRun.view`，交給 `Stage`。

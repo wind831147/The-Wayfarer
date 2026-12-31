@@ -10,7 +10,8 @@
 | `picture-view.ts`、`ink-figures.ts` | 全螢幕的小人圖、每一格的毛筆小人（指令旁也用） |
 | `menu.ts` | `Menu`：背包與裝備視窗 |
 | `system-menu.ts` | `SystemMenu`：設定、回到標題 |
-| `title-screen.ts` | `TitleScreen`：標題畫面 |
+| `title-screen.ts`、`ending-screen.ts` | `TitleScreen`：標題畫面。`EndingScreen`：全黑一行字，字浮出來後才收按鍵 |
+| `sounds.ts` | `Sounds`：程式合成的短音效，`play(id)`；沒有登記的 `id` 不出聲 |
 | `focus.ts` | 視窗裡用方向鍵移動焦點 |
 | `cursor.ts` | 指令游標移到下一個能用的選項 |
 | `style.css` | 全部樣式，由 `app/main.ts` 載入 |

@@ -20,7 +20,7 @@ const SEASON: Record<Shot, Lens> = {
 }
 const TOWN: Record<Shot, Lens> = {
   field: { pitch: 16, distance: 30, fov: 28, lift: 1.2 },
-  wide: { pitch: 7, distance: 33.8, fov: 30, lift: 4.5 },
+  wide: { pitch: 7, distance: 33.8, fov: 30, lift: 3.8 },
   battle: { pitch: 5.2, distance: 27.5, fov: 22, lift: 2.9 },
 }
 /** 劇情指定的鏡頭，沒寫的部分照平常走路。look 是固定對準的地面。 */
@@ -95,6 +95,9 @@ export class Stage {
   private frame: Frame = { ...SEASON.field, near: 27, far: 50 }
   private from: { frame: Frame; look: THREE.Vector3 } | null = null
   private moved = 0
+  /** 畫面往上挪幾成高，讓下方的大面板不會蓋住人。 */
+  raised = 0
+  private raise = 0
 
   constructor(container: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' })
@@ -102,7 +105,7 @@ export class Stage {
     this.renderer.toneMapping = THREE.NeutralToneMapping
     container.append(this.renderer.domElement)
 
-    const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 })
+    const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4, stencilBuffer: true })
     this.composer = new EffectComposer(this.renderer, target)
     this.scenePass = new RenderPass(new THREE.Scene(), this.camera)
     this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.3, 0.5, 0.85)
@@ -174,7 +177,9 @@ export class Stage {
   private get goal(): Frame {
     const { direction, view } = this
     const lens = (view?.town ? TOWN : SEASON)[direction.shot ?? this.shot]
-    const [near, far] = direction.fog ?? view?.fogRange ?? [27, 50]
+    // 鏡頭拉近幾格，霧也近幾格，遠處才不會露出地面的邊
+    const closer = direction.dist ? lens.distance - direction.dist : 0
+    const [near, far] = direction.fog ?? (view?.fogRange ?? [27, 50]).map((d) => d - closer)
     // 直式螢幕放寬視角，否則左右看不到路
     const upright = this.camera.aspect < 1
     return { ...lens, fov: upright ? lens.fov * 1.43 : lens.fov, distance: direction.dist ?? (upright && this.shot === 'battle' ? lens.distance * 1.35 : lens.distance), near, far }
@@ -185,6 +190,7 @@ export class Stage {
     const { goal, from, look, direction } = this
     const aim = direction.look ?? target
     if (snap) this.from = null
+    this.raise = snap ? this.raised : THREE.MathUtils.lerp(this.raise, this.raised, 1 - Math.exp(-4 * dt))
     if (from && !snap) {
       this.moved = Math.min(1, this.moved + dt / direction.seconds!)
       const k = THREE.MathUtils.smoothstep(this.moved, 0, 1)
@@ -209,6 +215,8 @@ export class Stage {
       camera.fov = frame.fov
       camera.updateProjectionMatrix()
     }
+    if (this.raise > 0.002) camera.setViewOffset(this.width, this.height, 0, this.raise * this.height, this.width, this.height)
+    else if (camera.view?.enabled) camera.clearViewOffset()
     if (!view) return
     const fog = view.scene.fog as THREE.Fog
     fog.near = frame.near

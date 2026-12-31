@@ -2,7 +2,7 @@
 
 單人武俠劇情遊戲，HD-2D 風格的網頁遊戲：Three.js 畫場景，HTML／CSS 疊在上面當介面，沒有後端。
 
-**現況**：程式還是早期的「四季」原型（春夏秋冬四張圖、色塊角色、暫定劇情）。故事、畫風、第一鎮規格已定案為武俠，還沒搬進程式。看到四季的內容，**規則照用，名字、造型、劇情不要沿用**。
+**現況**：第一鎮霧嶺村的「八歲那一天」（1-1～1-3）能從標題玩到結束，人物還是積木人。早期的「四季」原型（春夏秋冬四張圖、暫定劇情）留著當測試，只從 `?map=` 進得去；看到四季的內容，**規則照用，名字、造型、劇情不要沿用**。
 進度與順序見 [docs/roadmap.md](docs/roadmap.md)，第一鎮要做的功能見 [09-systems.md](docs/story-drafts/ch1-production/09-systems.md)。
 
 ## 指令
@@ -73,9 +73,8 @@
 |---|---|---|---|
 | 對話選項（B1） | content/story 的 `StoryBeat` | content/dialogue 記游標與選了什麼 | app 的 `DialogueMode`、ui 的 `Hud` |
 | 劇情給招式（B6） | content/story 標明給什麼 | characters 的 `Progress` | app 播完時套用，save 存 |
-| 進場鏡頭（A15） | content/story 或 content/maps 標明時機 | — | render 的 `Stage`、`WorldView`，app 的 `Field` |
 | 半身像（A10） | 每句的 `face` 已經有了 | — | ui 的 `Hud` |
-| 城鎮色調，取代四季 | content/maps 的 `season` | — | `render/theme.ts` |
+| 第二座鎮 | content/maps 的 `Town`、`BuildKind`，content/story 開新資料夾 | — | `render/tones.ts`、`render/town/` |
 
 ## 寫法
 
