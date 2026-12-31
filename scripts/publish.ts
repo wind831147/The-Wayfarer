@@ -12,7 +12,7 @@ const NAME = 'wind831147'
 const EMAIL = '34615504+wind831147@users.noreply.github.com'
 /** 只有這些會公開。沒列到的（docs、.claude…）一律留在本機；要加之前先確認裡面沒有後面的劇情。 */
 const PUBLIC = [
-  'src', 'tests', 'scripts', '.github', 'index.html', 'package.json', 'package-lock.json',
+  'src', 'public', 'tests', 'scripts', '.github', 'index.html', 'package.json', 'package-lock.json',
   'tsconfig.json', 'vite.config.ts', '.gitignore', 'README.md', 'CLAUDE.md',
 ]
 /** 公開版的內容與提交說明都不能出現的東西：信箱、這台電腦的路徑、金鑰。 */

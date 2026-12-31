@@ -72,6 +72,7 @@
 | 加畫面、按鍵、流程 | app |
 | 加一種走路中的互動（停燈、按一下、數茶…） | content/acts 加步驟；內容寫在 content/story |
 | 改介面排版 | ui 與根目錄的 `index.html` |
+| 改分享連結的預覽文字與圖 | `index.html` 的 `og:` 標籤、`public/share-1.jpg` |
 
 ## 測試
 
