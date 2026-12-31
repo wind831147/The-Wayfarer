@@ -1,5 +1,6 @@
 export { ActView } from './act-view.ts'
-export { type BodyStance, CharacterView } from './character-view.ts'
+export type { BodyStance, CharacterView } from './body.ts'
+export { characterView } from './character-view.ts'
 export { iconFor } from './icons.ts'
 export { type Direction, Stage } from './stage.ts'
 export { WorldView } from './world-view.ts'

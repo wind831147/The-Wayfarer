@@ -1,0 +1,13 @@
+{
+  "id": "yu8",
+  "kind": "field",
+  "rows": {"front": 0, "back": 1, "right": 2, "left": 3},
+  "clips": {
+    "stand": {"cols": [0], "ms": [1000], "loop": true},
+    "walk": {"cols": [1, 2, 3, 4, 5, 6], "ms": [100, 100, 100, 100, 100, 100], "loop": true}
+  },
+  "image": "field.png",
+  "cell": [72, 74],
+  "anchor": [36, 71],
+  "lamp": {"front": [[24, 50]], "back": [[48, 50]], "right": [[48, 50]], "left": [[24, 50]]}
+}

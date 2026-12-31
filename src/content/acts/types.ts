@@ -36,7 +36,7 @@ export interface Stand {
 }
 
 /** 身體的姿勢；站著以外的都由步驟指定。 */
-export type Pose = 'stand' | 'crouch' | 'sit' | 'guard' | 'lunge' | 'bow'
+export type Pose = 'stand' | 'crouch' | 'sit' | 'guard' | 'lunge' | 'bow' | 'busy'
 
 /** 走不出去的地方。踏進範圍就退回來，冒一行浮字。 */
 export interface Fence {

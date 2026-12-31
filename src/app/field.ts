@@ -4,7 +4,7 @@ import { CHARACTERS } from '../characters/index.ts'
 import type { Actor, ActRun, CameraView } from '../content/acts/index.ts'
 import type { GameMap, Pt, Walker } from '../content/maps/index.ts'
 import type { EnemyPlacement } from '../content/story/index.ts'
-import { ActView, type BodyStance, CharacterView, type Direction, type Stage, WorldView } from '../render/index.ts'
+import { ActView, type BodyStance, type CharacterView, characterView, type Direction, type Stage, WorldView } from '../render/index.ts'
 import { HERO, type Session } from './session.ts'
 
 /** 畫面上的位置，單位是 CSS 像素。 */
@@ -18,7 +18,7 @@ const STANCE = 2.2
 /** 離主角這麼近的人，算是同一個畫面裡的。 */
 const TOGETHER = 9
 /** 劇情裡的姿勢，畫出來是哪一種。 */
-const BODY: Record<Actor['pose'], BodyStance> = { stand: 'carry', crouch: 'crouch', sit: 'sit', bow: 'bow', guard: 'guard', lunge: 'strike' }
+const BODY: Record<Actor['pose'], BodyStance> = { stand: 'carry', crouch: 'crouch', sit: 'sit', bow: 'bow', busy: 'busy', guard: 'guard', lunge: 'strike' }
 
 /**
  * 場上的 3D：地圖、主角、NPC、敵人的模型，鏡頭要看哪裡，以及格子與畫面座標的換算。
@@ -26,7 +26,7 @@ const BODY: Record<Actor['pose'], BodyStance> = { stand: 'carry', crouch: 'crouc
  */
 export class Field {
   readonly stage: Stage
-  private player = new CharacterView(HERO, true)
+  private player = characterView(HERO, true)
   /** 玩家正在操控的角色 id；同一個人不同年紀是不同的角色。 */
   private playing = HERO.id
   private readonly npcs = new Map<string, CharacterView>()
@@ -64,12 +64,13 @@ export class Field {
     const playing = run?.hero.who ?? HERO.id
     if (playing !== this.playing) {
       this.player.dispose()
-      this.player = new CharacterView(CHARACTERS[playing], true)
+      this.player = characterView(CHARACTERS[playing], true)
       this.playing = playing
     }
     this.map = session.walker.map
     this.view = new WorldView(this.map, tone)
     this.view.scene.add(this.player.object)
+    this.player.light = this.view.peopleLight
     this.extras = run && new ActView(this.map)
     if (this.extras) this.view.scene.add(this.extras.object)
     this.npcs.clear()
@@ -98,7 +99,8 @@ export class Field {
 
   /** 讓一個人物站上地圖的某一格。 */
   private stand(character: string, at: Pt): CharacterView {
-    const view = new CharacterView(CHARACTERS[character])
+    const view = characterView(CHARACTERS[character])
+    view.light = this.view.peopleLight
     view.object.position.copy(this.spot(at))
     this.view.scene.add(view.object)
     return view
@@ -124,6 +126,8 @@ export class Field {
     this.focus.copy(this.player.object.position)
     if (!run) { this.focus.y += 0.6; return }
     this.dress(this.player, run.hero)
+    // 對練與站樁時，竹竿拿在手上
+    if ((run.drill || run.meter !== null) && run.hero.pose === 'stand') this.player.stance = 'idle'
     for (const [who, view] of this.npcs) {
       const actor: Actor | undefined = run.cast.get(who)
       view.object.visible = !!actor
@@ -258,15 +262,11 @@ export class Field {
   /** 每次繪製前推進動畫與鏡頭。talking 是正在說話的人物。 */
   update(dt: number, talking: string | null): void {
     this.time += dt
-    this.player.update(dt)
     this.stage.follow(this.focus, dt)
     this.view.clearView(this.stage.camera, this.player.object.position, CHARACTERS[this.playing].appearance.size[1], dt)
-    for (const [id, npc] of this.npcs) {
-      if (npc.speed > 0) npc.update(dt)
-      else npc.idle(this.time, id === talking)
-    }
-    for (const enemy of this.enemies.values()) enemy.idle(this.time, false)
-    for (const view of [this.player, ...this.npcs.values()]) view.settle(dt, this.time)
+    this.player.update(dt, this.time, talking === this.playing)
+    for (const [id, npc] of this.npcs) npc.update(dt, this.time, id === talking)
+    for (const enemy of this.enemies.values()) enemy.update(dt, this.time, false)
     this.view.update(this.time, this.focus)
   }
 

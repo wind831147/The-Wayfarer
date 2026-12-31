@@ -38,4 +38,4 @@
 
 - **劇情給招式**（B6）：`Progress.skills` 現在只看等級。加一份「劇情學會的」，並放進 `ProgressData`，存檔才會記得。
 - **每個年齡固定的能力與會的招式**（B6）：第一鎮沒有經驗與等級，數值表在 [06-battles.md](../../docs/story-drafts/ch1-production/06-battles.md)。
-- **角色圖檔**：`appearance.kind` 目前只有 `block`（色塊）。半身像與表情見 [ui](../ui/CLAUDE.md)。
+- **角色圖檔**：走路與比武的圖在 `render`的 `PEOPLE`，照 `id` 對應，這裡不用寫。半身像與表情見 [ui](../ui/CLAUDE.md)。

@@ -1,0 +1,15 @@
+{
+  "id": "yu8",
+  "kind": "battle",
+  "rows": {"right": 0, "left": 1},
+  "clips": {
+    "idle": {"cols": [0, 6], "ms": [420, 420], "loop": true},
+    "guard": {"cols": [3, 7], "ms": [420, 420], "loop": true},
+    "attack": {"cols": [4, 1, 0], "ms": [140, 260, 120], "loop": false, "hit": 1},
+    "hurt": {"cols": [2, 0], "ms": [260, 80], "loop": false},
+    "down": {"cols": [2, 5], "ms": [220, 1000], "loop": false}
+  },
+  "image": "battle.png",
+  "cell": [136, 84],
+  "anchor": [68, 80]
+}

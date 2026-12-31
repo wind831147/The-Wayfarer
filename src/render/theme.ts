@@ -15,6 +15,8 @@ export interface SeasonTheme {
   fogRange?: [near: number, far: number]
   sun: { color: string; intensity: number; dir: [number, number, number] }
   hemi: { sky: string; ground: string; intensity: number }
+  /** 人自己發多少光。夜裡高，人才不會糊進背景。 */
+  people?: number
   /** 燈籠、窗戶等人造光強度（0 = 白天熄燈）。 */
   lamps: number
   bloom: { strength: number; threshold: number }

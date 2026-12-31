@@ -157,12 +157,14 @@ const inkbox: ActDef = {
   ],
   steps: [
     goal('問娘，他們是誰'),
+    { do: 'pose', who: MOM, pose: 'busy', face: 's' },
     { do: 'fence', fences: [{ zone: STAIR_MOUTH, who: YU, text: '先看一下硯盒。看一下就好。' }] },
     { do: 'points', need: ['mom'], points: [
       { id: 'mom', who: MOM, label: '說話', steps: [] },
       { id: 'desk', at: [39, 9], on: [39, 8, DESK], label: '看桌子', again: true, quiet: true, steps: [say('c1-02-desk', mom('桌上別動。'))] },
       ...YARD,
     ] },
+    { do: 'pose', who: MOM, pose: 'stand', face: 'e' },
     say('c1-02-a',
       yu('他們是誰？'),
       mom('我沒見過他們。'),
@@ -343,6 +345,7 @@ const whistle: ActDef = {
     ] },
     goal(''),
     { do: 'wait', seconds: 0.6 },
+    { do: 'pose', who: YU, pose: 'stand', face: 'e' },
     say('c1-03-c',
       yu('村口那十一座墳，你知道是誰的嗎？'),
       ch('……霧嶺程家第九代，程不讓！', '心虛'),

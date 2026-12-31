@@ -1,6 +1,6 @@
 # render：3D 畫面
 
-**負責**：把地圖與人物畫出來。貼圖全部由程式產生，沒有圖檔。
+**負責**：把地圖與人物畫出來。場景的貼圖由程式產生；人物與劇情小物是 `public/` 裡的像素圖。
 **不負責**：何時換場景、鏡頭看誰（`app/field.ts`）；文字與按鈕（`ui`）。
 
 | 檔案 | 內容 |
@@ -19,16 +19,20 @@
 | `structures.ts` | 房子等 3D 模型 `STRUCTURES` |
 | `act-view.ts` | `ActView`：照關卡走時多畫的東西：鋪在地上的燈籠光圈、可以做事的光點、小物的顯示與隱藏、晃動的竹竿 |
 | `pour-view.ts` | `PourView`：倒茶的壺、茶水與熱氣 |
-| `character-view.ts`、`figures.ts` | `CharacterView`：人物，目前是積木人；有造型資料（`FIGURES`）的會動手腳、拿竹竿、提燈籠，其餘是一個方塊。換成圖只要改這兩個檔 |
+| `body.ts` | `CharacterView`：場上的一個人能做什麼（姿勢、朝向、提燈、受擊），畫法不管 |
+| `character-view.ts` | `characterView()`：場上的一個人。有圖的是 `Person`，沒有的（四季的角色）是一個方塊 |
+| `person.ts` | `Person`：像素立牌的人。`PEOPLE` 登記誰用哪幾張圖集，`BOUT` 是比武的樣子對應哪個動作；朝向、走路、挨打、提燈籠、被擋住時的剪影 |
+| `atlas.ts` | 載入 `public/characters/` 的圖集與單張像素圖 |
 | `icons.ts` | `iconFor`：裝備與道具圖示 |
 | `particles.ts`、`pixel.ts` | 飄落物、像素畫布與密度 `PPU` |
 
-可以引用：`characters`、`content/maps`、`core`、`items`。對外只有 `Stage`、`WorldView`、`ActView`、`CharacterView`、`iconFor`。
+可以引用：`characters`、`content/maps`、`core`、`items`。對外只有 `Stage`、`WorldView`、`ActView`、`characterView`、`iconFor`。
 
 ## 常見工作
 
 - **加立牌或建物**：先在 `content/maps` 登記 `PropKind`，再加進 `SPRITES`（圖的底邊是地面）或 `STRUCTURES`（原點在西北角）。兩邊都漏掉時型別檢查抓不到，開地圖才會出錯。
 - **加燈**：`kit.lamps.push()`，不要自己建 `PointLight`。**會動的東西**：`kit.tickers.push()`。
+- **加一個人的圖**：定案的圖集在 `docs/art-samples/people/anim/<id>/`，複製到 `public/characters/<id>/`，再登記到 `PEOPLE`。`public/` 會公開，只搬玩家已經玩得到的人；圖集格式看 `docs/art-samples/README.md`。母親的燈籠拆成單獨一張 `lantern.png`，才舉得高、晃得動，手的位置在 JSON 的 `lamp`。
 - **換色調**：四季在 `theme.ts`，城鎮在 `tones.ts` 的 `TONES`。**改鏡頭**：`stage.ts` 的 `SEASON`、`TOWN`。
 - **加城鎮的建物或擺設**：`content/maps` 的 `BuildKind` 加種類 → `town/scenery.ts` 的 `FURNITURE` 畫出來（原點在西北角）。**加劇情小物**：`town/things.ts` 的 `KINDS`（原點在格子中央）；漏了就什麼都不畫，不會報錯。
 - 該畫成什麼樣子、搬進武俠畫面的順序與要一起改的數值：`hd2d-art-style` 的 [port.md](../../.claude/skills/hd2d-art-style/references/port.md)。
@@ -41,7 +45,8 @@
 - 全場同時最多 6 盞點光源，數量固定；變動會重新編譯材質而卡頓。
 - 燈籠佔其中一盞，城鎮的窗燈最多五盞。燈籠照到的圈（`ActView`）只鋪在同一層地面，否則會沿崖壁拉出尖角。
 - 窗燈平常跟著霧淡掉，霧往後推時不吃霧（`dimBeacons`）：墳前回頭看見家裡的燈靠這個。
-- 主角的剪影靠模板緩衝，`Stage` 的畫布要開 `stencilBuffer`，不然會疊在自己的手腳上。
+- 人自己發的光看時刻：白天 0.1、夜裡 0.62（`theme.ts` 的 `people`），夜裡太低會糊進背景，太高會像貼紙。
+- 主角的剪影靠模板緩衝，`Stage` 的畫布要開 `stencilBuffer`，不然會疊在自己的燈籠上。
 - 小物的材質是整張地圖共用的，換關時只釋放幾何。
 - 換地圖時 `WorldView.dispose()` 要釋放自己建立的幾何、材質與貼圖。
 - 圖案變化用 `hash2` 依座標決定，不用 `Math.random`，否則每次重畫都不一樣。
@@ -49,10 +54,10 @@
 
 ## 測試
 
-沒有自動測試（需要瀏覽器）。能抽成規則的東西不要放在這裡。
+畫面沒有自動測試（需要瀏覽器），能抽成規則的東西不要放在這裡。`tests/people.test.ts` 檢查人物的圖集：檔案都在、格子沒有超出圖、`public/characters/` 沒有多放還沒出場的人。
 
 ## 還沒做的
 
 - **第二座鎮**：`WorldView.town` 現在只認得霧嶺村；`WULING` 換成一鎮一份，`town/` 裡共用的（瓦頂、平房）與霧嶺村專屬的（竹、茶、樟）分開。
 - 天快黑、雨天等其他時刻：`content/maps` 的 `Tone` 加一種，再補 `TONES`。
-- **角色圖、墨痕招式**：規格在 `hd2d-art-style`。
+- **墨痕招式**：規格在 `hd2d-art-style`。

@@ -24,9 +24,11 @@ const twig = (M: Mats, leafy: boolean) => {
   return g
 }
 
+/** 茶盞放在碑前的石座上，盞口的位置，相對於格子中央。靠東一點，提燈的人站在西邊才不會擋住。 */
+export const CUP = { x: 0.24, y: 0.3, z: 0.3 }
+
 const KINDS: Record<string, (M: Mats) => THREE.Object3D> = {
-  // 茶盞放在碑前的石座上
-  cup: (M) => group(disc(M.porcelain, 0.1, 0.15, 0.17, 0.05, 0.13, 0.3), disc(M.leaf, 0.12, 0.12, 0.01, 0.05, 0.285, 0.3)),
+  cup: (M) => group(disc(M.porcelain, 0.1, 0.15, 0.17, CUP.x, 0.13, CUP.z), disc(M.leaf, 0.12, 0.12, 0.01, CUP.x, 0.285, CUP.z)),
   inkbox: (M) => group(box(0.46, 0.18, 0.32, M.dark, 0.05, 1.02, 0.05), box(0.24, 0.07, 0.18, M.iron, 0.05, 1.2, 0.05)),
   pack: (M) => group(box(0.34, 0.16, 0.3, M.paper, 0.1, 1.02, 0.1), box(0.36, 0.03, 0.05, M.clay, 0.1, 1.17, 0.1)),
   // 從硯盒底下掉出來的一張摺過的紙

@@ -46,7 +46,7 @@ export interface CharacterDef {
   role: 'player' | 'companion' | 'npc' | 'enemy'
   /** 一句話的剪影設計重點，畫 sprite 時的依據。 */
   silhouette: string
-  /** 正式 sprite 完成前以色塊顯示；size 為 [寬, 高]，單位是格。 */
+  /** size 為 [寬, 高]，單位是格：浮字的高度、點得到的範圍都照它算。有圖的人不看 color，只有對話框的色條用。 */
   appearance: { kind: 'block'; color: string; size: [number, number] }
   move: { walk: number; run: number }
   stats: Stats

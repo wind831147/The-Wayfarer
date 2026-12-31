@@ -40,6 +40,8 @@ export class WorldView {
   readonly fogRange: [near: number, far: number]
   /** 城鎮共用的材質，劇情小物也用這一套。 */
   readonly materials: Mats | null = null
+  /** 這個時刻人自己要發多少光。 */
+  readonly peopleLight: number
   /** 提在手上的燈籠。數量固定，沒有人提燈時亮度是 0。 */
   private readonly lantern = new THREE.PointLight('#ff9f4a', 0, 14, 1)
   private readonly beacons: { material: THREE.Material & { opacity: number }; opacity: number; at: THREE.Vector3 }[] = []
@@ -49,6 +51,7 @@ export class WorldView {
   constructor(map: GameMap, tone: Tone = 'qing') {
     this.map = map
     this.theme = themeFor(map.recipe, tone)
+    this.peopleLight = this.theme.people ?? 0.12
     this.town = map.recipe.season === 'wuling'
     this.fogRange = this.theme.fogRange ?? FOG
     const { theme, scene } = this

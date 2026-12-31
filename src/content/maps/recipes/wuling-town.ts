@@ -55,7 +55,6 @@ export const wulingTown: MapRecipe = {
     pile([24, 28], [11, 2]), pile([43, 28], [6, 3]), pile([13, 28], [7, 3]), pile([35, 28], [1, 7], 1), pile([23, 28], [1, 7], 1),
     { kind: 'well', name: '井', at: [45, 38], size: [2, 1] },
     ...GRAVES.map((at): Build => ({ kind: 'grave', name: '墳', at, size: [1, 1], h: 1.4 })),
-    // 佈局檔在 (51,38) 有一只甕：要到 1-5 才挖出來，那一關再放
     { kind: 'camphor', name: '老樟樹', at: [61, 25], size: [3, 3], h: 12 },
     { kind: 'reeds', at: [58, 0], size: [3, 12] },
     { kind: 'reeds', at: [58, 12], size: [16, 10] },
