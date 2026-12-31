@@ -10,7 +10,7 @@
 | `actor.ts` | `Actor`：場上的一個人，主角也是。照路線走、轉身、提燈 |
 | `activity.ts` | 要持續好幾格的步驟共用的介面：`Activity`、玩家輸入 `Controls`、能用的東西 `ActFloor`、給畫面看的狀態 |
 | `follow.ts` | 跟著提燈的人走：停燈、照路、太近、太遠、往回走。節奏與大小在 `LANTERN` |
-| `points.ts` | 走近按一下的點 |
+| `points.ts` | 走近按一下的點：旁邊一格半以內就算，任務要做的（`need`）優先於順便看看的。東西不在要站的那一格時寫 `on` |
 | `simple.ts` | 就地按、站好、數茶（節奏在 `POUR`） |
 | `drill.ts`、`race.ts`、`picture.ts` | 原地對練、賽跑、一格一格看的圖 |
 | `track.ts`、`zone.ts` | 沿著路線算遠近、長方形範圍 |

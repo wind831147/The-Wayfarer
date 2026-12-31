@@ -1,9 +1,15 @@
-import type { ActFloor, Activity, Controls } from './activity.ts'
+import type { ActFloor, Activity, Controls, Mark } from './activity.ts'
 import type { Point, Step } from './types.ts'
 
-const REACH = 1.45
-/** 跟人說話不用貼那麼近。 */
-const TALK = 1.9
+/** 站在旁邊一格半以內就算，不必面向；多半格是東西自己佔的。 */
+const REACH = 2
+/** 跟人說話再寬一點。 */
+const TALK = 2.4
+/** 還差幾步就按下去，自己走過去做；再遠就當作沒按到。 */
+const NEARLY = 4.5
+
+/** 光點浮在頭上多高。 */
+const HEAD = 2.1
 
 /** 自由走動，走近亮起來的點按一下。 */
 export class Points implements Activity {
@@ -26,16 +32,23 @@ export class Points implements Activity {
 
   /** 離主角多遠；隔著高低差就不算。 */
   private distance(p: Point): number {
-    const { floor } = this
-    const { hero, map } = floor
-    const [x, z] = this.spot(p)
-    return Math.abs(map.heightAt(x, z) - map.heightAt(hero.x, hero.z)) < 0.9 ? hero.distanceTo(x, z) : Infinity
+    const { hero, map } = this.floor
+    const reach = (x: number, z: number) => (Math.abs(map.heightAt(x, z) - map.heightAt(hero.x, hero.z)) < 0.9 ? hero.distanceTo(x, z) : Infinity)
+    const { x, z } = this.over(p)
+    return Math.min(reach(...this.spot(p)), reach(x, z))
   }
 
   private spot(p: Point): [number, number] {
     if (!p.who) return [p.at![0] + 0.5, p.at![1] + 0.5]
     const { x, z } = this.floor.actor(p.who)
     return [x, z]
+  }
+
+  /** 光點浮在哪裡。人的頭上要讓出一點，不然會埋在身體裡。 */
+  private over(p: Point): Mark['over'] {
+    if (p.on) return { x: p.on[0] + 0.5, z: p.on[1] + 0.5, y: p.on[2] }
+    const [x, z] = this.spot(p)
+    return { x, z, y: p.who ? HEAD : 0 }
   }
 
   update(dt: number, controls: Controls): boolean {
@@ -46,21 +59,28 @@ export class Points implements Activity {
     }
     if (controls.dir) this.wanted = null
     floor.drive(dt, controls)
-    const near = this.nearest()
-    floor.marks = this.open.filter((p) => !p.quiet).map((p) => ({ at: this.cell(p), near: p === near }))
+    const near = this.pick(REACH, TALK)
+    floor.marks = this.open.filter((p) => !p.quiet || p === near).map((p) => ({ at: this.cell(p), over: this.over(p), near: p === near, must: this.must(p) }))
     floor.prompt = near && { label: near.label }
     if (near && (controls.press || near === this.wanted)) this.use(near)
+    else if (controls.press) {
+      this.wanted = this.pick(NEARLY, NEARLY, true)
+      if (this.wanted) floor.walkTo(this.cell(this.wanted))
+    }
     return false
   }
 
-  private nearest(): Point | null {
-    let best: Point | null = null
-    let bestDistance = Infinity
-    for (const p of this.open) {
-      const d = this.distance(p)
-      if (d <= (p.who ? TALK : REACH) && d < bestDistance) { best = p; bestDistance = d }
-    }
-    return best
+  /** 目前任務非做不可、還沒做的。 */
+  private must(p: Point): boolean {
+    return this.step.need.includes(p.id) && !this.used.has(p.id)
+  }
+
+  /** 現在要做的那一個：目前任務非做不可的優先，其次才比遠近。only 是只找非做不可的。 */
+  private pick(reach: number, talk: number, only = false): Point | null {
+    return this.open
+      .map((p) => ({ p, rank: this.must(p) ? 0 : 1, d: this.distance(p) }))
+      .filter(({ p, rank, d }) => d <= (p.who ? talk : reach) && (!only || rank === 0))
+      .sort((a, b) => a.rank - b.rank || a.d - b.d)[0]?.p ?? null
   }
 
   private cell(p: Point): [number, number] {

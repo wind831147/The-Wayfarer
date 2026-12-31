@@ -144,8 +144,9 @@ describe('走近按一下', () => {
   it('做完要做的才往下；有先後、可以限定重複，做到第幾個另外發生一件事', () => {
     const { run, tick, until, said, done } = play([points, { do: 'goal', text: '好了' }, { do: 'wait', seconds: 9 }], { cast: [{ who: 'mom', at: [5, 7] }] })
     tick()
-    // 離母親兩格，不夠近
-    expect([run.prompt, run.marks]).toEqual([null, [{ at: [7, 5], near: false }, { at: [5, 7], near: false }]])
+    // 兩個都在一格半裡：先做目前任務要做的，不是比較近的人
+    expect(run.prompt?.label).toBe('收杯子')
+    expect(run.marks.map(({ at, near }) => ({ at, near }))).toEqual([{ at: [7, 5], near: true }, { at: [5, 7], near: false }])
     until(() => run.prompt?.label === '收杯子', EAST)
     tick({ press: true })
     tick()
@@ -160,6 +161,24 @@ describe('走近按一下', () => {
     expect(run.goal).toBe('好了')
     until(done)
     expect(said).toEqual(['收一', '第一只', '還有杯子。', '收二'])
+  })
+
+  it('還差幾步就按：自己走過去做；太遠或隔著高低差就當作沒按', () => {
+    const far = (at: Pt): Step => ({ do: 'points', need: ['a'], points: [{ id: 'a', at, label: '看', steps: look('看到了') }] })
+    const a = play([far([9, 5]), { do: 'wait', seconds: 9 }])
+    a.tick({ press: true })
+    expect(a.said).toEqual([])
+    a.until(() => a.said.length > 0)
+    const b = play([far([14, 5])])
+    b.tick({ press: true })
+    b.wait(4)
+    expect(b.said).toEqual([])
+  })
+
+  it('東西擺在站的那一格旁邊時，離東西近也算', () => {
+    const { run, tick } = play([{ do: 'points', need: ['a'], points: [{ id: 'a', at: [9, 5], on: [7, 5, 1], label: '看', steps: [] }] }])
+    tick()
+    expect(run.marks).toEqual([{ at: [9, 5], over: { x: 7.5, z: 5.5, y: 1 }, near: true, must: true }])
   })
 
   it('用滑鼠點亮點：走過去並且自己按下去；方向鍵一動就取消', () => {

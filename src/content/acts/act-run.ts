@@ -153,11 +153,11 @@ export class ActRun implements ActFloor {
     if (!this.free) return false
     const { activity } = this.frames.at(-1)!
     const at: Pt = (activity instanceof Points && activity.tap(x, z)) || [Math.floor(x), Math.floor(z)]
-    return this.around(at)
+    return this.walkTo(at)
   }
 
   /** 找路時繞過站著的人，不然會一直走到他面前停住。目的地就是那個人時不繞。 */
-  private around(at: Pt): boolean {
+  walkTo(at: Pt): boolean {
     const { map, hero } = this
     const held = [...this.cast.values()].map((a) => a.walker.cell).filter(([x, z]) => (x !== at[0] || z !== at[1]) && map.walkable(x, z)).map(([x, z]) => map.idx(x, z))
     for (const i of held) map.solid[i] = true

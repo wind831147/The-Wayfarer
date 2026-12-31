@@ -5,7 +5,7 @@ import { buildThing } from './town/things.ts'
 
 /** 燈籠照到的圈。hot 是正在判定；next 是馬上要變成多大。 */
 interface Ring { x: number; z: number; r: number; hot: boolean; next?: number; aside?: boolean }
-interface Mark { at: Pt; near: boolean }
+interface Mark { over: { x: number; z: number; y: number }; near: boolean; must: boolean }
 interface Thing { id: string; kind: string; at: Pt }
 /** 畫這些要知道的事，由正在玩的那一關提供。 */
 interface Scene {
@@ -84,7 +84,9 @@ export class ActView {
   private readonly pool: Disc
   private readonly edge: Disc
   private readonly warning: Disc
-  private readonly marks: THREE.Mesh[] = []
+  private readonly marks: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>[] = []
+  /** 現在按下去會做的那一個，腳下畫一圈。 */
+  private readonly chosen: Disc
   private readonly things = new Map<string, THREE.Object3D>()
   private pole: THREE.Object3D | null = null
   private readonly gem = new THREE.OctahedronGeometry(0.17)
@@ -94,7 +96,8 @@ export class ActView {
     this.pool = new Disc(map, 0, '#ff9d45', (k) => 0.55 * (1 - k * 0.75))
     this.edge = new Disc(map, 0.965, '#ffd08a', (k) => Math.sin(Math.PI * k))
     this.warning = new Disc(map, 0.95, '#ff6a3c', (k) => Math.sin(Math.PI * k))
-    this.object.add(this.pool.mesh, this.edge.mesh, this.warning.mesh)
+    this.chosen = new Disc(map, 0.86, '#ffe2a0', (k) => Math.sin(Math.PI * k))
+    this.object.add(this.pool.mesh, this.edge.mesh, this.warning.mesh, this.chosen.mesh)
   }
 
   /** 換上這一關的小物。materials 是地圖共用的材質，四季沒有。 */
@@ -138,7 +141,7 @@ export class ActView {
     // 變大之前，先閃一圈待會兒會照到的範圍
     this.warning.place(x, z, next ?? 1, next ? 0.65 + 0.35 * Math.sin(time * 22) : 0)
     while (this.marks.length < marks.length) {
-      const m = new THREE.Mesh(this.gem, new THREE.MeshBasicMaterial({ color: '#ffdf8e', fog: false }))
+      const m = new THREE.Mesh(this.gem, new THREE.MeshBasicMaterial({ color: '#ffdf8e', fog: false, transparent: true }))
       this.marks.push(m)
       this.object.add(m)
     }
@@ -146,10 +149,14 @@ export class ActView {
       const mark = marks[i] as Mark | undefined
       m.visible = !!mark
       if (!mark) return
-      const [mx, mz] = [mark.at[0] + 0.5, mark.at[1] + 0.5]
-      m.position.set(mx, this.map.heightAt(mx, mz) + (mark.near ? 0.55 : 0.4) + Math.sin(time * 3 + i) * 0.08, mz)
-      m.scale.setScalar(mark.near ? 1.5 : 1).setY(mark.near ? 2.1 : 1.5)
+      const { x: mx, z: mz, y } = mark.over
+      m.position.set(mx, this.map.heightAt(mx, mz) + y + (mark.near ? 0.6 : 0.4) + Math.sin(time * 3 + i) * 0.08, mz)
+      m.scale.setScalar(mark.near ? 1.7 : 0.9).setY(mark.near ? 2.4 : 1.3)
+      m.material.opacity = mark.near ? 1 : 0.6
+      m.material.color.set(mark.must ? '#ffdf8e' : '#dcebe4')
       m.rotation.y = time * 1.6
     })
+    const near = marks.find((m) => m.near)?.over
+    this.chosen.place(near?.x ?? 0, near?.z ?? 0, 0.72 + Math.sin(time * 5) * 0.04, near ? 1 : 0)
   }
 }

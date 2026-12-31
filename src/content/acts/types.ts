@@ -54,13 +54,15 @@ export interface Point {
   at?: Pt
   /** 跟著一個人，用來說話。和 at 擇一。 */
   who?: string
+  /** 東西本身在哪一格、離地多高；不寫就是和 at 同一格的地上。記號浮在它上面，離它近也算走到旁邊。 */
+  on?: [x: number, z: number, y: number]
   /** 按鍵上的字。 */
   label: string
   /** 這些點都做過才會出現。 */
   after?: string[]
   /** 可以一直按。不寫就是按過就不見。 */
   again?: boolean
-  /** 不看也能往下走的東西：不亮光點，走近才有按鍵。 */
+  /** 不看也能往下走的東西：走近才亮光點、才有按鍵。 */
   quiet?: boolean
   steps: Step[]
 }

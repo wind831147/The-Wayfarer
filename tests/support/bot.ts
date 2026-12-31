@@ -46,10 +46,10 @@ export async function playActs(play: Play, stop: () => boolean, { choose = () =>
     if (run.drill && !run.drill.choice) panel.onChoice(choose(run.drill.tell, i))
     if (run.meter !== null) { pad.dir = null; return }
     panel.holding = run.prompt?.held !== undefined
-    if (run.prompt && !idle && i % 15 === 0 && (!run.marks.length || run.marks.some((m) => m.near))) play.press('KeyE')
+    if (run.prompt && !idle && i % 15 === 0 && (!run.marks.length || run.marks.some((m) => m.near && m.must))) play.press('KeyE')
     if (!run.free || i % 12) return
     if (run.marks.length) {
-      const [x, z] = run.marks.map((m) => m.at).sort((a, b) => run.hero.distanceTo(...a) - run.hero.distanceTo(...b))[0]
+      const [x, z] = run.marks.filter((m) => m.must).map((m) => m.at).sort((a, b) => run.hero.distanceTo(...a) - run.hero.distanceTo(...b))[0]
       run.tap(x + 0.5, z + 0.5)
       return
     }

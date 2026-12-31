@@ -26,8 +26,8 @@ export interface Float { who: string; text: string; left: number; big?: boolean 
 export interface Hint { text: string; flash: number }
 /** 畫面下方的按鍵。held 是按住了幾成。 */
 export interface Prompt { label: string; held?: number }
-/** 地上的光點：可以做事的地方。near 是已經走到旁邊。 */
-export interface Mark { at: Pt; near: boolean }
+/** 光點：可以做事的地方。at 是走過去要站的格子，over 是光點浮在哪裡（y 是離地多高）；near 是現在按下去就會做的那一個；must 是目前任務要做的，不是順便看看。 */
+export interface Mark { at: Pt; over: { x: number; z: number; y: number }; near: boolean; must: boolean }
 /** 燈籠照到的圈。hot 是正在判定；next 是馬上要變成多大；aside 是照著別處，不判定，不用畫圈。 */
 export interface Ring { x: number; z: number; r: number; hot: boolean; next?: number; aside?: boolean }
 /** 原地對練的畫面：對手的動作描述，或這一下的結果。 */
@@ -73,6 +73,8 @@ export interface ActFloor {
   tell(text: string | null): void
   /** 讓玩家走一格。 */
   drive(dt: number, controls: Controls, options?: DriveOptions): void
+  /** 讓玩家自己走到這一格，繞過站著的人。走不到回傳 false。 */
+  walkTo(at: Pt): boolean
   /** 插進一串步驟，做完再回到現在這件事。 */
   perform(steps: Step[]): void
 }

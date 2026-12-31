@@ -80,7 +80,7 @@ const graves: ActDef = {
     { do: 'points', need: BACK.map((_, i) => `cup-${i}`),
       tally: { 1: [float(YU, '這塊沒有字。')], 3: [float(YU, '這塊也沒有。')] },
       points: [
-        ...BACK.map((at, i): Point => ({ id: `cup-${i}`, at: south(at), label: '收杯子', steps: [sound('cup'), { do: 'thing', hide: [`cup-${11 - i}`] }] })),
+        ...BACK.map((at, i): Point => ({ id: `cup-${i}`, at: south(at), on: [...at, 0.4], label: '收杯子', steps: [sound('cup'), { do: 'thing', hide: [`cup-${11 - i}`] }] })),
         { id: 'mom', who: MOM, label: '說話', again: true, quiet: true, steps: [say('c1-01-mom', mom('還有杯子。'))] },
       ] },
     goal(''),
@@ -119,14 +119,16 @@ const graves: ActDef = {
 /* ------------------------------------------------ 1-2　硯盒 */
 
 const STAIR_MOUTH: Fence['zone'] = [[21, 13], [4, 1]]
-const look = (id: string, at: Pt, label: string, ...lines: Line[]): Point => ({ id, at, label, quiet: true, again: true, steps: [say(`c1-02-${id}`, ...lines)] })
+const look = (id: string, at: Pt, on: Point['on'], label: string, ...lines: Line[]): Point => ({ id, at, on, label, quiet: true, again: true, steps: [say(`c1-02-${id}`, ...lines)] })
 /** 可看可不看的東西。 */
 const YARD = [
-  look('sieve', [43, 12], '看竹篩', act('茶葉一片一片排好，誰也沒壓到誰。')),
-  look('firewood', [49, 7], '看柴堆', act('娘劈的，每根都一樣長。')),
-  look('shoes', [43, 9], '看門口', act('兩雙鞋，一大一小。')),
+  look('sieve', [43, 12], [43, 13, 0.5], '看竹篩', act('茶葉一片一片排好，誰也沒壓到誰。')),
+  look('firewood', [49, 7], undefined, '看柴堆', act('娘劈的，每根都一樣長。')),
+  look('shoes', [43, 9], [43, 8, 0.1], '看門口', act('兩雙鞋，一大一小。')),
 ]
-const EMPTY = look('empty', [39, 9], '看硯盒', act('空的。'))
+/** 簷下寫字桌上的東西離地多高。 */
+const DESK = 0.9
+const EMPTY = look('empty', [39, 9], [39, 8, DESK], '看硯盒', act('空的。'))
 
 const inkbox: ActDef = {
   id: 'c1-02', title: '硯盒', map: 'wuling-town', tone: 'qing',
@@ -143,7 +145,7 @@ const inkbox: ActDef = {
     { do: 'fence', fences: [{ zone: STAIR_MOUTH, who: YU, text: '先看一下硯盒。看一下就好。' }] },
     { do: 'points', need: ['mom'], points: [
       { id: 'mom', who: MOM, label: '說話', steps: [] },
-      { id: 'desk', at: [39, 9], label: '看桌子', again: true, quiet: true, steps: [say('c1-02-desk', mom('桌上別動。'))] },
+      { id: 'desk', at: [39, 9], on: [39, 8, DESK], label: '看桌子', again: true, quiet: true, steps: [say('c1-02-desk', mom('桌上別動。'))] },
       ...YARD,
     ] },
     say('c1-02-a',
@@ -158,15 +160,15 @@ const inkbox: ActDef = {
     float(YU, '……娘推了一下那個盒子。'),
     goal('找找看，娘藏了什麼'),
     { do: 'points', need: ['ink', 'box', 'pack'], points: [
-      { id: 'ink', at: [39, 9], label: '看硯台', steps: [say('c1-02-ink', act('側面刻著兩個字：青硯。'), yu('青硯。……是店的名字。'))] },
-      { id: 'box', at: [39, 9], label: '看硯盒', after: ['ink'], steps: [
+      { id: 'ink', at: [39, 9], on: [39, 8, DESK], label: '看硯台', steps: [say('c1-02-ink', act('側面刻著兩個字：青硯。'), yu('青硯。……是店的名字。'))] },
+      { id: 'box', at: [39, 9], on: [39, 8, DESK], label: '看硯盒', after: ['ink'], steps: [
         say('c1-02-box', act('盒底敲起來空空的。')),
         { do: 'press', label: '按住，往外推', hold: 1.1 },
         sound('paper'),
         { do: 'thing', hide: ['inkbox'] },
         { do: 'when', is: { c1_saw_pack: '是' }, then: [], else: [float(YU, '還有一包。')] },
       ] },
-      { id: 'pack', at: [41, 8], label: '看藥包', steps: [{ do: 'flag', set: { c1_saw_pack: '是' } }, say('c1-02-pack', act('折得方方正正，一個角塞進另一個角裡。'), yu('我折就會散。'))] },
+      { id: 'pack', at: [41, 8], on: [40, 8, DESK], label: '看藥包', steps: [{ do: 'flag', set: { c1_saw_pack: '是' } }, say('c1-02-pack', act('折得方方正正，一個角塞進另一個角裡。'), yu('我折就會散。'))] },
       { ...EMPTY, after: ['box'] },
       ...YARD,
     ] },
@@ -230,8 +232,8 @@ const race: ActDef = {
     { do: 'camera', view: { seconds: 0.8 } },
     { do: 'fence', fences: [{ zone: STAIR_MOUTH, who: CH, text: '喂！我站很久了！' }] },
     { do: 'points', need: ['ch'], points: [
-      { id: 'ch', at: [35, 9], label: '說話', steps: [{ do: 'pose', who: YU, pose: 'stand', face: 'n' }] },
-      { id: 'desk', at: [39, 9], label: '看硯盒', again: true, quiet: true, steps: [float(CH, '喂！我站很久了！')] },
+      { id: 'ch', at: [35, 9], on: [35, 7, 2.1], label: '說話', steps: [{ do: 'pose', who: YU, pose: 'stand', face: 'n' }] },
+      { id: 'desk', at: [39, 9], on: [39, 8, DESK], label: '看硯盒', again: true, quiet: true, steps: [float(CH, '喂！我站很久了！')] },
     ] },
     say('c1-03-a',
       yu('我以後要當天下第一！', '認真'),
@@ -299,7 +301,7 @@ const whistle: ActDef = {
     goal('把竹枝插進最左邊的小洞'), // 補
     { do: 'move', who: CH, stops: [[31, 24]], speed: 3, face: 'w' },
     { do: 'points', need: ['twig'], points: [
-      { id: 'twig', at: [28, 22], label: '插竹枝', steps: [
+      { id: 'twig', at: [28, 22], on: [28, 21, 0.5], label: '插竹枝', steps: [
         { do: 'pose', who: YU, pose: 'stand', face: 'n' },
         sound('knock'),
         { do: 'when', is: WON, then: [{ do: 'thing', show: ['twig-leaf'] }], else: [{ do: 'thing', show: ['twig-bare'] }] },
