@@ -43,7 +43,7 @@ export function start(save?: Partial<SaveData>) {
   const title = stub<TitleScreen>({})
   const move = stub<MoveDialog>({ open: false } as Partial<MoveDialog>)
   let bout: BattleScene | null = null
-  const panel: ActPanel = stub<ActPanel>({ holding: false, running: false, selected: 'attack', option: 0, moveOption: (step: number) => { panel.option = Math.max(0, panel.option + Math.sign(step)) }, drawDuel: (_: unknown, scene: BattleScene) => { bout = scene } })
+  const panel: ActPanel = stub<ActPanel>({ holding: false, running: false, selected: 'attack', confirm: () => 'attack', ink: stub<ActPanel['ink']>({}), option: 0, moveOption: (step: number) => { panel.option = Math.max(0, panel.option + Math.sign(step)) }, drawDuel: (_: unknown, scene: BattleScene) => { bout = scene } })
   let curtain: string | null = null
   const ending = stub<EndingScreen>({ show: (text: string) => { curtain = text }, hide: () => { curtain = null } })
   const sounds = stub<Sounds>({})

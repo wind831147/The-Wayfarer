@@ -32,7 +32,36 @@ describe('長大以後的比武', () => {
     expect(open('cheng-10').commands).toEqual(['attack', 'defend'])
     expect(open('cheng-13').commands).toEqual(['attack', 'defend', 'disrupt'])
     const b = open('cheng-16b')
-    expect([b.commands, b.hero.hp, b.qi]).toEqual([['attack', 'defend', 'disrupt', 'renew'], 36, 3])
+    expect([b.commands, b.hero.hp, b.qi]).toEqual([['attack', 'defend', 'surge', 'disrupt', 'renew'], 36, 3])
+  })
+
+  it('沉手比攻擊重，照樣會被架住；只會一直沉手贏不了', () => {
+    const dealt = (c: Command, intent: Battle['intent']) => {
+      const b = open('cheng-16b')
+      b.intent = intent
+      const hit = b.act(c).find((e) => e.kind === 'hit' && e.by === 'hero')
+      return { damage: hit?.kind === 'hit' ? hit.damage : 0, qi: b.qi }
+    }
+    expect(dealt('surge', 'strike').damage).toBeGreaterThan(dealt('attack', 'strike').damage * 1.5)
+    expect(dealt('surge', 'strike').qi).toBe(1)
+    expect(dealt('surge', 'brace').damage).toBeLessThan(dealt('attack', 'strike').damage)
+    // 硬拚重擊一樣先被撞飛
+    expect(dealt('surge', 'heavy').damage).toBe(0)
+    expect(winRate('cheng-16b', (b) => (b.can('surge') ? 'surge' : 'attack'))).toBeLessThan(0.35)
+  })
+
+  it('寫招名、打中停一下的演出只用在招式多的那一場', () => {
+    const play = (id: string) => {
+      const scene = new BattleScene(open(id))
+      const seen: string[] = []
+      scene.onMove = (_, name) => seen.push(name)
+      scene.onStrike = ({ by, big }) => seen.push(`${by}${big ? '重' : ''}`)
+      scene.command('disrupt')
+      while (!scene.awaiting && !scene.finished) scene.update(1 / 60, false)
+      return seen
+    }
+    expect(play('cheng-13')).toEqual([])
+    expect(play('cheng-16b').slice(0, 2)).toEqual(['破勢', 'hero重'])
   })
 
   it('時間到就停，比剩下的比例；沒有人倒下', () => {

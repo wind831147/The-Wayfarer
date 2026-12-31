@@ -238,7 +238,23 @@ export class Field {
     }
   }
 
+  /** 打中的地方：身體中間在畫面上的位置。 */
+  bodyOf(who: string): ScreenPoint {
+    const view = this.npcs.get(who)
+    const id = view ? who : this.playing
+    return this.above((view ?? this.player).object.position, id, -CHARACTERS[id].appearance.size[1] / 2)
+  }
+
+  closeUp(on: boolean): void {
+    this.stage.closeUp(on)
+  }
+
+  jolt(power: number): void {
+    this.stage.jolt(power)
+  }
+
   endDuel(): void {
+    this.stage.closeUp(false)
     for (const view of [this.player, ...this.npcs.values()]) view.glow(0)
   }
 

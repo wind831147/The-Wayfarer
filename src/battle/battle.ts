@@ -74,10 +74,12 @@ export class Battle {
       events.push({ kind: 'guard' })
       this.addQi(BALANCE.qiGuard)
     }
+    // 加重的攻擊照攻擊的規則走：會被架住，也會被重擊撞飛
+    const strike = skill?.effect.kind === 'strike' ? skill.effect.power : command === 'attack' ? 1 : null
     if (skill) this.useSkill(skill, events)
     const item = itemOf(command)
     if (item) this.useItem(item, events)
-    if (command === 'attack') {
+    if (strike !== null) {
       // 架盾在整個回合都有效，與速度無關
       const bracing = this.intent === 'brace'
       const { phase } = this
@@ -89,9 +91,9 @@ export class Battle {
         return this.close(events)
       }
       const heroFirst = bracing || !!bout || this.hero.stats.spd >= this.enemy.stats.spd
-      if (heroFirst) this.heroAttack(events)
+      if (heroFirst) this.heroAttack(strike, !skill, events)
       if (!this.result && !bracing) this.enemyAct(false, events)
-      if (!heroFirst && !this.result) this.heroAttack(events)
+      if (!heroFirst && !this.result) this.heroAttack(strike, !skill, events)
       if (bracing && this.phase === phase) this.chooseNext('brace')
     } else if (!this.result) {
       if (bout && !this.stunned) this.changePhase(events)
@@ -123,6 +125,7 @@ export class Battle {
     this.qi -= skill.cost
     events.push({ kind: 'skill', name: skill.name })
     const { effect } = skill
+    if (effect.kind === 'strike') return
     if (effect.kind === 'heal') {
       this.heal(Math.round(this.hero.stats.hp * effect.ratio), events)
       return
@@ -177,11 +180,11 @@ export class Battle {
     return power
   }
 
-  private heroAttack(events: BattleEvent[]): void {
-    const power = this.spendInsight() * (this.intent === 'open' ? this.enemy.def.bout!.openPower : 1)
+  private heroAttack(strike: number, gains: boolean, events: BattleEvent[]): void {
+    const power = strike * this.spendInsight() * (this.intent === 'open' ? this.enemy.def.bout!.openPower : 1)
     const braced = this.intent === 'brace'
     this.hit('hero', power, power > 1, braced, events)
-    this.addQi(BALANCE.qiAttack)
+    if (gains) this.addQi(BALANCE.qiAttack)
     if (this.result || this.changePhase(events)) return
     if (braced) this.hit('enemy', BALANCE.counterPower, false, false, events, true)
   }

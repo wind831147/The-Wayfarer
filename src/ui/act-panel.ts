@@ -2,15 +2,18 @@ import { BALANCE, type BattleScene } from '../battle/index.ts'
 import { CHARACTERS } from '../characters/index.ts'
 import type { ActRun, DrillPanel } from '../content/acts/index.ts'
 import type { Stick } from '../core/index.ts'
+import { InkView, type Spot } from './ink.ts'
 
 /** 會出現在大字面板上的指令，順序就是電腦上由左到右。 */
 const CHOICES = ['attack', 'defend', 'disrupt', 'renew'] as const
-export type Choice = (typeof CHOICES)[number]
+export type Choice = (typeof CHOICES)[number] | 'surge'
+/** 招式多的時候，主畫面只留一顆「招式」，按了才攤開。back 是收起來。 */
+type Key = Choice | 'moves' | 'back'
+const KEYS = [...CHOICES, 'moves'] as const
 /** 手機上由左到右：左手防禦、破勢，右手調息、攻擊。 */
-const BY_THUMB: Choice[] = ['defend', 'disrupt', 'renew', 'attack']
+const BY_THUMB: Key[] = ['defend', 'disrupt', 'renew', 'moves', 'attack']
 /** 選過這麼多次，就不再寫怎麼操作。 */
 const TAUGHT = 3
-export interface Spot { x: number; y: number }
 /** 畫面上直的一段，單位是 CSS 像素。 */
 export interface Room { top: number; bottom: number }
 
@@ -31,7 +34,11 @@ export class ActPanel {
   holding = false
   /** 用滑鼠的人沒有 Shift 可以按，改成點一下切換跑或走。 */
   running = false
-  selected: Choice = 'attack'
+  selected: Key = 'attack'
+  readonly ink = new InkView()
+  /** 招式頁攤開時，由上到下有哪些；收起來是空的。 */
+  private page: Key[] = []
+  private listed = ''
   private readonly floats = new Map<object, HTMLElement>()
   private flash = 0
   /** 選過幾次了。頭幾次把怎麼選、怎麼出手寫出來。 */
@@ -56,15 +63,33 @@ export class ActPanel {
       ;(e.currentTarget as HTMLElement).blur()
       this.running = !this.running
     })
-    for (const choice of CHOICES) {
-      const b = el(`bout-${choice}`)
-      b.addEventListener('click', () => {
-        b.blur()
-        this.selected = choice
-        this.onChoice(choice)
-      })
-      b.addEventListener('pointerenter', () => { this.selected = choice })
+    for (const key of KEYS) this.listen(el(`bout-${key}`), key)
+  }
+
+  private listen(b: HTMLElement, key: Key): void {
+    b.addEventListener('click', () => {
+      b.blur()
+      this.selected = key
+      const choice = this.confirm()
+      if (choice) this.onChoice(choice)
+    })
+    b.addEventListener('pointerenter', () => { this.selected = key })
+  }
+
+  /** 按下現在選到的。翻開或收起招式頁時不出手，回傳 null。 */
+  confirm(): Choice | null {
+    const { selected } = this
+    if (selected === 'moves') {
+      this.page = this.page.length ? [] : [...(this.listed.split(' ') as Key[]), 'back']
+      this.selected = this.page.find((k) => k !== 'back' && !el<HTMLButtonElement>(`move-${k}`).disabled) ?? (this.page.length ? 'back' : 'moves')
+      return null
     }
+    if (selected === 'back') {
+      this.page = []
+      this.selected = 'moves'
+      return null
+    }
+    return selected
   }
 
   /** 按鍵當作已經放開。 */
@@ -75,6 +100,8 @@ export class ActPanel {
 
   /** 大字面板讓出來給人站的地方，從畫面第幾個像素到第幾個。電腦的面板在下面，手機的動作描述在上面、指令在兩個角落。 */
   get boutRoom(): Room {
+    const page = el('bout-page')
+    if (!page.hidden) return { top: this.stick ? el('bout-tell').offsetTop + el('bout-tell').offsetHeight : 0, bottom: el('bout').offsetTop + page.offsetTop }
     if (!this.stick) return { top: 0, bottom: el('bout').offsetTop }
     const tell = el('bout-tell')
     return { top: tell.offsetTop + tell.offsetHeight, bottom: el('bout-attack').offsetTop }
@@ -82,7 +109,7 @@ export class ActPanel {
 
   /** 到底了就停住：連按同一個方向一定停在同一個，不用看著畫面選。 */
   moveChoice(step: number): void {
-    const row = (this.stick ? BY_THUMB : CHOICES).filter((c) => !el(`bout-${c}`).hidden)
+    const row: Key[] = this.page.length ? this.page : (this.stick ? BY_THUMB : KEYS).filter((c) => !el(`bout-${c}`).hidden)
     const at = row.indexOf(this.selected) + Math.sign(step)
     this.selected = row[Math.min(row.length - 1, Math.max(0, at))]
   }
@@ -239,7 +266,8 @@ export class ActPanel {
     document.body.classList.add('bouting')
     const { text, result } = scene.tell
     const { battle } = scene
-    this.showBout(text, scene.awaiting, scene.move as Choice | null, result, ['attack', 'defend', ...battle.skills.map((s) => s.id)], (c) => battle.can(c))
+    this.showBout(text, scene.awaiting, scene.move as Choice | null, result, ['attack', 'defend', ...(scene.grand ? ['moves'] : battle.skills.map((s) => s.id))], (c) => c === 'moves' || battle.can(c))
+    this.drawPage(scene)
     const qi = el('bout-qi')
     qi.hidden = !battle.skills.length
     if (!qi.children.length) qi.append(...Array.from({ length: BALANCE.qiMax }, () => document.createElement('i')))
@@ -253,28 +281,54 @@ export class ActPanel {
     }
   }
 
+  /** 招式頁：招名、要幾口氣、做什麼用。氣不夠的變暗。 */
+  private drawPage({ grand, awaiting, battle }: BattleScene): void {
+    const ids = grand ? battle.skills.map((s) => s.id).join(' ') : ''
+    if (ids !== this.listed) {
+      this.listed = ids
+      this.page = []
+      const button = (key: Key, ...inside: (string | HTMLElement)[]) => {
+        const b = document.createElement('button')
+        b.id = `move-${key}`
+        b.tabIndex = -1
+        b.append(...inside)
+        this.listen(b, key)
+        return b
+      }
+      const small = (tag: string, text: string) => Object.assign(document.createElement(tag), { textContent: text })
+      el('bout-page').replaceChildren(...(ids ? [...battle.skills.map(({ id, name, cost, description }) => button(id as Key, small('b', name), Object.assign(small('em', '●'.repeat(cost)), { ariaLabel: `${cost} 口氣` }), small('small', description))), button('back', small('b', '返回'))] : []))
+    }
+    if (!awaiting) this.page = []
+    el('bout-page').hidden = !this.page.length
+    for (const key of this.page) {
+      const b = el<HTMLButtonElement>(`move-${key}`)
+      b.disabled = key !== 'back' && !battle.can(key)
+      b.classList.toggle('selected', key === this.selected)
+    }
+  }
+
   private drawBout(drill: DrillPanel | null): void {
     el('bout').hidden = !drill
     document.body.classList.toggle('bouting', !!drill)
     el('bout-vitals').hidden = true
     el('bout-qi').hidden = true
-    if (!drill) return
+    if (!drill) { el('bout-page').hidden = true; return }
     this.showBout(drill.result ?? drill.tell, !drill.choice, drill.choice, !!drill.result)
   }
 
   /** 大字面板：動作描述或這一下的結果，加兩個指令。 */
-  private showBout(text: string, awaiting: boolean, chosen: Choice | null, result: boolean, able: string[] = ['attack', 'defend'], can: (c: Choice) => boolean = () => true): void {
+  private showBout(text: string, awaiting: boolean, chosen: Choice | null, result: boolean, able: string[] = ['attack', 'defend'], can: (c: Key) => boolean = () => true): void {
     write('bout-text', text)
     el('bout-text').classList.toggle('result', result)
     if (this.asking && !awaiting) this.tries++
     this.asking = awaiting
     el('bout-how').hidden = this.tries >= TAUGHT
-    if (!able.includes(this.selected)) this.selected = 'attack'
-    for (const choice of CHOICES) {
+    if (!able.includes(this.selected) && !this.page.includes(this.selected)) this.selected = able.includes('moves') && this.selected !== 'back' && !awaiting ? 'moves' : 'attack'
+    for (const choice of KEYS) {
       const b = el<HTMLButtonElement>(`bout-${choice}`)
       b.hidden = !able.includes(choice)
       b.disabled = !awaiting || !can(choice)
-      b.classList.toggle('selected', awaiting ? choice === this.selected : choice === chosen)
+      b.classList.toggle('selected', awaiting ? choice === this.selected || (choice === 'moves' && !!this.page.length) : choice === chosen || (choice === 'moves' && !!chosen && !(CHOICES.slice(0, 2) as string[]).includes(chosen)))
     }
   }
 }

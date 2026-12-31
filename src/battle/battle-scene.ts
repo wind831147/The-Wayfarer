@@ -23,6 +23,9 @@ const LUNGE = 3.1
 /** 比武時對手每個動作往前站多少（格）：看腳就分得出來，而且「腳先動了」一定是往前。 */
 const FOOTING: Record<Intent, number> = { strike: 0.5, charge: -0.35, heavy: 0.6, brace: 0, open: 0.75 }
 const AUTO_THINK = 0.4
+/** 有招式頁的比武：寫招名要多久，打中時停住多久（秒）。 */
+const NAMING = 1.05
+const [STOP, BIG_STOP] = [0.05, 0.14]
 
 /** 比武時的身體：站好、腳先動、往後拉、壓過來、站不穩、出手、擋、坐倒。 */
 export type Stance = 'idle' | 'step' | 'windup' | 'press' | 'open' | 'strike' | 'guard' | 'down' | 'burst' | 'breathe'
@@ -42,6 +45,14 @@ export class BattleScene {
   onPopup: (popup: Popup) => void = () => {}
   /** 比武時對手喊話。 */
   onShout: (text: string) => void = () => {}
+  /** 寫招名的那一刻。 */
+  onMove: (skill: string, name: string) => void = () => {}
+  /** 打中的那一刻；big 是招式或重擊。 */
+  onStrike: (strike: { by: Side; big: boolean; guarded: boolean }) => void = () => {}
+  /** 招式多到要另開一頁的比武，用仙俠式的演出。先在一場試做，其他場照舊。 */
+  readonly grand: boolean
+  /** 打中時整個停住還剩幾秒。 */
+  private stop = 0
   private readonly talk: BoutTalk | null
   /** 這一回合的結果，還沒輪到玩家之前一直留著。 */
   private verdict = ''
@@ -65,11 +76,21 @@ export class BattleScene {
     this.qi = battle.qi
     const { bout } = battle.enemy.def
     this.talk = bout ? new BoutTalk(bout) : null
+    this.grand = !!bout && battle.skills.length > 2
   }
 
   /** 是否正在等玩家下指令。 */
   get awaiting(): boolean {
     return !this.current && !this.queue.length && !this.battle.result
+  }
+
+  /** 正在寫招名：四周暗下來，鏡頭推近。 */
+  get naming(): boolean {
+    return this.grand && this.current?.kind === 'skill'
+  }
+
+  private timing(e: BattleEvent): { length: number; impact: number } {
+    return this.grand && e.kind === 'skill' ? { length: NAMING, impact: 0.05 } : TIMING[e.kind]
   }
 
   /** 比武時大字寫的：對手的動作，直到這一回合的結果出來才換掉，中間不留白。 */
@@ -138,8 +159,9 @@ export class BattleScene {
       this.t = 0
       this.applied = false
     }
+    if (this.stop > 0) { this.stop -= dt; return }
     this.t += dt
-    const { length, impact } = TIMING[this.current.kind]
+    const { length, impact } = this.timing(this.current)
     if (!this.applied && this.t >= impact) {
       this.applied = true
       this.impact(this.current)
@@ -168,10 +190,17 @@ export class BattleScene {
     if (e.kind === 'hit') {
       const side: Side = e.by === 'hero' ? 'enemy' : 'hero'
       this.shown[side] = e.hp
+      if (this.grand) {
+        const big = e.strong || (e.by === 'hero' && this.move !== 'attack')
+        this.stop = big && !e.guarded ? BIG_STOP : STOP
+        this.onStrike({ by: e.by, big, guarded: e.guarded })
+      }
       this.onPopup({ side, text: String(e.damage), tone: e.guarded ? 'guarded' : e.strong ? 'strong' : 'damage' })
     } else if (e.kind === 'heal') {
       this.shown.hero = e.hp
       this.onPopup({ side: 'hero', text: `+${e.amount}`, tone: 'heal' })
+    } else if (e.kind === 'skill') {
+      if (this.grand) this.onMove(this.move!, e.name)
     } else if (e.kind === 'qi') {
       this.qi += e.amount
       this.onPopup({ side: 'hero', text: `氣 +${e.amount}`, tone: 'insight' })
@@ -239,7 +268,7 @@ export class BattleScene {
     else pose.stance = ({ strike: 'step', charge: 'windup', heavy: 'press', brace: 'guard', open: 'open' } as const)[this.intent]
     if (side === 'enemy') pose.x = this.footing
     if (!e) return pose
-    const { length, impact } = TIMING[e.kind]
+    const { length, impact } = this.timing(e)
     const after = Math.max(0, (this.t - impact) / (length - impact))
     if (e.kind === 'hit') {
       if (e.by === side) {
@@ -256,7 +285,8 @@ export class BattleScene {
       pose.stance = this.intent === 'charge' ? 'windup' : 'idle'
     } else if (e.kind === 'phase' && side === 'enemy') {
       pose.stance = 'idle'
-    } else if (side === 'hero' && this.move === 'renew' && (e.kind === 'skill' || e.kind === 'heal')) pose.stance = 'breathe'
+    } else if (side === 'hero' && this.naming && this.move !== 'renew') pose.stance = this.move === 'surge' ? 'press' : 'step'
+    else if (side === 'hero' && this.move === 'renew' && (e.kind === 'skill' || e.kind === 'heal')) pose.stance = 'breathe'
     else if (e.kind === 'end' && !e.called && (e.result === 'win' ? 'enemy' : 'hero') === side) pose.stance = 'down'
     return pose
   }

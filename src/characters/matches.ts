@@ -35,7 +35,7 @@ export const MATCHES: Record<string, MatchDef> = {
     foe: { stats: { hp: 36, atk: 10, def: 6, spd: 9 }, phases: [{ from: 1, pattern: ['strike', 'charge'] }], bout: { ...CHENG, limit: 2, shouts: {} } },
   },
   'cheng-16b': {
-    hero: { stats: { hp: 90, atk: 10, def: 7, spd: 10 }, skills: ['disrupt', 'renew'], hp: 0.4, qi: 3 },
-    foe: { stats: { hp: 28, atk: 10, def: 7, spd: 9 }, phases: [{ from: 1, pattern: ['strike', 'brace', 'charge', 'heavy', 'strike'] }], bout: { ...CHENG, limit: 6, shouts: {} } },
+    hero: { stats: { hp: 90, atk: 10, def: 7, spd: 10 }, skills: ['surge', 'disrupt', 'renew'], hp: 0.4, qi: 3 },
+    foe: { stats: { hp: 32, atk: 10, def: 7, spd: 9 }, phases: [{ from: 1, pattern: ['strike', 'brace', 'charge', 'heavy', 'strike'] }], bout: { ...CHENG, limit: 6, shouts: {} } },
   },
 }

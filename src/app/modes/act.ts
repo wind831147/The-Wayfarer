@@ -99,7 +99,10 @@ export class ActMode implements Mode {
   interact(): void {
     const { run } = this.game.session
     if (run?.choosing) this.picked = this.panel.option
-    else if (run?.drill) this.choose(this.panel.selected)
+    else if (run?.drill) {
+      const choice = this.panel.confirm()
+      if (choice) this.choose(choice)
+    }
     else this.pressed = true
   }
 

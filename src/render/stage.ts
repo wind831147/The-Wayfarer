@@ -125,6 +125,11 @@ export class Stage {
   private stale = false
   private sinceShadow = Infinity
   private pipeline: PhonePipeline | null = null
+  /** 出招時推近幾成：目標與現在。 */
+  private closing = 0
+  private close = 0
+  /** 打中時還剩多少震動。 */
+  private shaking = 0
 
   constructor(container: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' })
@@ -232,10 +237,22 @@ export class Stage {
     return { ...lens, lift, fov, distance, near, far }
   }
 
+  /** 出招前鏡頭推近一點，寫完招名再退回來。 */
+  closeUp(on: boolean): void {
+    this.closing = on ? 1 : 0
+  }
+
+  /** 打中時震一下。不想看動態的人不震。 */
+  jolt(power: number): void {
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) this.shaking = power
+  }
+
   /** 平滑跟隨；snap 用於換地圖時直接就位。 */
   follow(target: THREE.Vector3, dt: number, snap = false): void {
     const { goal, from, look, direction } = this
     const aim = direction.look ?? target
+    this.close = snap ? this.closing : THREE.MathUtils.lerp(this.close, this.closing, 1 - Math.exp(-9 * dt))
+    this.shaking = snap ? 0 : this.shaking * Math.exp(-11 * dt)
     if (snap) this.from = null
     // 讓開要快；對話一段接一段，回去慢一點才不會一直上下晃
     this.raise = snap ? this.raised : THREE.MathUtils.lerp(this.raise, this.raised, 1 - Math.exp((Math.abs(this.raised) > Math.abs(this.raise) ? -8 : -2.2) * dt))
@@ -262,9 +279,15 @@ export class Stage {
   private place(): void {
     const { camera, look, frame, view } = this
     const pitch = THREE.MathUtils.degToRad(frame.pitch)
-    const y = look.y + frame.lift
-    camera.position.set(look.x, y + Math.sin(pitch) * frame.distance, look.z + Math.cos(pitch) * frame.distance)
+    const near = 1 - 0.16 * this.close
+    const y = look.y + frame.lift * near
+    const distance = frame.distance * near
+    camera.position.set(look.x, y + Math.sin(pitch) * distance, look.z + Math.cos(pitch) * distance)
     camera.lookAt(look.x, y, look.z)
+    if (this.shaking > 0.004) {
+      camera.position.x += (Math.random() - 0.5) * this.shaking
+      camera.position.y += (Math.random() - 0.5) * this.shaking
+    }
     if (camera.fov !== frame.fov) {
       camera.fov = frame.fov
       camera.updateProjectionMatrix()

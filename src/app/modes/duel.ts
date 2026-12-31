@@ -27,6 +27,16 @@ export class DuelMode implements Mode {
       const { x, y } = game.field.aboveActor(popup.side === 'hero' ? run.hero.who : foe)
       game.hud.popup(popup, x, y)
     }
+    scene.onMove = (skill, name) => {
+      this.panel.ink.name(name)
+      game.sound(skill === 'renew' ? 'breath' : 'swish')
+      if (skill === 'renew') this.panel.ink.gather(game.field.bodyOf(run.hero.who))
+    }
+    scene.onStrike = ({ by, big, guarded }) => {
+      this.panel.ink.slash(game.field.bodyOf(by === 'hero' ? foe : run.hero.who), by === 'hero' ? 'left' : 'right', big && !guarded)
+      game.field.jolt(guarded ? 0.08 : big ? 0.55 : 0.16)
+      if (big && !guarded) game.sound('snap')
+    }
     this.foe = foe
     this.scene = scene
     this.done = done
@@ -44,6 +54,7 @@ export class DuelMode implements Mode {
 
   place(): void {
     this.game.field.placeDuel(this.game.session.run!, this.foe, this.scene)
+    this.game.field.closeUp(this.scene.naming)
   }
 
   draw(): void {
@@ -54,12 +65,14 @@ export class DuelMode implements Mode {
 
   exit(): void {
     this.panel.draw(null)
+    this.panel.ink.clear()
     this.game.field.endDuel()
     this.game.field.keepWithin(null)
   }
 
   interact(): void {
-    this.choose(this.panel.selected)
+    const choice = this.panel.confirm()
+    if (choice) this.choose(choice)
   }
 
   moveCursor(step: number): void {

@@ -337,8 +337,8 @@ body.story #bout button { display: flex; align-items: center; justify-content: c
 body.story #bout button.selected { background: #e2d8bd; border-color: var(--seal); box-shadow: inset 0 0 0 2px var(--seal); }
 #bout button[hidden], #bout-qi[hidden] { display: none; }
 #bout button small { display: block; font-size: 0.6em; font-weight: 400; opacity: 0.75; }
-#bout-commands:has(#bout-disrupt:not([hidden])) { grid-auto-flow: column; grid-auto-columns: 1fr; grid-template-columns: none; gap: 10px; }
-#bout-commands:has(#bout-disrupt:not([hidden])) img { width: 56px; height: 56px; }
+#bout-commands:has(:is(#bout-disrupt, #bout-moves):not([hidden])) { grid-auto-flow: column; grid-auto-columns: 1fr; grid-template-columns: none; gap: 10px; }
+#bout-commands:has(:is(#bout-disrupt, #bout-moves):not([hidden])) img { width: 56px; height: 56px; }
 #bout-qi { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 18px; margin: -6px 0 12px; font-size: 17px; }
 #bout-qi::before { content: '氣'; }
 #bout-qi i { width: 13px; height: 13px; border: 1px solid rgb(28 33 36 / 0.5); border-radius: 50%; }
@@ -351,6 +351,45 @@ body.story #bout button.selected { background: #e2d8bd; border-color: var(--seal
 #card { position: absolute; inset: 0; z-index: 3; overflow: hidden; background: #0c0d10; }
 #card img { width: 100%; height: 100%; object-fit: cover; object-position: center 88%; image-rendering: pixelated; }
 #card p { position: absolute; left: calc(var(--west, 0px) + 44px); bottom: 38px; padding: 6px 24px 8px; font-size: 38px; font-weight: 700; color: #f1ecde; background: rgb(28 33 36 / 0.86); }
+/* 招式頁：平放在指令上面，鏡頭會讓開 */
+#bout-page { position: absolute; left: 0; right: 0; bottom: calc(100% + 10px); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#bout-page[hidden] { display: none; }
+body.story #bout #bout-page button { display: grid; grid-template-columns: 1fr auto; align-content: center; gap: 0 10px; width: 100%; min-height: 66px; padding: 6px 16px; font-size: 24px; text-align: left; background: #f1ecde; }
+body.story #bout #bout-page button.selected { background: #e2d8bd; }
+#bout #bout-page button:disabled { opacity: 1; color: rgb(28 33 36 / 0.42); background: #d9d3c3; }
+#bout-page button:disabled em { color: inherit; }
+#bout-page b { white-space: nowrap; }
+#bout-page em { align-self: center; letter-spacing: 1px; font-size: 14px; font-style: normal; font-weight: 400; color: #a8322a; }
+#bout-page small { grid-column: 1 / -1; }
+#bout #bout-page button small { font-size: 16px; }
+
+/* 水墨演出 */
+#ink { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.ink-shade { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 55%, transparent 24%, rgb(12 14 16 / 0.82) 78%); animation: ink-shade 1.15s ease both; }
+.ink-name { position: absolute; left: 50%; top: 30%; display: flex; gap: 0.12em; padding: 0.1em 0.7em; font-size: clamp(58px, 11cqh, 104px); font-weight: 900; line-height: 1.25; color: #14181b; translate: -50% -50%; animation: ink-out 1.15s ease both; }
+.ink-name svg { position: absolute; inset: -4% -10%; width: 126%; height: 108%; fill: #f1ecde; animation: ink-draw 0.3s ease-out both; }
+.ink-name b { position: relative; animation: ink-word 0.26s 0.12s cubic-bezier(0.2, 1.4, 0.5, 1) both; }
+.ink-name b + b { animation-delay: 0.26s; }
+.ink-slash { position: absolute; width: 0; height: 0; animation: ink-out 0.6s ease both; }
+.ink-slash.right { scale: -1 1; }
+.ink-slash > svg:not(.leaf) { position: absolute; left: -75px; top: -22px; width: 150px; height: 40px; fill: #14181b; rotate: -24deg; animation: ink-draw 0.14s ease-out both; }
+.ink-slash.big { animation-duration: 0.85s; }
+.ink-slash.big > svg:not(.leaf) { left: -150px; top: -36px; width: 300px; height: 72px; }
+.phone .ink-slash.big > svg:not(.leaf) { left: -110px; top: -25px; width: 220px; height: 50px; }
+.phone .ink-name { top: calc(var(--sky, 90px) + 54px); font-size: 50px; }
+.ink-slash :is(.drop, .leaf) { position: absolute; width: var(--size); height: var(--size); background: #14181b; border-radius: 46% 54% 60% 40%; animation: ink-fly 0.6s cubic-bezier(0.1, 0.8, 0.3, 1) both; }
+.ink-slash .leaf { width: 30px; height: 12px; background: none; fill: #40562f; }
+.ink-gather { position: absolute; width: 0; height: 0; animation: ink-out 1.4s ease both; }
+.ink-gather i { position: absolute; left: -80px; top: -80px; width: 160px; height: 160px; border: 5px solid rgb(20 24 27 / 0.8); border-radius: 47% 53% 50% 50%; animation: ink-gather 0.9s ease-in both; }
+.ink-gather i:nth-child(2) { animation-delay: 0.2s; }
+.ink-gather i:nth-child(3) { animation-delay: 0.4s; }
+@keyframes ink-shade { 0%, 100% { opacity: 0; } 18%, 80% { opacity: 1; } }
+@keyframes ink-out { 0%, 62% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes ink-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes ink-word { from { opacity: 0; transform: scale(1.9); } }
+@keyframes ink-fly { from { transform: none; } to { transform: translate(var(--dx), var(--dy)) rotate(var(--turn)); } }
+@keyframes ink-gather { from { opacity: 0; transform: scale(1.5); } 40% { opacity: 1; } to { opacity: 0; transform: scale(0.15); } }
+@media (prefers-reduced-motion: reduce) { .ink-name b, .ink-slash :is(.drop, .leaf), .ink-gather i { animation: none; } }
 #bout-how { margin-top: 14px; font-size: 18px; text-align: center; color: rgb(28 33 36 / 0.78); }
 #bout-how kbd { font-size: 14px; }
 #bout button:disabled { cursor: default; opacity: 0.45; }
@@ -465,6 +504,17 @@ body.phone.story #bout button:is(:active, :disabled.selected), body.phone:not(.t
 body.phone.story #bout :is(#bout-disrupt, #bout-renew) { bottom: calc(var(--foot) + 16px + var(--key)); }
 body.phone.story #bout #bout-disrupt { left: calc(var(--west) + 6px); }
 body.phone.story #bout #bout-renew { right: calc(var(--east) + 6px); }
+body.phone.story #bout #bout-moves { right: calc(var(--east) + 6px); bottom: calc(var(--foot) + 16px + var(--key)); }
+.phone #bout #bout-page { left: calc(var(--west) + 132px); right: calc(var(--east) + 132px); bottom: calc(var(--foot) + 10px); gap: 6px; }
+body.phone.story #bout #bout-page button { position: static; min-height: 52px; padding: 2px 12px; font-size: 21px; border-top-width: 3px; }
+.phone #bout #bout-page button small { font-size: 14px; }
+@container phone (max-height: 350px) {
+  .phone #bout #bout-page { grid-template-columns: repeat(4, 1fr); left: calc(var(--west) + 126px); right: calc(var(--east) + 126px); }
+  body.phone.story #bout #bout-page button { min-height: 72px; align-content: start; gap: 0 4px; padding: 5px 7px; font-size: 18px; }
+  .phone #bout #bout-page em { font-size: 10px; letter-spacing: 0; }
+  .phone #bout #bout-page button small { font-size: 13px; line-height: 1.25; }
+}
+.phone #bout-page:not([hidden]) ~ #bout-how { display: none; }
 .phone #bout-qi { margin: 0; min-height: 14px; font-size: 15px; }
 .phone #bout-how { position: absolute; left: 50%; bottom: calc(var(--foot) + 2px); margin: 0; padding: 4px 18px 5px; translate: -50%; font-size: 18px; color: #f1ecde; background: rgb(28 33 36 / 0.82); }
 body.phone.story #toast { top: 64px; padding: 7px 22px; font-size: 19px; }
