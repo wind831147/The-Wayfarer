@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>不還客</title>
     <!-- 分享連結時的預覽。圖要寫完整網址；換圖時同時改檔名，否則 LINE、Facebook 會一直顯示舊圖 -->
     <meta name="description" content="你八歲，和娘住在霧嶺村。天還沒亮，她提著燈籠出門，你偷偷跟了上去。武俠劇情遊戲第一章試玩，約八分鐘，打開就能玩。" />
@@ -97,12 +97,12 @@
       <dialog id="menu" aria-labelledby="menu-title">
         <header><h2 id="menu-title">背包</h2><button id="menu-close" aria-label="關閉背包"><kbd>Esc</kbd><span>關閉</span></button></header>
         <div id="menu-columns">
-          <section>
+          <section class="scroll">
             <p id="menu-level"></p>
             <ul id="menu-stats"></ul>
             <ul id="menu-slots"></ul>
           </section>
-          <section id="menu-lists">
+          <section id="menu-lists" class="scroll">
             <h3>裝備</h3>
             <div id="menu-gear"></div>
             <h3>道具</h3>

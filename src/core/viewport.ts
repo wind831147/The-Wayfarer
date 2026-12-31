@@ -30,6 +30,17 @@ export class Viewport {
     document.body.classList.toggle('phone', this.phone)
     new ResizeObserver(() => this.measure()).observe(outer)
     this.measure()
+    if (this.phone) this.quiet()
+  }
+
+  /** 手指只用來玩：不捲動、不下拉重新整理、不放大，長按不跳選單。要捲的加 class scroll，輸入框照常。 */
+  private quiet(): void {
+    const free = (e: Event) => e.target instanceof Element && !!e.target.closest('.scroll, textarea')
+    const stop = (e: Event) => { if (e.cancelable && !free(e)) e.preventDefault() }
+    document.addEventListener('touchmove', stop, { passive: false })
+    document.addEventListener('contextmenu', stop)
+    // iPhone 兩指縮放
+    document.addEventListener('gesturestart', stop)
   }
 
   /** 只切換 turned；寬高由樣式表照容器算，才不會慢一格而跳動。 */

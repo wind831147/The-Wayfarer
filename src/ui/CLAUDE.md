@@ -40,7 +40,8 @@
 - 逐字顯示時，還沒出現的字先佔位子（`line-rest`），換行才不會跳。對白與浮字只在標點換行，不拆開詞。
 - 看得到的東西都放在 `index.html` 的 `#screen` 裡，用 `position: absolute` 與 `cqw`、`cqh`；手機直拿時整個容器會轉。程式要寬高時讀 `#screen` 的 `clientWidth`。
 - `<dialog>` 在最上層，不會跟著容器轉，由 `.phone dialog` 自己置中、轉 90 度；新的視窗照樣有效，不要另寫 `margin: auto` 以外的位置。
-- 手機的排版寫在 `.phone` 底下與 `@container phone`；`@container desk` 是電腦縮窄的視窗與平板，兩邊互不影響。
+- 手機的排版全部寫在 `style.css` 最後一段的 `.phone` 底下；`@container desk` 是電腦縮窄的視窗與平板，兩邊互不影響。手機橫著高只有 320～430：按鈕至少 48 點，字至少 15，不用捲；貼邊的東西用 `--west`、`--east`、`--foot`、`--top` 讓開瀏海與底部橫條（手機轉過來時四邊已經換好）。
+- 手機上手指不捲動畫面；真的要捲的加 class `scroll`。
 
 ## 測試
 

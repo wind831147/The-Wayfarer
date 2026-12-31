@@ -24,6 +24,7 @@ function boot(): void {
   document.body.classList.toggle('dev', dev)
 
   const stage = new Stage(document.getElementById('game')!)
+  stage.phone = viewport.phone
   const system = new SystemMenu(settings, storage)
   stage.apply(settings)
   const sounds = new Sounds()

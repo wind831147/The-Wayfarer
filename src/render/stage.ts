@@ -28,6 +28,8 @@ export interface Direction { shot?: Shot; look?: THREE.Vector3; dist?: number; f
 /** 劇情指定的鏡頭照 16:9 擺。直的畫面（平板直拿、縮窄的視窗）左右至少要看得到它的八成，不夠就退遠，要看的東西才不會跑出去。 */
 const WIDE = 16 / 9
 const AT_LEAST = 0.8
+/** 手機比 16:9 更寬又小：左右看得到的和電腦一樣多，多出來的寬度拿來拉近，最多到這麼近，人才不會太小。 */
+const CLOSEST = 0.78
 const VERTEX = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }'
 
 /** 移軸模糊：畫面中央水平帶清晰，上下漸糊，形成微縮模型感。 */
@@ -82,6 +84,8 @@ export class Stage {
   /** 畫面的 CSS 尺寸。不用 window.innerWidth：手機上它會被過寬的內容撐大。 */
   width = 1
   height = 1
+  /** 在手機上。 */
+  phone = false
   private readonly container: HTMLElement
   private view: WorldView | null = null
   private quality: Settings['quality'] = 'high'
@@ -190,12 +194,13 @@ export class Stage {
     const wanted = direction.dist ?? (upright && this.shot === 'battle' ? lens.distance * 1.35 : lens.distance)
     const across = (degrees: number, ratio: number) => Math.tan(THREE.MathUtils.degToRad(degrees / 2)) * ratio
     const staged = direction.look ?? direction.dist
-    const distance = upright && staged ? Math.max(wanted, (wanted * AT_LEAST * across(lens.fov, WIDE)) / across(fov, aspect)) : wanted
+    const tight = this.phone ? Math.max(CLOSEST, Math.min(1, WIDE / aspect)) : 1
+    const distance = tight * (upright && staged ? Math.max(wanted, (wanted * AT_LEAST * across(lens.fov, WIDE)) / across(fov, aspect)) : wanted)
     // 鏡頭拉近幾格，霧也近幾格，遠處才不會露出地面的邊
     const closer = direction.dist ? lens.distance - direction.dist : 0
     const [near, far] = (direction.fog ?? (view?.fogRange ?? [27, 50]).map((d) => d - closer)).map((d) => d + distance - wanted)
     // 拉近時對準的點也放低，人才留在畫面裡
-    const lift = direction.dist ? lens.lift * (direction.dist / lens.distance) : lens.lift
+    const lift = tight * (direction.dist ? lens.lift * (direction.dist / lens.distance) : lens.lift)
     return { ...lens, lift, fov, distance, near, far }
   }
 
