@@ -45,6 +45,10 @@ export class WorldView {
   /** 提在手上的燈籠。數量固定，沒有人提燈時亮度是 0。 */
   private readonly lantern = new THREE.PointLight('#ff9f4a', 0, 14, 1)
   private readonly beacons: { material: THREE.Material & { opacity: number }; opacity: number; at: THREE.Vector3 }[] = []
+  /** 陰影相機一次走幾格；手機走大步一點，才不用一直重畫影子。 */
+  private sunStep = 1
+  /** 陰影相機換了位置，影子要重畫。 */
+  sunMoved = true
   private readonly horizon: THREE.Group | null = null
   private readonly seeThrough: SeeThrough | null = null
 
@@ -282,6 +286,7 @@ export class WorldView {
   /** size 是影子貼圖的邊長，只在第一次畫之前給才有用。 */
   setShadows(on: boolean, size?: number): void {
     this.sun.castShadow = on
+    if (size) this.sunStep = 4
     if (size) this.sun.shadow.mapSize.set(size, size)
   }
 
@@ -298,8 +303,10 @@ export class WorldView {
     this.particles.update(time, focus)
 
     // 陰影相機跟著玩家，並對齊格點以免陰影邊緣游移
-    const sx = Math.round(focus.x)
-    const sz = Math.round(focus.z) - (this.town ? 6 : 0)
+    const { sunStep } = this
+    const sx = Math.round(focus.x / sunStep) * sunStep
+    const sz = Math.round(focus.z / sunStep) * sunStep - (this.town ? 6 : 0)
+    if (this.sun.target.position.x !== sx || this.sun.target.position.z !== sz) this.sunMoved = true
     const [dx, dy, dz] = this.theme.sun.dir
     this.sun.target.position.set(sx, 0, sz)
     this.sun.position.set(sx + dx * 32, dy * 32, sz + dz * 32)

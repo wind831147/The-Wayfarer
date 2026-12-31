@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import type { BattleScene, Side } from '../battle/index.ts'
-import { CHARACTERS } from '../characters/index.ts'
+import { type CharacterDef, CHARACTERS } from '../characters/index.ts'
 import type { Actor, ActRun, CameraView } from '../content/acts/index.ts'
 import type { GameMap, Pt, Walker } from '../content/maps/index.ts'
 import type { EnemyPlacement } from '../content/story/index.ts'
@@ -27,7 +27,7 @@ const BODY: Record<Actor['pose'], BodyStance> = { stand: 'carry', crouch: 'crouc
  */
 export class Field {
   readonly stage: Stage
-  private player = characterView(HERO, true)
+  private player: CharacterView
   /** 玩家正在操控的角色 id；同一個人不同年紀是不同的角色。 */
   private playing = HERO.id
   private readonly npcs = new Map<string, CharacterView>()
@@ -47,6 +47,7 @@ export class Field {
 
   constructor(stage: Stage) {
     this.stage = stage
+    this.player = this.person(HERO, true)
   }
 
   /** 換上 session 目前這一章的地圖、NPC 與敵人。 */
@@ -65,7 +66,7 @@ export class Field {
     const playing = run?.hero.who ?? HERO.id
     if (playing !== this.playing) {
       this.player.dispose()
-      this.player = characterView(CHARACTERS[playing], true)
+      this.player = this.person(CHARACTERS[playing], true)
       this.playing = playing
     }
     this.map = session.walker.map
@@ -98,9 +99,16 @@ export class Field {
     for (const i of session.tour.visited) this.view.markVisited(i)
   }
 
+  /** 手機的影子不是每格重畫，會動的人只留腳下那一塊陰影。 */
+  private person(def: CharacterDef, silhouette = false): CharacterView {
+    const view = characterView(def, silhouette)
+    if (this.stage.phone) view.object.traverse((o) => { o.castShadow = false })
+    return view
+  }
+
   /** 讓一個人物站上地圖的某一格。 */
   private stand(character: string, at: Pt): CharacterView {
-    const view = characterView(CHARACTERS[character])
+    const view = this.person(CHARACTERS[character])
     view.light = this.view.peopleLight
     view.object.position.copy(this.spot(at))
     this.view.scene.add(view.object)
