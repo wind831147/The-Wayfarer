@@ -61,6 +61,7 @@ export class ActPanel {
     })
     for (const end of ['pointerup', 'pointercancel'] as const) window.addEventListener(end, (e) => { if (e.pointerId === this.finger) this.release() })
     window.addEventListener('blur', () => this.release())
+    el('goal').addEventListener('click', () => this.stir())
     el('run-toggle').addEventListener('click', (e) => {
       ;(e.currentTarget as HTMLElement).blur()
       this.running = !this.running
@@ -126,7 +127,9 @@ export class ActPanel {
       this.drawBout(null)
       return
     }
-    write('goal', run.goal)
+    if (el('goal-text').textContent !== run.goal) this.stir()
+    write('goal-text', run.goal)
+    el('goal').hidden = !run.goal
     this.drawNotes(run)
     this.drawChoosing(run.choosing)
     this.drawCard(run.card)
@@ -142,6 +145,7 @@ export class ActPanel {
     const now = notes.map(({ flag, name, text }) => `${name}：${flags[flag] ? text : '　'}`).join('\n')
     if (now === this.written) return
     this.written = now
+    this.stir()
     el('notes').replaceChildren(...notes.map(({ flag, name, text }) => {
       const li = document.createElement('li')
       const b = document.createElement('b')
@@ -150,6 +154,14 @@ export class ActPanel {
       li.classList.toggle('known', !!flags[flag])
       return li
     }))
+  }
+
+  /** 有新消息：下面那排攤開幾秒再收起來，動畫在樣式裡。點一下目標也會再攤開。 */
+  private stir(): void {
+    const notes = el('notes')
+    notes.classList.remove('stir')
+    void notes.offsetWidth // 重新觸發動畫
+    notes.classList.add('stir')
   }
 
   moveOption(step: number): void {

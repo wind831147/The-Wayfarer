@@ -275,17 +275,22 @@ body.story :is(#open-system, #run-toggle, #deed, #bout button, #picture button, 
 }
 body.story button:focus-visible { outline-color: var(--seal); }
 
-#goal {
-  position: absolute; top: 20px; left: 24px; padding: 7px 20px 8px 18px; font-size: 21px; pointer-events: none;
-  color: #1c2124; background: rgb(241 236 222 / 0.92); border-left: 5px solid #a8322a; box-shadow: 0 2px 10px rgb(0 0 0 / 0.28);
-}
-#goal:empty { display: none; }
-/* 目標下面的空格：問到一件寫上一件 */
-#notes { position: absolute; top: 72px; left: 24px; margin: 0; padding: 0; list-style: none; font-size: 17px; pointer-events: none; }
+/* 目標：一筆墨痕，前面一方印 */
+body.story button#goal { position: absolute; top: 18px; left: 20px; display: flex; align-items: center; gap: 11px; padding: 9px 52px 10px 13px; font-size: 21px; font-weight: 700; color: #f1ecde; background: none; border: 0; box-shadow: none; pointer-events: auto; animation: appear 0.4s; }
+body.story button#goal[hidden] { display: none; }
+#goal svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: rgb(20 24 27 / 0.88); }
+#goal i { position: relative; display: grid; place-items: center; width: 28px; height: 28px; font-size: 18px; font-style: normal; background: #a8322a; }
+#goal span { position: relative; white-space: nowrap; }
+/* 目標下面的空格：問到一件寫上一件。過幾秒收起來，點一下目標再攤開 */
+#notes { position: absolute; top: 74px; left: 32px; margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 7px; max-width: min(820px, 80cqw); font-size: 17px; pointer-events: none; }
 #notes:empty { display: none; }
-#notes li { width: max-content; max-width: 22em; margin-bottom: 5px; padding: 3px 14px 4px; color: rgb(241 236 222 / 0.8); background: rgb(28 33 36 / 0.7); border-left: 3px solid rgb(241 236 222 / 0.45); }
-#notes b { margin-right: 0.8em; font-weight: 400; }
-#notes li.known { color: #1c2124; background: rgb(241 236 222 / 0.92); border-color: #a8322a; }
+#notes li { position: relative; padding: 2px 12px 3px; color: #cfcabb; background: rgb(28 33 36 / 0.78); }
+#notes b { font-weight: 400; }
+#notes li.known { color: #1c2124; background: #f1ecde; }
+#notes li.known b { margin-right: 0.8em; }
+#notes li.known b::before { content: '✓ '; color: #a8322a; }
+#notes.stir { animation: tuck 7s both; }
+@keyframes tuck { 0%, 94% { opacity: 1; } 100% { opacity: 0; } }
 /* 選項：一項一行，選到的那一項有朱紅邊 */
 #choose { position: absolute; left: 50%; bottom: 44px; z-index: 2; width: min(720px, calc(100cqw - 48px)); translate: -50%; animation: appear 0.15s; }
 #choose-ask { width: max-content; max-width: 100%; margin: 0 auto 10px; padding: 6px 24px 7px; font-size: 24px; color: #f1ecde; background: rgb(28 33 36 / 0.88); }
@@ -457,7 +462,8 @@ body.zoomed, body.zoomed * { touch-action: auto !important; }
 .phone dialog { max-width: none; max-height: none; }
 
 body.phone :is(#goal, #controls) { top: max(10px, var(--top)); }
-body.phone #goal { left: var(--west); padding: 5px 16px 6px 13px; font-size: 18px; }
+body.phone.story button#goal { top: max(8px, var(--top)); left: calc(var(--west) - 4px); gap: 9px; padding: 8px 44px 9px 11px; font-size: 18px; }
+.phone #goal i { width: 25px; height: 25px; font-size: 16px; }
 body.phone #controls { right: var(--east); }
 body.phone :is(#open-system, #open-menu, #auto, #menu-close) { min-width: 64px; min-height: 48px; justify-content: center; font-size: 17px; }
 .phone .float { max-width: min(18em, calc(100cqw - 24px)); padding: 4px 13px 5px; font-size: 19px; }
@@ -465,8 +471,8 @@ body.phone :is(#open-system, #open-menu, #auto, #menu-close) { min-width: 64px; 
 .phone #act-foot { display: contents; }
 .phone :is(#lesson, #meter) { position: absolute; left: 50%; bottom: calc(var(--foot) + 6px); translate: -50%; }
 .phone #lesson { padding: 6px 22px 7px; font-size: 20px; }
-body.phone #notes { top: calc(max(10px, var(--top)) + 44px); left: var(--west); font-size: 14px; }
-.phone #notes li { margin-bottom: 3px; padding: 1px 10px 2px; }
+body.phone #notes { top: calc(max(8px, var(--top)) + 47px); left: calc(var(--west) + 6px); gap: 5px; max-width: 72cqw; font-size: 14px; }
+.phone #notes li { padding: 1px 9px 2px; }
 .phone #choose { bottom: var(--foot); width: min(560px, calc(100cqw - var(--west) - var(--east) - 20px)); }
 .phone #choose-ask { margin-bottom: 6px; padding: 3px 18px 4px; font-size: 19px; }
 .phone #choose-list { gap: 6px; }
