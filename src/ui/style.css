@@ -124,14 +124,28 @@ kbd { font: 600 12px ui-monospace, monospace; padding: 2px 6px; border: 1px soli
 
 /* 標題與選單是一張紙：墨字、墨線，選中的那一個塗成濃墨 */
 #title-offline { position: absolute; left: 24px; bottom: 18px; font-size: 16px; color: rgb(241 236 222 / 0.82); text-shadow: 0 1px 5px rgb(0 0 0 / 0.9); }
-#title-buttons button, #system button, #move button { color: var(--sumi); background: var(--paper); border: 1px solid rgb(28 33 36 / 0.5); box-shadow: 0 2px 10px rgb(0 0 0 / 0.28); }
-#title-buttons button:is(:hover, :focus-visible), #system button:is(:hover, :focus-visible), #move button:is(:hover, :focus-visible) { border-color: var(--sumi); box-shadow: inset 0 -4px 0 var(--sumi); outline: none; }
+#title-invite, #ending-invite { position: absolute; right: 24px; bottom: 8px; min-height: 48px; padding: 4px 12px; font-size: 17px; color: var(--paper); background: none; border: 0; border-radius: 0; text-decoration: underline; text-underline-offset: 6px; text-shadow: 0 1px 5px rgb(0 0 0 / 0.9); }
+body:not(.at-ending) #ending-invite { display: none; }
+#ending-invite { z-index: 10; animation: appear 1.5s 3.5s ease-out backwards; }
+#guide ol { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin: 0; padding: 0; list-style: none; }
+#guide li { display: grid; justify-items: center; align-content: start; gap: 10px; font-size: 18px; line-height: 1.5; text-align: center; }
+#guide :is(li svg, li img) { width: 60px; height: 60px; }
+#guide svg { fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+#guide li img { border-radius: 13px; }
+#guide :is(li, p) { word-break: keep-all; overflow-wrap: anywhere; }
+#guide p { font-size: 18px; line-height: 1.6; }
+#guide-note { margin-top: 12px; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+#guide footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; margin-top: 14px; }
+#guide footer > * { display: flex; align-items: center; min-height: 50px; padding: 4px 24px; font-size: 19px; text-decoration: none; }
+#title-buttons button, #system button, #move button, #guide :is(button, a) { color: var(--sumi); background: var(--paper); border: 1px solid rgb(28 33 36 / 0.5); box-shadow: 0 2px 10px rgb(0 0 0 / 0.28); }
+#title-buttons button:is(:hover, :focus-visible), #system button:is(:hover, :focus-visible), #move button:is(:hover, :focus-visible), #guide :is(button, a):is(:hover, :focus-visible) { border-color: var(--sumi); box-shadow: inset 0 -4px 0 var(--sumi); outline: none; }
 #move { width: min(640px, calc(100cqw - 28px)); padding: 26px 32px 28px; }
 #system { width: min(460px, calc(100cqw - 28px)); padding: 26px 32px 32px; }
-#system, #move { margin: auto; color: var(--sumi); background: radial-gradient(circle at 12% 8%, rgb(255 252 240 / 0.7), transparent 40%), radial-gradient(circle at 92% 94%, rgb(190 172 132 / 0.35), transparent 46%), var(--paper); border: 0; border-top: 5px solid var(--sumi); box-shadow: 0 8px 44px rgb(0 0 0 / 0.5); }
-#system::backdrop, #move::backdrop { background: rgb(7 9 13 / 0.55); }
-#system h2, #move h2 { font-size: 28px; margin-bottom: 18px; letter-spacing: 0.1em; }
-#system button, #move button { background: none; box-shadow: none; }
+#guide { width: min(640px, calc(100cqw - 28px)); padding: 26px 32px 28px; }
+#system, #move, #guide { margin: auto; color: var(--sumi); background: radial-gradient(circle at 12% 8%, rgb(255 252 240 / 0.7), transparent 40%), radial-gradient(circle at 92% 94%, rgb(190 172 132 / 0.35), transparent 46%), var(--paper); border: 0; border-top: 5px solid var(--sumi); box-shadow: 0 8px 44px rgb(0 0 0 / 0.5); }
+#system::backdrop, #move::backdrop, #guide::backdrop { background: rgb(7 9 13 / 0.55); }
+#system h2, #move h2, #guide h2 { font-size: 28px; margin-bottom: 18px; letter-spacing: 0.1em; }
+#system button, #move button, #guide :is(button, a) { background: none; box-shadow: none; }
 #system > button { width: 100%; min-height: 52px; margin-bottom: 10px; font-size: 19px; }
 #system > button:last-child { margin-bottom: 0; }
 #system-picture img { width: 24px; height: 24px; margin-right: 10px; vertical-align: -5px; image-rendering: pixelated; }
@@ -409,6 +423,15 @@ body.phone .narration #line { padding-top: 16px; font-size: 21px; }
 .phone #title-warning { grid-column: 1 / -1; grid-row: 1; }
 .phone #title-buttons button:not([hidden]) { grid-row: 2; }
 
+.phone :is(#title-invite, #ending-invite) { right: var(--east); bottom: max(2px, var(--bottom)); padding: 4px 0; }
+.phone #guide { width: min(640px, calc(100cqw - 24px)); padding: 12px 22px 14px; }
+.phone #guide h2 { margin-bottom: 8px; font-size: 22px; }
+.phone #guide :is(li, p) { font-size: 17px; line-height: 1.45; }
+.phone #guide li { gap: 6px; }
+.phone #guide :is(li svg, li img) { width: 48px; height: 48px; }
+.phone #guide-note { margin-top: 8px; touch-action: auto; -webkit-touch-callout: default; }
+.phone #guide footer { margin-top: 10px; }
+.phone #guide footer > * { min-height: 48px; font-size: 18px; }
 .phone #title-offline { left: var(--west); bottom: calc(var(--foot) + 4px); }
 
 /* 兩欄才不用捲：左邊是要去哪裡，右邊是設定 */

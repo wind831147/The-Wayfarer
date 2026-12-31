@@ -132,8 +132,10 @@
         </div>
         <p id="title-note"></p>
         <p id="title-offline" hidden>可以離線玩</p>
+        <button id="title-invite" hidden></button>
       </main>
       <button id="ending" hidden><span id="ending-text"></span></button>
+      <button id="ending-invite" hidden></button>
       <dialog id="system" aria-labelledby="system-title">
         <h2 id="system-title">選單</h2>
         <button id="system-close"><span id="system-close-label">繼續遊戲</span></button>
@@ -159,6 +161,28 @@
         <footer id="move-foot">
           <button id="move-back" hidden>換回搬移前的進度<small id="move-back-note"></small></button>
           <button id="move-close">關閉</button>
+        </footer>
+      </dialog>
+      <dialog id="guide" aria-labelledby="guide-title">
+        <h2 id="guide-title"></h2>
+        <ol data-guide="iphone" hidden>
+          <li><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M16 19h-5v23h26V19h-5M24 30V6M16 13l8-8 8 8" /></svg>按瀏覽器的「分享」。沒看到就先按「⋯」。</li>
+          <li><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="8" width="32" height="32" rx="7" /><path d="M24 16v16M16 24h16" /></svg>往下找「加入主畫面」。</li>
+          <li><img src="/icons/icon-192.png" alt="" />按「新增」，以後從主畫面打開。</li>
+        </ol>
+        <ol data-guide="menu" hidden>
+          <li><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 10v.1M24 24v.1M24 38v.1" /></svg>打開瀏覽器的選單。</li>
+          <li><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="8" width="32" height="32" rx="7" /><path d="M24 16v16M16 24h16" /></svg>選「加到主畫面」或「安裝」。</li>
+          <li><img src="/icons/icon-192.png" alt="" />以後從主畫面打開。</li>
+        </ol>
+        <div data-guide="line" hidden><p>在 LINE 裡可以直接玩，但不能加到主畫面，也不能離線玩。</p><p>按下面的按鈕；沒有跳出去的話，按畫面角落的「⋮」，選「用其他瀏覽器開啟」。</p></div>
+        <div data-guide="meta" hidden><p>在這裡可以直接玩，但不能加到主畫面，也不能離線玩。</p><p>按畫面角落的「⋯」，選「在瀏覽器中開啟」。</p></div>
+        <p id="guide-note"></p>
+        <footer>
+          <a id="guide-out" hidden>用瀏覽器打開</a>
+          <button id="guide-copy" hidden>複製網址</button>
+          <button id="guide-move">搬移進度</button>
+          <button id="guide-close">關閉</button>
         </footer>
       </dialog>
       <div id="toast" role="status"></div>

@@ -1,10 +1,10 @@
 import '../ui/style.css'
 import { CHAPTERS } from '../content/story/index.ts'
 import { browserStorage, Input, loadSettings, Pace, startLoop, Viewport } from '../core/index.ts'
-import { Offline } from '../pwa/index.ts'
+import { Install, Offline } from '../pwa/index.ts'
 import { Stage } from '../render/index.ts'
 import { SaveStore } from '../save/index.ts'
-import { ActPanel, EndingScreen, Hud, Menu, MoveDialog, PictureView, Sounds, SystemMenu, TitleScreen } from '../ui/index.ts'
+import { ActPanel, EndingScreen, GuideDialog, Hud, Menu, MoveDialog, PictureView, Sounds, SystemMenu, TitleScreen } from '../ui/index.ts'
 import { Field } from './field.ts'
 import { Game } from './game.ts'
 import { Session } from './session.ts'
@@ -38,9 +38,16 @@ function boot(): void {
   input.watch(stage.renderer.domElement)
   const panel = new ActPanel(input.stick)
   const saves = map || act ? null : new SaveStore(storage)
+  const move = saves && new MoveDialog(saves)
+  const title = new TitleScreen()
+  const handheld = viewport.phone || matchMedia('(pointer: coarse)').matches
+  const install = new Install(handheld)
+  inviteHome(install, move)
+  // iPhone 主畫面那一份的進度和瀏覽器是分開的
+  if (install.installed && /iPhone|iPad|Macintosh/.test(navigator.userAgent)) title.newcomer = '在瀏覽器玩過的話，用「設定」裡的「搬移進度」帶過來。'
   const game = new Game({
-    session, system, field: new Field(stage), input, hud: new Hud(), panel, picture: new PictureView(), menu: new Menu(session.progress), title: new TitleScreen(), ending: new EndingScreen(), sounds,
-    dev, saves, move: saves && new MoveDialog(saves),
+    session, system, field: new Field(stage), input, hud: new Hud(), panel, picture: new PictureView(), menu: new Menu(session.progress), title, ending: new EndingScreen(), sounds,
+    dev, saves, move,
   })
   stage.renderer.domElement.addEventListener('pointerdown', (e) => { const { x, y } = viewport.inside(e); game.click(x, y) })
   const pace = new Pace()
@@ -70,7 +77,6 @@ function boot(): void {
   } else game.showTitle()
   if (import.meta.env.PROD) {
     const offline = new Offline(() => game.atTitle)
-    const handheld = viewport.phone || matchMedia('(pointer: coarse)').matches
     offline.onReady = () => { document.getElementById('title-offline')!.hidden = !handheld }
     game.onTitle = () => void offline.renew()
     void offline.start()
@@ -81,6 +87,27 @@ function boot(): void {
     game.render(alpha, dt)
     if (viewport.phone && pace.tick(dt, game.steady)) system.easeQuality()
   })
+}
+
+/** 標題與結束畫面角落的「加到主畫面」；在 LINE、Facebook 裡是「換瀏覽器開啟」。 */
+function inviteHome(install: Install, move: MoveDialog | null): void {
+  const guide = new GuideDialog()
+  guide.onMove = move && (() => move.show())
+  const buttons = ['title-invite', 'ending-invite'].map((id) => document.getElementById(id)!)
+  const press = () => {
+    const { invite } = install
+    if (invite === 'prompt') void install.prompt()
+    else if (invite !== 'none') guide.show(invite)
+  }
+  install.onChange = () => {
+    const { invite } = install
+    for (const b of buttons) {
+      b.hidden = invite === 'none'
+      b.textContent = invite === 'line' || invite === 'meta' ? '換瀏覽器開啟' : '加到主畫面'
+    }
+  }
+  for (const b of buttons) b.addEventListener('click', press)
+  install.onChange()
 }
 
 try {

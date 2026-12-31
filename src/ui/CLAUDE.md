@@ -12,6 +12,7 @@
 | `menu.ts` | `Menu`：背包與裝備視窗 |
 | `system-menu.ts` | `SystemMenu`：設定、回到標題 |
 | `move-dialog.ts`、`save-note.ts` | `MoveDialog`：搬移進度，貼上只先看，確認才換；剪貼簿被拒絕時改用框。`describeSave`：一份進度玩到哪裡 |
+| `guide-dialog.ts` | `GuideDialog`：怎麼加到主畫面、怎麼從 LINE、Facebook 換瀏覽器。步驟寫在 `index.html` 的 `[data-guide]` |
 | `title-screen.ts`、`ending-screen.ts` | `TitleScreen`：標題畫面。`EndingScreen`：全黑一行字，字浮出來後才收按鍵 |
 | `sounds.ts` | `Sounds`：程式合成的短音效，`play(id)`；沒有登記的 `id` 不出聲。切走時 `sleep()`，回來 `resume()`；iPhone 要到手指放開才准出聲，被來電搶走後的狀態也不是 `suspended`，所以只看是不是 `running` |
 | `focus.ts` | 視窗裡用方向鍵移動焦點 |

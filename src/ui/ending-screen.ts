@@ -16,13 +16,17 @@ export class EndingScreen {
     document.getElementById('ending-text')!.textContent = text
     this.since = performance.now()
     this.root.hidden = false
+    document.body.classList.add('at-ending')
   }
 
   hide(): void {
     this.root.hidden = true
+    document.body.classList.remove('at-ending')
   }
 
   private leave(): void {
+    // 正在看怎麼加到主畫面，按鍵是按給那個視窗的
+    if (document.querySelector('dialog[open]')) return
     if (!this.root.hidden && performance.now() - this.since > HOLD) this.onLeave()
   }
 }

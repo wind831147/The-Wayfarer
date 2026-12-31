@@ -1,5 +1,6 @@
 export { ActPanel, type Room } from './act-panel.ts'
 export { EndingScreen } from './ending-screen.ts'
+export { GuideDialog } from './guide-dialog.ts'
 export { Hud } from './hud.ts'
 export { Menu } from './menu.ts'
 export { MoveDialog } from './move-dialog.ts'

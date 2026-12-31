@@ -8,6 +8,8 @@ export class TitleScreen {
   onContinue: () => void = () => {}
   onNew: () => void = () => {}
   onSettings: () => void = () => {}
+  /** 還沒有進度時寫的一行。 */
+  newcomer = ''
   private hasSave = false
   private confirming = false
 
@@ -34,7 +36,7 @@ export class TitleScreen {
     this.confirm(false)
     if (save.status === 'ok') {
       el('title-note').textContent = describeSave(save.data)
-    } else el('title-note').textContent = save.status === 'broken' ? '先前的存檔無法讀取。只要不清除瀏覽器資料，備份都會留著。' : ''
+    } else el('title-note').textContent = save.status === 'broken' ? '先前的存檔無法讀取。只要不清除瀏覽器資料，備份都會留著。' : this.newcomer
     ;(this.hasSave ? el('title-continue') : el('title-new')).focus()
   }
 
