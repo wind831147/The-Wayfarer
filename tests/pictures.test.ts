@@ -4,11 +4,12 @@ import { CHAPTERS, KEEPSAKES } from '../src/content/story/index.ts'
 import type { Atlas } from '../src/render/atlas.ts'
 import { PEOPLE } from '../src/render/person.ts'
 import { PROPS, propPath } from '../src/render/town/build.ts'
+import { portraitOf } from '../src/ui/portraits.ts'
 
 const PUBLIC = new URL('../public/', import.meta.url)
 const ROOT = new URL('characters/', PUBLIC)
-/** 資料夾底下的全部檔案，路徑從那個資料夾算起。 */
-const files = (folder: string) => readdirSync(new URL(folder, PUBLIC), { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => `${f.parentPath}/${f.name}`.split(`public/${folder}`)[1].replace(/^\/+/, '')).sort()
+/** 資料夾底下的全部檔案，路徑從那個資料夾算起。電腦自己產生的隱藏檔（.DS_Store）不算，它們不進 git。 */
+const files = (folder: string) => readdirSync(new URL(folder, PUBLIC), { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && !f.name.startsWith('.')).map((f) => `${f.parentPath}/${f.name}`.split(`public/${folder}`)[1].replace(/^\/+/, '')).sort()
 const sheets = Object.entries(PEOPLE).flatMap(([who, kinds]) => Object.entries(kinds).map(([kind, name]) => ({ who, kind, name: name as string })))
 /** PNG 的寬高寫在檔頭。 */
 const size = (name: string, root = ROOT) => { const png = readFileSync(new URL(`${name}.png`, root)); return [png.readUInt32BE(16), png.readUInt32BE(20)] }
@@ -55,5 +56,25 @@ describe('小物的圖', () => {
       ...[...readFileSync(new URL('../index.html', PUBLIC), 'utf8').matchAll(/\/props\/([\w/-]+)\.png/g)].map(([, name]) => name),
     ]
     expect(files('props/')).toEqual([...new Set(used)].map((name) => `${name}.png`).sort())
+  })
+})
+
+describe('半身像', () => {
+  const root = new URL('portraits/', PUBLIC)
+  /** 關卡裡每一句有人說的話，不管寫在步驟的哪一層。 */
+  const spoken: { speaker: string; text: string; face?: string }[] = []
+  JSON.parse(JSON.stringify(CHAPTERS.flatMap((c) => c.acts ?? [])), (_, v) => { if (typeof v?.speaker === 'string') spoken.push(v); return v })
+
+  it('照關卡走時，每句話都有圖，寫了表情的都對得上', () => {
+    expect(spoken.length).toBeGreaterThan(30)
+    expect(spoken.filter((line) => !portraitOf(line)?.exact)).toEqual([])
+  })
+
+  it('用到的都在，沒用到的不放：public/ 會公開', () => {
+    expect(files('portraits/')).toEqual([...new Set(spoken.map((line) => `${portraitOf(line)!.file}.png`))].sort())
+  })
+
+  it('每張一樣大，換人時才不會跳', () => {
+    for (const file of files('portraits/')) expect(size(file.replace('.png', ''), root)).toEqual([156, 188])
   })
 })

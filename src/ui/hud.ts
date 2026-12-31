@@ -5,6 +5,7 @@ import { type ChapterDef, CHAPTERS } from '../content/story/index.ts'
 import { ITEMS } from '../items/index.ts'
 import { asset } from './asset.ts'
 import { nextUsable } from './cursor.ts'
+import { PortraitView } from './portraits.ts'
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const INTENTS: Record<Intent, string> = { strike: '攻擊', charge: '蓄力', heavy: '重擊', brace: '架盾', open: '站不穩' }
@@ -37,6 +38,7 @@ export class Hud {
   private battle: Battle | null = null
   private toastTimer = 0
   private lineKey = ''
+  private readonly portrait = new PortraitView(el('portrait'), el('screen'))
   private readonly buttons: HTMLButtonElement[]
 
   constructor() {
@@ -117,7 +119,9 @@ export class Hud {
       const who = d.line.speaker ? CHARACTERS[d.line.speaker] : null
       el('dialogue').classList.toggle('narration', !who)
       el('speaker').textContent = who?.name ?? ''
-      if (d.line.face) {
+      const { any, exact } = this.portrait.show(d.line)
+      el('dialogue').classList.toggle('pictured', any)
+      if (d.line.face && !exact) {
         const face = document.createElement('em')
         face.textContent = d.line.face
         el('speaker').append(face)

@@ -8,6 +8,7 @@
 | `hud.ts` | `Hud`：章節名、目標、互動提示、對話框、戰鬥面板、訊息、黑幕 |
 | `act-panel.ts` | `ActPanel`：照關卡走時的目標、浮字、提示、按鍵、大字面板（原地對練與比武共用）。讀 `ActRun` 的狀態畫出來 |
 | `picture-view.ts` | 全螢幕的小人圖，一格一格看 |
+| `portraits.ts` | `PORTRAITS`：誰的哪個表情用哪張半身像。`PortraitView`：對話框左邊的那張圖；`portraitScale` 算放多大 |
 | `asset.ts` | `public/props/` 裡一張圖的網址 |
 | `menu.ts` | `Menu`：背包與裝備視窗 |
 | `system-menu.ts` | `SystemMenu`：設定、回到標題 |
@@ -28,6 +29,7 @@
 - **顯示新的東西**：`index.html` 加元素 → `hud.ts` 加 `setXxx()` → `app` 的場面在 `draw()` 呼叫。每格都會呼叫，所以內容沒變就不要寫入。
 - **加按鈕**：`Hud` 加 `onXxx` 回呼，`app/game.ts` 的 `bind()` 接上，並配一個按鍵。
 - **加視窗**：用 `<dialog>`，照 `menu.ts`：有 `open`、`onClose`，方向鍵用 `arrowFocus`。`app/main.ts` 建立後經 `Parts` 傳給 `Game`，並加進 `Game.paused`。
+- **加半身像**：照 `docs/art-samples/README.md` 輸出到 `public/portraits/<人>/<表情>.png`（156×188，頭與底邊的位置固定），登記到 `PORTRAITS`，再把對白的 `face` 寫成登記的那個字。`平常` 是沒寫 `face` 時用的，每個人都要有；沒畫平常就指到最接近的一張。`public/` 會公開，只放對白真的用到的。
 - 樣式與紙墨介面的規格：`hd2d-art-style` 的 [ink-ui.md](../../.claude/skills/hd2d-art-style/references/ink-ui.md)。
 
 ## 不能破壞的規則
@@ -38,6 +40,9 @@
 - 對話框給報讀器的是整句（`line-full`），不跟著逐字更新。
 - 照關卡走時，頭上只有浮字，畫面下方中央只有提示與按鍵，左上只有目標；對白出現時全部收起來。加新東西時不要疊上去。
 - 標題、選單與照關卡走的畫面是紙墨樣式；四季原型的對話框、背包、戰鬥面板維持深色，紙墨的寫在 `body.story` 底下。
+- 半身像一開始就全部載入、疊在同一個位置，換人只切換哪一張看得見。不要改成換 `src`，那樣會空一格。
+- 半身像放大後，圖上一點一定是整數個螢幕點（`--dot`）。對話框幾乎和畫面一樣寬，字的寬度才不會變少，圖也才靠邊；旁白與有人說話時，紙的位置大小一樣。
+- 半身像上緣可以高出對話框；`dialogueTop` 只算紙，鏡頭不替半身像讓位。所以劇情指定鏡頭（`look`）時，說話的人不要站在畫面最左邊四分之一。
 - 提到怎麼操作的字要有兩種寫法：鍵盤滑鼠（`.by-keys`）與手指（`.by-touch`），`body.touch` 決定留哪一種。手機有搖桿，提示另外寫 `stick`；手機接上鍵盤就換回鍵盤的寫法。
 - 按鍵按著的是哪一隻手指要記下來（`ActPanel.finger`）：左手放開搖桿，不能算右手放開按鍵。
 - 逐字顯示時，還沒出現的字先佔位子（`line-rest`），換行才不會跳。對白與浮字只在標點換行，不拆開詞。
@@ -49,11 +54,10 @@
 
 ## 測試
 
-`tests/cursor.test.ts`（指令游標）、`tests/sounds.test.ts`（何時准出聲、切走再回來）。其餘沒有自動測試；`tests/flow.test.ts` 用空的替身代替這個模組，所以加方法不必改那裡。
+`tests/cursor.test.ts`（指令游標）、`tests/sounds.test.ts`（何時准出聲、切走再回來）、`tests/portraits.test.ts`（哪句話用哪張、放多大）；`tests/pictures.test.ts` 檢查關卡裡每句話都有對得上的半身像、沒有多放。其餘沒有自動測試；`tests/flow.test.ts` 用空的替身代替這個模組，所以加方法不必改那裡。
 
 ## 還沒做的
 
 - **對話選項**（B1）：`setDialogue` 畫出選項與游標；選了哪個由 `content/dialogue` 決定。
-- **半身像**（A10）：對話框加圖。圖檔放 `public/characters/<id>/`，哪個表情寫在台詞的 `face`，現在先用小字顯示。
 - 讀信、小冊（B4、B14）。
 - 換紙墨介面時，把戰鬥面板從 `hud.ts` 分出去。

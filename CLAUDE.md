@@ -72,6 +72,7 @@
 | 調戰鬥難度 | battle 的 `BALANCE`、characters 的數值 |
 | 加畫面、按鍵、流程 | app |
 | 加一種走路中的互動（停燈、按一下、數茶…） | content/acts 加步驟；內容寫在 content/story |
+| 加一個人的半身像或表情 | 圖放 `public/portraits/`，登記在 `src/ui/portraits.ts`；對白寫 `face` |
 | 改介面排版 | ui 與根目錄的 `index.html` |
 | 改分享連結的預覽文字與圖 | `index.html` 的 `og:` 標籤、`public/share-1.jpg` |
 
@@ -99,7 +100,6 @@
 |---|---|---|---|
 | 對話選項（B1） | content/story 的 `StoryBeat` | content/dialogue 記游標與選了什麼 | app 的 `DialogueMode`、ui 的 `Hud` |
 | 劇情給招式（B6） | content/story 標明給什麼 | characters 的 `Progress` | app 播完時套用，save 存 |
-| 半身像（A10） | 每句的 `face` 已經有了 | — | ui 的 `Hud` |
 | 第二座鎮 | content/maps 的 `Town`、`BuildKind`，content/story 開新資料夾 | — | `render/tones.ts`、`render/town/` |
 
 ## 寫法

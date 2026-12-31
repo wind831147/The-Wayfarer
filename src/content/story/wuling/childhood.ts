@@ -323,8 +323,8 @@ const whistle: ActDef = {
       { zone: [[8, 25], [8, 1]], who: YU, text: '先打完。' },
       { zone: [[29, 20], [3, 2]], who: CH, text: '我家的門，不能推。瓦會掉。' },
     ] },
-    // 從比武的鏡頭推近，坐著翻冊子的人才看得到臉
-    { do: 'camera', view: { shot: 'battle', look: [30, 27], dist: 14.5, seconds: 1.2 } },
+    // 從比武的鏡頭推近，坐著翻冊子的人才看得到臉；對準兩人中間偏左，左邊的阿歸才不會被半身像蓋住
+    { do: 'camera', view: { shot: 'battle', look: [29.25, 27], dist: 16, seconds: 1.2 } },
     { do: 'when', is: WON, then: [{ do: 'pose', who: CH, pose: 'sit' }] },
     say('c1-03-b',
       act('（程不讓坐在地上，翻開大冊子。）', undefined, WON),

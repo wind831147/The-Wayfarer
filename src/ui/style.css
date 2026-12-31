@@ -335,19 +335,27 @@ body.story #picture-sheet button.at { background: none; outline: 3px solid var(-
 #picture-buttons { display: flex; gap: 14px; min-height: 50px; }
 #picture-buttons button { display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 22px; font-size: 20px; }
 
-body.story #dialogue { width: min(1000px, calc(100cqw - 28px)); min-height: 156px; padding: 20px 36px 24px; color: var(--sumi); background: var(--paper); border: 0; border-top: 5px solid var(--sumi); box-shadow: 0 4px 26px rgb(0 0 0 / 0.45); }
+/* 半身像站在紙的左邊，頭高出紙面。紙幾乎和畫面一樣寬：字的寬度才不會少，圖也才靠邊，不蓋到場上的人。旁白沒有圖，紙不動，只有字換位置。
+   --dot 是圖上一點的大小，由 portraits.ts 算；圖是 156×188，最寬的人到第 138 點 */
+#portrait { position: absolute; left: 8px; bottom: 0; width: calc(156 * var(--dot, 1px)); height: calc(188 * var(--dot, 1px)); pointer-events: none; }
+#portrait img { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; visibility: hidden; }
+#portrait img.on { visibility: inherit; }
+body.story #dialogue { width: min(1800px, 93.75cqw); min-height: 156px; padding: 20px 36px 24px; color: var(--sumi); background: var(--paper); border: 0; border-top: 5px solid var(--sumi); box-shadow: 0 4px 26px rgb(0 0 0 / 0.45); }
 body.story #speaker { font-size: 21px; color: var(--seal); }
 body.story #line { font-size: clamp(24px, 2.9cqw, 32px); line-height: 1.5; }
 body.story .narration #line { font-size: clamp(22px, 2.5cqw, 28px); padding-top: 26px; color: #4a5052; }
 @container desk (max-width: 560px) { body.story .narration #line { font-size: 4.9cqw; } }
+body.story #dialogue.pictured { padding-left: calc(8px + 140 * var(--dot, 1px) + 20px); }
+/* 直的平板與很窄的視窗：放在旁邊字會只剩半行，改站在紙的上緣 */
+@container desk (max-width: 700px) { body.story #dialogue.pictured { padding-left: 36px; } #portrait { bottom: calc(100% + 5px); } }
 body.story #next { background: var(--seal); }
 body.story #speaker em { font-style: normal; font-size: 17px; color: #5d6568; }
 #toast img { width: 48px; height: 48px; margin: -4px 14px -4px -6px; vertical-align: middle; image-rendering: pixelated; }
 body.story #toast { width: max-content; max-width: calc(100cqw - 24px); color: var(--paper); background: rgb(28 33 36 / 0.88); font-size: 22px; bottom: auto; top: 92px; }
 body.story :is(#chapters, #auto) { display: none; }
 
-/* 翻開的冊子：浮在兩個人頭上，字跟著對白出現 */
-#page { position: absolute; left: 50%; top: 18px; z-index: 1; height: min(36cqh, 58cqw); aspect-ratio: 520 / 340; margin: 0; transform: translateX(-50%) rotate(-1.2deg); container-type: size; filter: drop-shadow(0 8px 26px rgb(0 0 0 / 0.5)); pointer-events: none; animation: open 0.35s ease-out; }
+/* 翻開的冊子：浮在兩個人頭上，字跟著對白出現。左邊有半身像，兩個人與冊子都往右讓一點 */
+#page { position: absolute; left: 57%; top: 18px; z-index: 1; height: min(36cqh, 58cqw); aspect-ratio: 520 / 340; margin: 0; transform: translateX(-50%) rotate(-1.2deg); container-type: size; filter: drop-shadow(0 8px 26px rgb(0 0 0 / 0.5)); pointer-events: none; animation: open 0.35s ease-out; }
 #page[hidden] { display: none; }
 #page img { display: block; width: 100%; height: 100%; }
 #page p { position: absolute; left: 23%; top: 11.8%; width: 20%; height: 76.5%; writing-mode: vertical-rl; word-break: keep-all; font-size: 7.6cqh; line-height: 1.5; letter-spacing: 0.06em; font-weight: 700; color: #24282a; }
@@ -408,9 +416,11 @@ body.phone.story #bout button:is(:active, :disabled.selected), body.phone:not(.t
 .phone #bout-how { position: absolute; left: 50%; bottom: calc(var(--foot) + 2px); margin: 0; padding: 4px 18px 5px; translate: -50%; font-size: 18px; color: #f1ecde; background: rgb(28 33 36 / 0.82); }
 body.phone.story #toast { top: 64px; padding: 7px 22px; font-size: 19px; }
 
-body.phone #dialogue { left: calc(50% + (var(--west) - var(--east)) / 2); bottom: var(--foot); width: min(780px, calc(100cqw - var(--west) - var(--east))); min-height: 112px; padding: 11px 26px 13px; }
+body.phone #dialogue { left: calc(50% + (var(--west) - var(--east)) / 2); bottom: var(--foot); width: min(calc(640px + 156 * var(--dot, 1px)), calc(100cqw - var(--west) - var(--east))); min-height: 120px; padding: 11px 26px 13px; }
+body.phone #dialogue.pictured { padding-left: calc(6px + 140 * var(--dot, 1px) + 12px); }
 body.phone #speaker { margin-bottom: 4px; font-size: 17px; }
 body.phone #speaker em { font-size: 15px; }
+.phone #portrait { left: 6px; }
 body.phone #line { font-size: 22px; line-height: 1.4; }
 body.phone .narration #line { padding-top: 16px; font-size: 21px; }
 .phone #next { right: 20px; bottom: 14px; }
