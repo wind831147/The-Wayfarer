@@ -179,6 +179,20 @@ describe('一章分成很多關', () => {
     expect(play.messages.join()).not.toMatch(/經驗|休息|擊退/)
   })
 
+  it('手機切到別的 App：走到一半會存檔並打開選單；對話本來就會等人，只存檔', async () => {
+    const play = start({ chapter: 't3' })
+    await play.resume()
+    play.tick()
+    const look = () => [play.written.length, play.calls.filter((c) => c === 'show false').length]
+    const [saved] = look()
+    play.game.rest()
+    expect(look()).toEqual([saved + 1, 1])
+    play.stand([6, 6])
+    expect(play.line).toMatch(/^under-tree/)
+    play.game.rest()
+    expect(look()).toEqual([saved + 2, 1])
+  })
+
   it('拿到的圖可以在走路中重看，看的時候不會走動；沒拿到就沒有', async () => {
     const play = start({ chapter: 't3' })
     await play.resume()

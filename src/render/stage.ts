@@ -77,6 +77,8 @@ const QUALITY = {
   medium: { pixelRatio: 1, samples: 4, bloom: true, shadows: true },
   low: { pixelRatio: 0.75, samples: 0, bloom: false, shadows: false },
 }
+/** 手機的畫面小、點又密：同樣的畫質可以畫細一點，總點數還是比電腦少。 */
+const PHONE_RATIO = { high: 2.25, medium: 1.5, low: 1 }
 
 /** 渲染器、鏡頭與後製鏈。 */
 export class Stage {
@@ -106,7 +108,7 @@ export class Stage {
   /** 畫面往上挪幾成高（負的是往下），讓面板不會蓋住人：目標與現在。 */
   private raised = 0
   private raise = 0
-  /** 容器的大小變了，下次繪製前才換；先換會清掉畫面，閃一下黑。 */
+  /** 容器的大小或畫質變了，下次繪製前才換；先換會清掉畫面，閃一下黑。 */
   private stale = false
 
   constructor(container: HTMLElement) {
@@ -136,13 +138,13 @@ export class Stage {
       target.dispose() // 下次繪製時以新的取樣數重建
     }
     this.view?.setShadows(q.shadows)
-    this.resize()
+    this.stale = true
   }
 
   private resize(): void {
     const { container } = this
     this.stale = false
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, QUALITY[this.quality].pixelRatio))
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.phone ? PHONE_RATIO[this.quality] : QUALITY[this.quality].pixelRatio))
     const w = (this.width = Math.max(1, container.clientWidth))
     const h = (this.height = Math.max(1, container.clientHeight))
     this.renderer.setSize(w, h, false)
@@ -250,6 +252,11 @@ export class Stage {
     fog.far = frame.far
     view.setHorizon(look)
     view.dimBeacons(camera.position)
+  }
+
+  /** 手機把畫面的記憶體收走了，還沒還回來。 */
+  get lost(): boolean {
+    return this.renderer.getContext().isContextLost()
   }
 
   render(dt: number): void {

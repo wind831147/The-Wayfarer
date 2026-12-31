@@ -12,7 +12,7 @@
 | `menu.ts` | `Menu`：背包與裝備視窗 |
 | `system-menu.ts` | `SystemMenu`：設定、回到標題 |
 | `title-screen.ts`、`ending-screen.ts` | `TitleScreen`：標題畫面。`EndingScreen`：全黑一行字，字浮出來後才收按鍵 |
-| `sounds.ts` | `Sounds`：程式合成的短音效，`play(id)`；沒有登記的 `id` 不出聲 |
+| `sounds.ts` | `Sounds`：程式合成的短音效，`play(id)`；沒有登記的 `id` 不出聲。切走時 `sleep()`，回來 `resume()`；iPhone 要到手指放開才准出聲，被來電搶走後的狀態也不是 `suspended`，所以只看是不是 `running` |
 | `focus.ts` | 視窗裡用方向鍵移動焦點 |
 | `cursor.ts` | 指令游標移到下一個能用的選項 |
 | `style.css` | 全部樣式，由 `app/main.ts` 載入 |
@@ -47,7 +47,7 @@
 
 ## 測試
 
-`tests/cursor.test.ts`（指令游標）。其餘沒有自動測試；`tests/flow.test.ts` 用空的替身代替這個模組，所以加方法不必改那裡。
+`tests/cursor.test.ts`（指令游標）、`tests/sounds.test.ts`（何時准出聲、切走再回來）。其餘沒有自動測試；`tests/flow.test.ts` 用空的替身代替這個模組，所以加方法不必改那裡。
 
 ## 還沒做的
 

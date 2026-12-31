@@ -9,6 +9,7 @@
 | `stick.ts` | `Stick`：手機搖桿的規則，手感在 `STICK`。平板與電腦的 `Input.stick` 是 `null` |
 | `viewport.ts` | `Viewport`：整個遊戲的容器。是不是手機、有沒有轉過來、手指按在容器的哪裡 |
 | `loop.ts` | `startLoop`：規則固定每秒 60 格（`FIXED_DT`），畫面依螢幕更新率內插 |
+| `pace.ts` | `Pace`：量每秒格數，一直太慢就說「該降一級畫質」。只在手機用，玩家自己選過畫質就不再改 |
 | `random.ts` | `createRng(種子)`、`hash2(x, z)`、`noise2`：同樣的輸入永遠得到同樣的結果 |
 | `settings.ts` | 畫質、文字速度、景深模糊、聲音；選項在 `CHOICES` |
 | `storage.ts` | `browserStorage()`：瀏覽器禁止儲存時回傳 `null`，不丟例外 |
@@ -42,7 +43,7 @@
 
 ## 測試
 
-`tests/save.test.ts` 的「設定」、`tests/stick.test.ts`（搖桿、好幾隻手指、被打斷）、`tests/viewport.test.ts`（手機的判斷、座標換算、尺寸都問容器）。
+`tests/save.test.ts` 的「設定」、`tests/stick.test.ts`（搖桿、好幾隻手指、被打斷）、`tests/viewport.test.ts`（手機的判斷、座標換算、尺寸都問容器）、`tests/pace.test.ts`。
 
 ## 還沒做的
 

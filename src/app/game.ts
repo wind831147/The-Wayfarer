@@ -72,8 +72,8 @@ export class Game implements Director {
     this.dueling = new DuelMode(this, panel)
     this.ending = new EndingMode(ending, () => void this.cut(() => this.showTitle()))
     this.sounds = sounds
-    panel.onPress = () => { if (!this.busy && !this.paused) this.acting.press() }
-    panel.onChoice = (choice) => { if (!this.busy && !this.paused) (this.mode === this.dueling ? this.dueling : this.acting).choose(choice) }
+    panel.onPress = () => { if (this.steady) this.acting.press() }
+    panel.onChoice = (choice) => { if (this.steady) (this.mode === this.dueling ? this.dueling : this.acting).choose(choice) }
     this.bind(input, title, dev)
   }
 
@@ -145,16 +145,27 @@ export class Game implements Director {
     return true
   }
 
+  /** 正常在玩：沒有黑幕，也沒有暫停。 */
+  get steady(): boolean {
+    return !this.busy && !this.paused
+  }
+
+  /** 手機切到別的 App：先存檔。走到一半的話打開選單，回來不會馬上被看見；對話與比武本來就會等人。 */
+  rest(): void {
+    this.save()
+    if (this.mode === this.acting) this.openSystem()
+  }
+
   private toggleBag(): void {
     if (this.menu.open || (this.can('bag') && !this.busy)) this.menu.toggle()
   }
 
   private interact(): void {
-    if (!this.busy && !this.paused) this.mode.interact?.()
+    if (this.steady) this.mode.interact?.()
   }
 
   click(x: number, y: number): void {
-    if (!this.busy && !this.paused) this.mode.click?.(x, y)
+    if (this.steady) this.mode.click?.(x, y)
   }
 
   /** 自動存檔。戰鬥與轉場途中不存，重開會回到開戰前。 */
@@ -346,9 +357,9 @@ export class Game implements Director {
   // ── 每一格 ──
 
   update(dt: number): void {
-    const still = this.busy || this.paused
-    if (still || (this.mode !== this.explore && this.mode !== this.acting)) this.session.hold()
-    if (!still) this.mode.update(dt)
+    const { steady } = this
+    if (!steady || (this.mode !== this.explore && this.mode !== this.acting)) this.session.hold()
+    if (steady) this.mode.update(dt)
   }
 
   /** alpha 是兩次 update 之間走了幾成。 */

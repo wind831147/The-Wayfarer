@@ -1,5 +1,6 @@
 export { Input } from './input.ts'
 export { FIXED_DT, startLoop } from './loop.ts'
+export { Pace } from './pace.ts'
 export { createRng, hash2, noise2 } from './random.ts'
 export { CHOICES, defaultSettings, loadSettings, saveSettings, type Settings } from './settings.ts'
 export type { Stick } from './stick.ts'

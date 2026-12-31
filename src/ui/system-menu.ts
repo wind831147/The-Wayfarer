@@ -15,6 +15,8 @@ export class SystemMenu {
   onChange: (settings: Settings) => void = () => {}
   onTitle: () => void = () => {}
   onPicture: () => void = () => {}
+  /** 玩家自己選了畫質。 */
+  onQuality: () => void = () => {}
   readonly settings: Settings
   private readonly storage: KeyValue | null
   private readonly dialog = el<HTMLDialogElement>('system')
@@ -65,14 +67,25 @@ export class SystemMenu {
       b.dataset.key = key
       b.dataset.value = value
       b.addEventListener('click', () => {
-        this.settings[key] = value
-        saveSettings(this.storage, this.settings)
-        this.draw()
-        this.onChange(this.settings)
+        if (key === 'quality') this.onQuality()
+        this.set(key, value)
       })
       group.append(b)
     }
     return group
+  }
+
+  private set<K extends keyof Settings>(key: K, value: Settings[K]): void {
+    this.settings[key] = value
+    saveSettings(this.storage, this.settings)
+    this.draw()
+    this.onChange(this.settings)
+  }
+
+  /** 手機跑不動，畫質降一級並記住。已經最低就不動。 */
+  easeQuality(): void {
+    const lower = CHOICES.quality[CHOICES.quality.indexOf(this.settings.quality) + 1]
+    if (lower) this.set('quality', lower)
   }
 
   private draw(): void {

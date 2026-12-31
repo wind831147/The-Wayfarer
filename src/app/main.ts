@@ -1,6 +1,6 @@
 import '../ui/style.css'
 import { CHAPTERS } from '../content/story/index.ts'
-import { browserStorage, Input, loadSettings, startLoop, Viewport } from '../core/index.ts'
+import { browserStorage, Input, loadSettings, Pace, startLoop, Viewport } from '../core/index.ts'
 import { Stage } from '../render/index.ts'
 import { SaveStore } from '../save/index.ts'
 import { ActPanel, EndingScreen, Hud, Menu, PictureView, Sounds, SystemMenu, TitleScreen } from '../ui/index.ts'
@@ -41,13 +41,25 @@ function boot(): void {
     dev, saves: map || act ? null : new SaveStore(storage),
   })
   stage.renderer.domElement.addEventListener('pointerdown', (e) => { const { x, y } = viewport.inside(e); game.click(x, y) })
+  const pace = new Pace()
+  system.onQuality = () => pace.stop()
   // 關閉分頁或手機切走 App 時補存一次位置；切走時收不到手指放開，回來才不會自己一直走
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) return
+    if (!document.hidden) {
+      sounds.resume()
+      pace.restart()
+      // 手機在背景太久，畫面的記憶體會被收走；多半會自己還回來，還不回來只能重新載入
+      setTimeout(() => { if (stage.lost) document.getElementById('lost')!.hidden = false }, 2500)
+      return
+    }
     input.release()
     panel.release()
-    game.save()
+    sounds.sleep()
+    if (viewport.phone) game.rest()
+    else game.save()
   })
+  document.getElementById('lost')!.addEventListener('click', () => location.reload())
+  stage.renderer.domElement.addEventListener('webglcontextrestored', () => { document.getElementById('lost')!.hidden = true })
   window.addEventListener('pagehide', () => game.save())
 
   if (map || act) {
@@ -58,6 +70,7 @@ function boot(): void {
   startLoop((dt) => game.update(dt), (alpha, dt) => {
     document.body.classList.toggle('touch', input.touch)
     game.render(alpha, dt)
+    if (viewport.phone && pace.tick(dt, game.steady)) system.easeQuality()
   })
 }
 

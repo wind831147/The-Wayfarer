@@ -39,14 +39,24 @@ export class Sounds {
   private noise: AudioBuffer | null = null
 
   constructor() {
-    // 瀏覽器要等玩家第一次按鍵或點擊以後才准出聲
-    for (const kind of ['pointerdown', 'keydown']) window.addEventListener(kind, () => this.wake())
+    // 瀏覽器要等玩家第一次按鍵或點擊以後才准出聲；iPhone 要到手指放開才算
+    for (const kind of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(kind, () => this.wake(), true)
   }
 
   private wake(): void {
     if (typeof AudioContext === 'undefined') return
     this.context ??= new AudioContext()
-    if (this.context.state === 'suspended') void this.context.resume()
+    this.resume()
+  }
+
+  /** 切走時安靜。 */
+  sleep(): void {
+    void this.context?.suspend().catch(() => {})
+  }
+
+  /** 切回來。iPhone 接完電話以後的狀態不是 suspended；叫不醒時，下一次碰到畫面會再叫一次。 */
+  resume(): void {
+    if (this.context && this.context.state !== 'running') void this.context.resume().catch(() => {})
   }
 
   play(id: string): void {
