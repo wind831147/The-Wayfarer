@@ -139,7 +139,27 @@
         <button id="system-close"><span id="system-close-label">繼續遊戲</span></button>
         <button id="system-picture" hidden><img src="/props/icons/figures.png" alt="" />看小人圖</button>
         <div id="settings"></div>
+        <button id="system-move" hidden>搬移進度</button>
         <button id="to-title">存檔並回到標題</button>
+      </dialog>
+      <dialog id="move" aria-labelledby="move-title">
+        <h2 id="move-title">搬移進度</h2>
+        <div id="move-start">
+          <section><h3>帶走這裡的</h3><p id="move-here"></p><button id="move-copy">複製</button></section>
+          <section><h3>換成別處的</h3><p>先在另一邊按「複製」。</p><button id="move-paste">貼上</button></section>
+        </div>
+        <div id="move-confirm" hidden>
+          <h3>要換成這一份嗎？</h3>
+          <p id="move-incoming"></p>
+          <p id="move-now"></p>
+          <button id="move-yes">換成這一份</button><button id="move-no">取消</button>
+        </div>
+        <textarea id="move-text" aria-label="進度的文字" inputmode="none" autocomplete="off" spellcheck="false" hidden></textarea>
+        <p id="move-status" role="status"></p>
+        <footer id="move-foot">
+          <button id="move-back" hidden>換回搬移前的進度<small id="move-back-note"></small></button>
+          <button id="move-close">關閉</button>
+        </footer>
       </dialog>
       <div id="toast" role="status"></div>
       <div id="title-card" aria-hidden="true"><p id="card-number"></p><p id="card-season"></p><p id="card-name"></p></div>

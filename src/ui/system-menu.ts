@@ -15,6 +15,8 @@ export class SystemMenu {
   onChange: (settings: Settings) => void = () => {}
   onTitle: () => void = () => {}
   onPicture: () => void = () => {}
+  /** 沒有接就不顯示那顆按鈕（開發網址不存檔）。 */
+  onMove: (() => void) | null = null
   /** 玩家自己選了畫質。 */
   onQuality: () => void = () => {}
   readonly settings: Settings
@@ -34,6 +36,10 @@ export class SystemMenu {
       this.dialog.close()
       this.onPicture()
     })
+    el('system-move').addEventListener('click', () => {
+      this.dialog.close()
+      this.onMove?.()
+    })
     arrowFocus(this.dialog, 'button')
     for (const key of Object.keys(CHOICES) as (keyof Settings)[]) el('settings').append(this.row(key))
     this.draw()
@@ -49,6 +55,7 @@ export class SystemMenu {
     el('system-close-label').textContent = fromTitle ? '返回' : '繼續遊戲'
     el('to-title').hidden = fromTitle
     el('system-picture').hidden = !picture
+    el('system-move').hidden = !this.onMove
     this.dialog.showModal()
     el('system-close').focus()
   }

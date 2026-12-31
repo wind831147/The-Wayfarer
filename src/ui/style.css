@@ -124,21 +124,40 @@ kbd { font: 600 12px ui-monospace, monospace; padding: 2px 6px; border: 1px soli
 
 /* 標題與選單是一張紙：墨字、墨線，選中的那一個塗成濃墨 */
 #title-offline { position: absolute; left: 24px; bottom: 18px; font-size: 16px; color: rgb(241 236 222 / 0.82); text-shadow: 0 1px 5px rgb(0 0 0 / 0.9); }
-#title-buttons button, #system button { color: var(--sumi); background: var(--paper); border: 1px solid rgb(28 33 36 / 0.5); box-shadow: 0 2px 10px rgb(0 0 0 / 0.28); }
-#title-buttons button:is(:hover, :focus-visible), #system button:is(:hover, :focus-visible) { border-color: var(--sumi); box-shadow: inset 0 -4px 0 var(--sumi); outline: none; }
-#system { margin: auto; width: min(460px, calc(100cqw - 28px)); padding: 26px 32px 32px; color: var(--sumi); background: radial-gradient(circle at 12% 8%, rgb(255 252 240 / 0.7), transparent 40%), radial-gradient(circle at 92% 94%, rgb(190 172 132 / 0.35), transparent 46%), var(--paper); border: 0; border-top: 5px solid var(--sumi); box-shadow: 0 8px 44px rgb(0 0 0 / 0.5); }
-#system::backdrop { background: rgb(7 9 13 / 0.55); }
-#system h2 { font-size: 28px; margin-bottom: 18px; letter-spacing: 0.1em; }
-#system button { background: none; box-shadow: none; }
+#title-buttons button, #system button, #move button { color: var(--sumi); background: var(--paper); border: 1px solid rgb(28 33 36 / 0.5); box-shadow: 0 2px 10px rgb(0 0 0 / 0.28); }
+#title-buttons button:is(:hover, :focus-visible), #system button:is(:hover, :focus-visible), #move button:is(:hover, :focus-visible) { border-color: var(--sumi); box-shadow: inset 0 -4px 0 var(--sumi); outline: none; }
+#move { width: min(640px, calc(100cqw - 28px)); padding: 26px 32px 28px; }
+#system { width: min(460px, calc(100cqw - 28px)); padding: 26px 32px 32px; }
+#system, #move { margin: auto; color: var(--sumi); background: radial-gradient(circle at 12% 8%, rgb(255 252 240 / 0.7), transparent 40%), radial-gradient(circle at 92% 94%, rgb(190 172 132 / 0.35), transparent 46%), var(--paper); border: 0; border-top: 5px solid var(--sumi); box-shadow: 0 8px 44px rgb(0 0 0 / 0.5); }
+#system::backdrop, #move::backdrop { background: rgb(7 9 13 / 0.55); }
+#system h2, #move h2 { font-size: 28px; margin-bottom: 18px; letter-spacing: 0.1em; }
+#system button, #move button { background: none; box-shadow: none; }
 #system > button { width: 100%; min-height: 52px; margin-bottom: 10px; font-size: 19px; }
 #system > button:last-child { margin-bottom: 0; }
 #system-picture img { width: 24px; height: 24px; margin-right: 10px; vertical-align: -5px; image-rendering: pixelated; }
-#settings { margin: 16px 0 0; padding-top: 18px; border-top: 2px solid rgb(28 33 36 / 0.75); }
-#settings + #to-title { margin-top: 10px; }
+#settings { margin: 16px 0 0; padding: 18px 0 10px; border-top: 2px solid rgb(28 33 36 / 0.75); }
 .setting { display: grid; grid-template-columns: 84px repeat(3, 1fr); gap: 8px; align-items: center; margin-bottom: 10px; font-size: 18px; }
 .setting button { min-height: 44px; font-size: 17px; }
 #system .setting button[aria-pressed='true'] { color: var(--paper); background: var(--sumi); border-color: var(--sumi); }
 #system .setting button[aria-pressed='true']:is(:hover, :focus-visible) { box-shadow: inset 0 -4px 0 rgb(241 236 222 / 0.55); }
+#move p { font-size: 18px; line-height: 1.6; }
+#move #move-here { word-break: keep-all; }
+#move h3 { margin: 0; font-size: 20px; }
+#move button { min-height: 50px; padding: 4px 26px; font-size: 19px; }
+#move button:disabled { opacity: 0.4; cursor: default; }
+#move-start { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; }
+#move-start section { display: grid; grid-template-rows: auto 1fr auto; gap: 8px; }
+#move-start section + section { padding-left: 28px; border-left: 2px solid rgb(28 33 36 / 0.75); }
+#move #move-incoming { margin: 6px 0; font-size: 21px; font-weight: 700; }
+#move-now { margin-bottom: 14px; }
+#move-confirm button + button { margin-left: 14px; }
+#move-text { display: block; width: 100%; height: 76px; margin-top: 14px; padding: 8px 10px; resize: none; font: 16px/1.4 ui-monospace, monospace; color: var(--sumi); background: rgb(255 255 255 / 0.5); border: 1px solid rgb(28 33 36 / 0.6); border-radius: 0; user-select: text; -webkit-user-select: text; }
+#move-status { min-height: 1.6em; margin-top: 12px; }
+#move-status.wrong { color: #a8322a; }
+#move-foot { display: flex; justify-content: flex-end; gap: 12px; margin-top: 10px; }
+#move-back { margin-right: auto; line-height: 1.25; }
+#move-back small { display: block; font-size: 15px; }
+@container desk (max-width: 560px) { #move-start { grid-template-columns: 1fr; gap: 20px; } #move-start section + section { padding: 18px 0 0; border-left: 0; border-top: 2px solid rgb(28 33 36 / 0.75); } #move-foot { flex-wrap: wrap; } }
 
 #menu {
   margin: auto; width: min(860px, calc(100cqw - 28px)); height: min(600px, calc(100cqh - 28px)); padding: 20px 26px; flex-direction: column; gap: 14px;
@@ -400,6 +419,18 @@ body.phone .narration #line { padding-top: 16px; font-size: 21px; }
 .phone #settings { grid-column: 2; grid-row: 1 / span 5; display: grid; align-content: center; gap: 8px; margin: 0; padding: 0 0 0 20px; border-top: 0; border-left: 2px solid rgb(28 33 36 / 0.75); }
 .phone .setting { grid-template-columns: 68px repeat(3, 1fr); gap: 6px; margin: 0; font-size: 17px; }
 .phone .setting button { min-height: 48px; font-size: 17px; }
+
+.phone #system-move { grid-column: 1; }
+.phone #move { width: min(640px, calc(100cqw - 24px)); padding: 10px 22px 12px; }
+.phone #move h2 { margin-bottom: 4px; font-size: 22px; }
+.phone #move p { font-size: 17px; line-height: 1.45; }
+.phone #move-start section { gap: 4px; }
+.phone #move button { min-height: 48px; font-size: 18px; }
+.phone #move #move-incoming { font-size: 20px; }
+.phone #move-now { margin-bottom: 8px; }
+.phone #move-text { height: 52px; margin-top: 8px; padding: 4px 8px; touch-action: auto; -webkit-touch-callout: default; }
+.phone #move-status { margin-top: 6px; }
+.phone #move-foot { margin-top: 4px; }
 
 /* 圖在左、字在右 */
 .phone #picture { display: grid; grid-template: 1fr 1fr / auto min(260px, 30cqw); justify-content: center; align-items: center; gap: 8px 24px; padding: 10px var(--east) max(10px, var(--bottom)) var(--west); }

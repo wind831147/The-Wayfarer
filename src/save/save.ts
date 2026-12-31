@@ -8,6 +8,8 @@ import { type Bag, EQUIPMENT, ITEMS } from '../items/index.ts'
 /** 四季原型的存檔在 four-seasons:save，內容對不上，所以另開一個位置；舊的留著，不讀也不刪。 */
 export const SAVE_KEY = 'bu-huan-ke:save'
 export const BACKUP_KEY = 'bu-huan-ke:save-backup'
+/** 搬移進度時被換掉的那一份。 */
+export const REPLACED_KEY = 'bu-huan-ke:save-replaced'
 
 /** 欄位意義改變時加一，並在 MIGRATIONS 補上轉換。只新增可省略的欄位則不用。 */
 export const SAVE_VERSION = 1
@@ -122,9 +124,39 @@ export class SaveStore {
 
   /** 寫入失敗（空間不足、瀏覽器禁止）時回傳 false。 */
   write(data: SaveData): boolean {
+    return this.put(SAVE_KEY, JSON.stringify(data))
+  }
+
+  /** 換成從別處搬來的進度，原本的留一份。備份存不進去就不換。 */
+  replace(data: SaveData): boolean {
+    const now = this.get(SAVE_KEY)
+    return (!now || this.put(REPLACED_KEY, now)) && this.write(data)
+  }
+
+  /** 搬移時被換掉的那一份；沒有或讀不懂是 null。 */
+  get replaced(): SaveData | null {
+    const text = this.get(REPLACED_KEY)
+    return text ? parseSave(text) : null
+  }
+
+  /** 和搬移時被換掉的那一份對調，所以按錯了還能再換回來。 */
+  swapBack(): boolean {
+    const { replaced } = this
+    return !!replaced && this.replace(replaced)
+  }
+
+  private get(key: string): string | null {
+    try {
+      return this.storage?.getItem(key) ?? null
+    } catch {
+      return null
+    }
+  }
+
+  private put(key: string, text: string): boolean {
     if (!this.storage) return false
     try {
-      this.storage.setItem(SAVE_KEY, JSON.stringify(data))
+      this.storage.setItem(key, text)
       return true
     } catch {
       return false

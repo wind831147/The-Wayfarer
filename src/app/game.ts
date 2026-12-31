@@ -2,7 +2,7 @@ import { keepsakeFlag, type Passage, type PictureDef } from '../content/acts/ind
 import { CHAPTERS, type EnemyPlacement, KEEPSAKES, type StoryTrigger } from '../content/story/index.ts'
 import type { Input, Settings } from '../core/index.ts'
 import type { SaveData, SaveStore } from '../save/index.ts'
-import type { ActPanel, EndingScreen, Hud, Menu, PictureView, Sounds, SystemMenu, TitleScreen } from '../ui/index.ts'
+import type { ActPanel, EndingScreen, Hud, Menu, MoveDialog, PictureView, Sounds, SystemMenu, TitleScreen } from '../ui/index.ts'
 import type { Field } from './field.ts'
 import { BattleMode } from './modes/battle.ts'
 import { DialogueMode } from './modes/dialogue.ts'
@@ -30,6 +30,8 @@ export interface Parts {
   sounds: Sounds
   /** null 代表不存檔（開發用網址）。 */
   saves: SaveStore | null
+  /** 搬移進度的視窗；不存檔時沒有。 */
+  move: MoveDialog | null
   /** 開發版才有跳章與自動行走。 */
   dev: boolean
 }
@@ -47,6 +49,7 @@ export class Game implements Director {
   private readonly menu: Menu
   private readonly system: SystemMenu
   private readonly saves: SaveStore | null
+  private readonly move: MoveDialog | null
   private saveFailed = false
   private readonly title: TitleMode
   private readonly explore: ExploreMode
@@ -59,7 +62,7 @@ export class Game implements Director {
   private readonly battle = new BattleMode(this)
   private mode: Mode
 
-  constructor({ session, field, hud, panel, picture, input, menu, system, title, ending, sounds, saves, dev }: Parts) {
+  constructor({ session, field, hud, panel, picture, input, menu, system, title, ending, sounds, saves, move, dev }: Parts) {
     this.session = session
     this.field = field
     this.hud = hud
@@ -67,6 +70,7 @@ export class Game implements Director {
     this.menu = menu
     this.system = system
     this.saves = saves
+    this.move = move
     this.title = new TitleMode(title)
     this.mode = this.explore = new ExploreMode(this, input)
     this.acting = new ActMode(this, input, panel)
@@ -88,6 +92,12 @@ export class Game implements Director {
     title.onSettings = () => system.show(true)
     system.onTitle = () => void this.toTitle()
     menu.onClose = () => this.save()
+    if (this.move) {
+      const { move } = this
+      system.onMove = () => move.show()
+      move.onReplace = (data) => this.adopt(() => this.saves!.replace(data))
+      move.onSwapBack = () => this.adopt(() => this.saves!.swapBack())
+    }
 
     press(['KeyE', 'Space', 'Enter'], hud.onInteract = () => this.interact())
     press(['KeyI', 'KeyB'], hud.onMenu = () => { if (!this.review()) this.toggleBag() })
@@ -111,9 +121,9 @@ export class Game implements Director {
     CHAPTERS.forEach((_, i) => press([`Digit${i + 1}`], () => this.travel(i)))
   }
 
-  /** 背包或系統選單開著，世界暫停。 */
+  /** 背包、選單或搬移進度開著，世界暫停。 */
   private get paused(): boolean {
-    return this.menu.open || this.system.open
+    return this.menu.open || this.system.open || !!this.move?.open
   }
 
   /** 現在的場面允不允許這個操作。黑幕中另外看 busy。 */
@@ -178,6 +188,13 @@ export class Game implements Director {
       this.saveFailed = true
       this.hud.toast('無法存檔：瀏覽器不允許儲存資料，關閉後進度會消失')
     }
+  }
+
+  /** 換成另一份進度，回標題再讀。這一輪的東西不能再存，否則會把剛換上的蓋掉。 */
+  private adopt(change: () => boolean): boolean {
+    if (this.busy || !change()) return false
+    void this.cut(() => this.showTitle())
+    return true
   }
 
   // ── 換場面 ──

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { CHARACTERS, Progress } from '../src/characters/index.ts'
 import { defaultSettings, type KeyValue, loadSettings, saveSettings } from '../src/core/index.ts'
 import { EQUIPMENT, ITEMS, type EquipSlot } from '../src/items/index.ts'
-import { BACKUP_KEY, parseSave, SAVE_KEY, SAVE_VERSION, type SaveData, SaveStore } from '../src/save/index.ts'
+import { BACKUP_KEY, packSave, parseSave, REPLACED_KEY, SAVE_KEY, SAVE_VERSION, type SaveData, SaveStore, unpackSave } from '../src/save/index.ts'
 import { MAPS, SKILL } from './support/tiny-world.ts'
 
 // 用測試專用的小世界，不受正式內容影響
@@ -131,5 +131,60 @@ describe('設定', () => {
     }
     expect(loadSettings(new Blocked(), false)).toEqual(defaultSettings(false))
     expect(loadSettings(null, false)).toEqual(defaultSettings(false))
+  })
+})
+
+describe('搬移進度', () => {
+  const packed = packSave(save)
+  const code = packed.split('\n')[1]
+
+  it('複製再貼上完全相同；夾著別的字、中間被換行也讀得懂', () => {
+    for (const text of [packed, code, `小明 下午 3:20\n${packed}\n收到`, code.replace(/.{40}/g, '$&\n'), ` ${code}\u200b `]) expect(unpackSave(text), text).toEqual({ data: save })
+  })
+
+  it('空白、不是我們的文字，說得出是哪一種', () => {
+    for (const text of ['', '  \n\t', '\u200b']) expect(unpackSave(text)).toEqual({ problem: 'empty' })
+    for (const text of ['早安', 'https://example.test/', '{"version":1}', JSON.stringify(save)]) expect(unpackSave(text)).toEqual({ problem: 'other' })
+  })
+
+  it('不管從哪裡截斷、改掉哪一個字，都不會當成好的', () => {
+    for (let i = 5; i < code.length; i++) expect(unpackSave(code.slice(0, i)), `留前 ${i} 個字`).toEqual({ problem: 'broken' })
+    for (let i = 5; i < code.length; i++) expect(unpackSave(`${code.slice(0, i)}${code[i] === 'x' ? 'y' : 'x'}${code.slice(i + 1)}`), `改第 ${i} 個字`).toHaveProperty('problem')
+  })
+
+  it('比較新的遊戲存的：請玩家先更新，不會默默從頭開始', () => {
+    const from = (patch: object) => unpackSave(packSave({ ...save, ...patch }))
+    expect(from({ version: SAVE_VERSION + 1 })).toEqual({ problem: 'newer' })
+    expect(from({ chapter: 'later' })).toEqual({ problem: 'newer' })
+    expect(from({ chapter: 't3', act: 'later' })).toEqual({ problem: 'newer' })
+    expect(from({ chapter: 't3', act: 'noon' })).toHaveProperty('data.act', 'noon')
+  })
+
+  it('內容經過同樣的檢查：不認得的裝備不會帶進來', () => {
+    expect(unpackSave(packSave({ ...save, gear: [WEAPON, 'gone'] }))).toHaveProperty('data.gear', [WEAPON])
+  })
+
+  it('換上時留一份備份，按錯了可以換回來，再按一次又換過去', () => {
+    const store = new SaveStore(new Memory())
+    const other = { ...save, level: 9 }
+    store.write(save)
+    expect(store.replaced).toBeNull()
+    expect(store.replace(other)).toBe(true)
+    expect([store.load(), store.replaced]).toEqual([{ status: 'ok', data: other }, save])
+    expect(store.swapBack()).toBe(true)
+    expect([store.load(), store.replaced]).toEqual([{ status: 'ok', data: save }, other])
+  })
+
+  it('備份存不進去就不換，原本的存檔不動', () => {
+    const memory = new Memory()
+    const store = new SaveStore(memory)
+    store.write(save)
+    const before = memory.getItem(SAVE_KEY)
+    const put = memory.setItem.bind(memory)
+    memory.setItem = (key, text) => { if (key === REPLACED_KEY) throw new Error('full'); put(key, text) }
+    expect(store.replace({ ...save, level: 9 })).toBe(false)
+    expect(memory.getItem(SAVE_KEY)).toBe(before)
+    expect(new SaveStore(new Blocked()).replace(save)).toBe(false)
+    expect(new SaveStore(null).swapBack()).toBe(false)
   })
 })

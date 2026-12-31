@@ -4,7 +4,7 @@ import { browserStorage, Input, loadSettings, Pace, startLoop, Viewport } from '
 import { Offline } from '../pwa/index.ts'
 import { Stage } from '../render/index.ts'
 import { SaveStore } from '../save/index.ts'
-import { ActPanel, EndingScreen, Hud, Menu, PictureView, Sounds, SystemMenu, TitleScreen } from '../ui/index.ts'
+import { ActPanel, EndingScreen, Hud, Menu, MoveDialog, PictureView, Sounds, SystemMenu, TitleScreen } from '../ui/index.ts'
 import { Field } from './field.ts'
 import { Game } from './game.ts'
 import { Session } from './session.ts'
@@ -37,9 +37,10 @@ function boot(): void {
   const session = new Session()
   input.watch(stage.renderer.domElement)
   const panel = new ActPanel(input.stick)
+  const saves = map || act ? null : new SaveStore(storage)
   const game = new Game({
     session, system, field: new Field(stage), input, hud: new Hud(), panel, picture: new PictureView(), menu: new Menu(session.progress), title: new TitleScreen(), ending: new EndingScreen(), sounds,
-    dev, saves: map || act ? null : new SaveStore(storage),
+    dev, saves, move: saves && new MoveDialog(saves),
   })
   stage.renderer.domElement.addEventListener('pointerdown', (e) => { const { x, y } = viewport.inside(e); game.click(x, y) })
   const pace = new Pace()

@@ -193,6 +193,22 @@ describe('一章分成很多關', () => {
     expect(look()).toEqual([saved + 2, 1])
   })
 
+  it('玩到一半換成搬來的進度：回到標題，這一輪的東西不會再存進去蓋掉它', async () => {
+    const play = start({ chapter: 't3' })
+    await play.resume()
+    play.tick()
+    play.written.length = 0
+    const moved = { ...play.session.snapshot(), act: 'noon', flags: { met: '是' } }
+    expect(play.move.onReplace(moved)).toBe(true)
+    play.game.save()
+    await play.screen()
+    play.game.save()
+    // 第一筆是原本那份的備份，最後一筆是搬來的
+    expect(play.written).toHaveLength(2)
+    expect(last(play)).toEqual({ chapter: 't3', act: 'noon', flags: { met: '是' } })
+    expect(play.game.atTitle).toBe(true)
+  })
+
   it('拿到的圖可以在走路中重看，看的時候不會走動；沒拿到就沒有', async () => {
     const play = start({ chapter: 't3' })
     await play.resume()
