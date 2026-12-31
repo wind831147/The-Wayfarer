@@ -16,7 +16,7 @@ const PUBLIC = [
   'tsconfig.json', 'vite.config.ts', '.gitignore', 'README.md', 'CLAUDE.md',
 ]
 /** 公開版的內容與提交說明都不能出現的東西：信箱、這台電腦的路徑、金鑰。 */
-const PRIVATE = /[\w.+-]+@(?!users\.noreply\.github\.com|anthropic\.com|github\.com)[\w-]+(\.[\w-]+)*\.[a-z]{2,}|\/Users\/\w+|\/private\/tmp|gh[pousr]_\w{20,}|PRIVATE KEY-{5}/i
+const PRIVATE = /[\w.+-]+@(?!users\.noreply\.github\.com|anthropic\.com|github\.com)[\w-]+(\.[\w-]+)*\.[a-z]{2,}|\/Users\/\w+|\/private\/tmp|gh[pousr]_\w{20,}|PRIVATE KEY-{5}|^\s*Claude-Session:/i
 
 const git = (args: string[], options: { input?: string, env?: Record<string, string> } = {}) =>
   execFileSync('git', args, { encoding: 'utf8', input: options.input, env: { ...process.env, ...options.env }, maxBuffer: 1 << 29 })
@@ -32,6 +32,9 @@ function publicTree(commit: string): string {
   return line(['write-tree'], { env: index })
 }
 
+/** 開發時的對話連結只有自己打得開，不跟著公開。 */
+const message = (commit: string) => git(['show', '-s', '--format=%B', commit]).replace(/^Claude-Session:.*\n?/gm, '')
+
 function rebuild(from: string): string {
   const made = new Map<string, string>()
   for (const row of line(['rev-list', '--reverse', '--topo-order', '--parents', from]).split('\n')) {
@@ -45,7 +48,7 @@ function rebuild(from: string): string {
       GIT_AUTHOR_NAME: NAME, GIT_AUTHOR_EMAIL: EMAIL, GIT_AUTHOR_DATE: authored,
       GIT_COMMITTER_NAME: NAME, GIT_COMMITTER_EMAIL: EMAIL, GIT_COMMITTER_DATE: committed,
     }
-    made.set(commit, line(['commit-tree', tree, ...above.flatMap((p) => ['-p', p]), '-F', '-'], { input: git(['show', '-s', '--format=%B', commit]), env }))
+    made.set(commit, line(['commit-tree', tree, ...above.flatMap((p) => ['-p', p]), '-F', '-'], { input: message(commit), env }))
   }
   return made.get(line(['rev-parse', from]))!
 }
