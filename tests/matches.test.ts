@@ -23,7 +23,14 @@ const winRate = (id: string, policy: (b: Battle) => Command, runs = 1500) => {
 }
 
 describe('長大以後的比武', () => {
-  it.each(['cheng-10', 'cheng-13', 'cheng-16b'])('%s：看懂動作一定贏，一直按攻擊幾乎都輸', (id) => {
+  it('十六歲後半場不寫字：看懂一定贏；隨便打、快倒了才調息也多半贏；只按同一招贏不了', () => {
+    const careless = (b: Battle): Command => (b.hero.hp >= b.hero.stats.hp * 0.45 && b.can('surge') ? 'surge' : b.hero.hp < b.hero.stats.hp * 0.45 && b.can('renew') ? 'renew' : 'attack')
+    expect(winRate('cheng-16b', read)).toBeGreaterThan(0.97)
+    expect(winRate('cheng-16b', careless)).toBeGreaterThan(0.75)
+    for (const c of ['attack', 'surge'] as const) expect(winRate('cheng-16b', (b) => (b.can(c) ? c : 'attack'))).toBeLessThan(0.1)
+  })
+
+  it.each(['cheng-10', 'cheng-13'])('%s：看懂動作一定贏，一直按攻擊幾乎都輸', (id) => {
     expect(winRate(id, read)).toBeGreaterThan(0.97)
     expect(winRate(id, () => 'attack')).toBeLessThan(0.1)
   })
@@ -35,7 +42,7 @@ describe('長大以後的比武', () => {
     expect([b.commands, b.hero.hp, b.qi]).toEqual([['attack', 'defend', 'surge', 'disrupt', 'renew'], 36, 3])
   })
 
-  it('沉手比攻擊重，照樣會被架住；只會一直沉手贏不了', () => {
+  it('沉手比攻擊重，照樣會被架住', () => {
     const dealt = (c: Command, intent: Battle['intent']) => {
       const b = open('cheng-16b')
       b.intent = intent
@@ -45,9 +52,6 @@ describe('長大以後的比武', () => {
     expect(dealt('surge', 'strike').damage).toBeGreaterThan(dealt('attack', 'strike').damage * 1.5)
     expect(dealt('surge', 'strike').qi).toBe(1)
     expect(dealt('surge', 'brace').damage).toBeLessThan(dealt('attack', 'strike').damage)
-    // 硬拚重擊一樣先被撞飛
-    expect(dealt('surge', 'heavy').damage).toBe(0)
-    expect(winRate('cheng-16b', (b) => (b.can('surge') ? 'surge' : 'attack'))).toBeLessThan(0.35)
   })
 
   it('寫招名、打中停一下的演出只用在招式多的那一場', () => {

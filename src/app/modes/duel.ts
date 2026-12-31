@@ -54,7 +54,7 @@ export class DuelMode implements Mode {
 
   place(): void {
     this.game.field.placeDuel(this.game.session.run!, this.foe, this.scene)
-    this.game.field.closeUp(this.scene.naming)
+    this.game.field.closeUp(this.scene.grand ? (this.scene.naming ? 1.7 : 1) : 0)
   }
 
   draw(): void {

@@ -85,7 +85,7 @@ export class Battle {
       const { phase } = this
       if (bracing) this.enemyAct(false, events)
       // 比武時硬拚重擊：先被撞飛，自己那一下根本沒打到
-      const crushed = !!bout && this.intent === 'heavy'
+      const crushed = !!bout && !bout.trades && this.intent === 'heavy'
       if (crushed) {
         this.enemyAct(false, events)
         return this.close(events)
@@ -186,7 +186,7 @@ export class Battle {
     this.hit('hero', power, power > 1, braced, events)
     if (gains) this.addQi(BALANCE.qiAttack)
     if (this.result || this.changePhase(events)) return
-    if (braced) this.hit('enemy', BALANCE.counterPower, false, false, events, true)
+    if (braced) this.hit('enemy', this.enemy.def.bout?.counterPower ?? BALANCE.counterPower, false, false, events, true)
   }
 
   private enemyAct(guarding: boolean, events: BattleEvent[]): void {

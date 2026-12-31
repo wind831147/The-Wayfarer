@@ -25,6 +25,8 @@ const FOOTING: Record<Intent, number> = { strike: 0.5, charge: -0.35, heavy: 0.6
 const AUTO_THINK = 0.4
 /** 有招式頁的比武：寫招名要多久，打中時停住多久（秒）。 */
 const NAMING = 1.05
+/** 這種打法不停下來讀字，一來一往要接得上。 */
+const QUICK: Partial<typeof TIMING> = { hit: { length: 0.62, impact: 0.24 }, charge: { length: 0.45, impact: 0.2 }, brace: { length: 0.4, impact: 0.15 }, skill: { length: NAMING, impact: 0.05 }, verdict: { length: 0.22, impact: 0.05 } }
 const [STOP, BIG_STOP] = [0.05, 0.14]
 
 /** 比武時的身體：站好、腳先動、往後拉、壓過來、站不穩、出手、擋、坐倒。 */
@@ -90,7 +92,7 @@ export class BattleScene {
   }
 
   private timing(e: BattleEvent): { length: number; impact: number } {
-    return this.grand && e.kind === 'skill' ? { length: NAMING, impact: 0.05 } : TIMING[e.kind]
+    return (this.grand && QUICK[e.kind]) || TIMING[e.kind]
   }
 
   /** 比武時大字寫的：對手的動作，直到這一回合的結果出來才換掉，中間不留白。 */

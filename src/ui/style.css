@@ -517,6 +517,35 @@ body.phone.story #bout #bout-page button { position: static; min-height: 52px; p
 .phone #bout-page:not([hidden]) ~ #bout-how { display: none; }
 .phone #bout-qi { margin: 0; min-height: 14px; font-size: 15px; }
 .phone #bout-how { position: absolute; left: 50%; bottom: calc(var(--foot) + 2px); margin: 0; padding: 4px 18px 5px; translate: -50%; font-size: 18px; color: #f1ecde; background: rgb(28 33 36 / 0.82); }
+/* 仙劍式的版面，手機與電腦共用：體力在兩個上角，指令在兩個下角，中間只有人 */
+#bout-vitals em { display: none; }
+.grand :is(#goal, #lesson, #bout-how) { display: none; }
+.grand #bout { inset: 0; width: auto; padding: 0; transform: none; background: none; border: 0; box-shadow: none; pointer-events: none; }
+.grand #bout-tell, .grand #bout-vitals, .grand #bout-commands { display: contents; }
+.grand #bout-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.grand #bout-vitals p { position: absolute; top: max(10px, var(--top, 0px)); width: min(320px, 34cqw); padding: 5px 14px; gap: 10px; font-size: 18px; color: #f1ecde; background: linear-gradient(90deg, rgb(20 24 27 / 0.86) 60%, transparent); }
+.grand #bout-vitals p:first-child { left: calc(var(--west, 0px) + 10px); }
+.grand #bout-vitals p:last-child { right: calc(var(--east, 0px) + 10px); background: linear-gradient(270deg, rgb(20 24 27 / 0.86) 60%, transparent); }
+.grand #bout-vitals .life { height: 9px; background: rgb(241 236 222 / 0.2); border-color: rgb(241 236 222 / 0.5); }
+.grand #bout-vitals b { background: #c4483d; }
+.grand #bout-vitals em { display: block; min-width: 1.4em; font-size: 20px; font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; }
+.grand #bout-qi { position: absolute; top: calc(max(10px, var(--top, 0px)) + 42px); left: calc(var(--west, 0px) + 10px); margin: 0; padding: 2px 14px; min-height: 0; font-size: 16px; color: #f1ecde; background: linear-gradient(90deg, rgb(20 24 27 / 0.8) 60%, transparent); }
+.grand #bout-qi i { border-color: rgb(241 236 222 / 0.6); }
+.grand #bout-qi i.on { background: #e0b04a; border-color: #e0b04a; }
+body.story.grand #bout #bout-commands button { position: absolute; bottom: calc(var(--foot, 0px) + 12px); flex-direction: column; gap: 0; width: 116px; min-height: var(--key, 116px); padding: 4px; font-size: 23px; line-height: 1.2; border-top: 5px solid var(--sumi); box-shadow: 0 2px 12px rgb(0 0 0 / 0.4); pointer-events: auto; }
+.grand #bout #bout-commands #bout-defend { left: calc(var(--west, 0px) + 10px); }
+.grand #bout #bout-commands #bout-attack { right: calc(var(--east, 0px) + 10px); }
+/* 右邊不疊按鍵：對手往後拉的時候會退到那裡，那是最該看清楚的動作 */
+body.story.grand #bout #bout-commands #bout-moves { left: calc(var(--west, 0px) + 10px); right: auto; bottom: calc(var(--foot, 0px) + 20px + var(--key, 116px)); }
+body.story.grand #controls { top: max(8px, var(--top, 0px)); left: 50%; right: auto; translate: -50%; }
+/* 出手的時候按鍵退下去，畫面全留給招式 */
+body.story.grand #bout #bout-commands button { transition: opacity 0.18s; }
+body.story.grand #bout #bout-commands button:disabled { opacity: 0.12; }
+.phone.grand #bout #bout-page { left: calc(var(--west) + 134px); right: calc(var(--east) + 134px); }
+body.grand:not(.phone) #bout #bout-page { left: 50%; right: auto; bottom: 14px; width: min(620px, calc(100cqw - 300px)); translate: -50%; pointer-events: auto; }
+.grand .popup { font-family: inherit; font-size: 46px; font-weight: 900; color: #fff; -webkit-text-stroke: 1px #14181b; }
+.grand .popup.strong { font-size: 68px; color: #ffd24a; }
+.grand .popup.guarded { font-size: 30px; color: #cfdce4; }
 body.phone.story #toast { top: 64px; padding: 7px 22px; font-size: 19px; }
 
 body.phone #dialogue { left: calc(50% + (var(--west) - var(--east)) / 2); bottom: var(--foot); width: min(calc(640px + 156 * var(--dot, 1px)), calc(100cqw - var(--west) - var(--east))); min-height: 120px; padding: 11px 26px 13px; }

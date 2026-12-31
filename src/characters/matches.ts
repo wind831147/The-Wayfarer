@@ -34,8 +34,9 @@ export const MATCHES: Record<string, MatchDef> = {
     hero: { stats: { hp: 90, atk: 10, def: 7, spd: 10 }, skills: ['disrupt'] },
     foe: { stats: { hp: 36, atk: 10, def: 6, spd: 9 }, phases: [{ from: 1, pattern: ['strike', 'charge'] }], bout: { ...CHENG, limit: 2, shouts: {} } },
   },
+  // 照仙劍一的打法試做：不寫字，看不懂姿勢也打得贏，看懂了剩的體力多很多
   'cheng-16b': {
     hero: { stats: { hp: 90, atk: 10, def: 7, spd: 10 }, skills: ['surge', 'disrupt', 'renew'], hp: 0.4, qi: 3 },
-    foe: { stats: { hp: 32, atk: 10, def: 7, spd: 9 }, phases: [{ from: 1, pattern: ['strike', 'brace', 'charge', 'heavy', 'strike'] }], bout: { ...CHENG, limit: 6, shouts: {} } },
+    foe: { stats: { hp: 48, atk: 11, def: 7, spd: 9 }, phases: [{ from: 1, pattern: ['strike', 'brace', 'charge', 'heavy', 'strike'] }], bout: { ...CHENG, limit: 16, heavyPower: 1.8, counterPower: 1.2, trades: true, shouts: {} } },
   },
 }

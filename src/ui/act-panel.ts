@@ -10,8 +10,8 @@ export type Choice = (typeof CHOICES)[number] | 'surge'
 /** 招式多的時候，主畫面只留一顆「招式」，按了才攤開。back 是收起來。 */
 type Key = Choice | 'moves' | 'back'
 const KEYS = [...CHOICES, 'moves'] as const
-/** 手機上由左到右：左手防禦、破勢，右手調息、攻擊。 */
-const BY_THUMB: Key[] = ['defend', 'disrupt', 'renew', 'moves', 'attack']
+/** 手機上由左到右：左手防禦、破勢（或招式），右手調息、攻擊。 */
+const BY_THUMB: Key[] = ['defend', 'moves', 'disrupt', 'renew', 'attack']
 /** 選過這麼多次，就不再寫怎麼操作。 */
 const TAUGHT = 3
 /** 畫面上直的一段，單位是 CSS 像素。 */
@@ -39,6 +39,8 @@ export class ActPanel {
   /** 招式頁攤開時，由上到下有哪些；收起來是空的。 */
   private page: Key[] = []
   private listed = ''
+  /** 仙劍式的版面：體力在兩個上角，中間整個讓給人。 */
+  private grand = false
   private readonly floats = new Map<object, HTMLElement>()
   private flash = 0
   /** 選過幾次了。頭幾次把怎麼選、怎麼出手寫出來。 */
@@ -101,6 +103,7 @@ export class ActPanel {
   /** 大字面板讓出來給人站的地方，從畫面第幾個像素到第幾個。電腦的面板在下面，手機的動作描述在上面、指令在兩個角落。 */
   get boutRoom(): Room {
     const page = el('bout-page')
+    if (this.grand) return { top: el('bout-qi').offsetTop + el('bout-qi').offsetHeight, bottom: page.hidden ? el('bout').offsetHeight - 24 : page.offsetTop }
     if (!page.hidden) return { top: this.stick ? el('bout-tell').offsetTop + el('bout-tell').offsetHeight : 0, bottom: el('bout').offsetTop + page.offsetTop }
     if (!this.stick) return { top: 0, bottom: el('bout').offsetTop }
     const tell = el('bout-tell')
@@ -109,7 +112,7 @@ export class ActPanel {
 
   /** 到底了就停住：連按同一個方向一定停在同一個，不用看著畫面選。 */
   moveChoice(step: number): void {
-    const row: Key[] = this.page.length ? this.page : (this.stick ? BY_THUMB : KEYS).filter((c) => !el(`bout-${c}`).hidden)
+    const row: Key[] = this.page.length ? this.page : (this.stick || this.grand ? BY_THUMB : KEYS).filter((c) => !el(`bout-${c}`).hidden)
     const at = row.indexOf(this.selected) + Math.sign(step)
     this.selected = row[Math.min(row.length - 1, Math.max(0, at))]
   }
@@ -264,6 +267,8 @@ export class ActPanel {
     el('stick').hidden = true
     el('bout').hidden = false
     document.body.classList.add('bouting')
+    this.grand = scene.grand
+    document.body.classList.toggle('grand', scene.grand)
     const { text, result } = scene.tell
     const { battle } = scene
     this.showBout(text, scene.awaiting, scene.move as Choice | null, result, ['attack', 'defend', ...(scene.grand ? ['moves'] : battle.skills.map((s) => s.id))], (c) => c === 'moves' || battle.can(c))
@@ -277,6 +282,7 @@ export class ActPanel {
     el('bout-vitals').hidden = false
     for (const [side, who, max] of [['hero', run.hero.who, scene.battle.hero.stats.hp], ['foe', foe, scene.battle.enemy.stats.hp]] as const) {
       write(`bout-${side}-name`, CHARACTERS[who].name)
+      write(`bout-${side}-num`, String(scene.shown[side === 'foe' ? 'enemy' : 'hero']))
       el(`bout-${side}-hp`).style.transform = `scaleX(${scene.shown[side === 'foe' ? 'enemy' : 'hero'] / max})`
     }
   }
@@ -310,6 +316,8 @@ export class ActPanel {
   private drawBout(drill: DrillPanel | null): void {
     el('bout').hidden = !drill
     document.body.classList.toggle('bouting', !!drill)
+    document.body.classList.remove('grand')
+    this.grand = false
     el('bout-vitals').hidden = true
     el('bout-qi').hidden = true
     if (!drill) { el('bout-page').hidden = true; return }

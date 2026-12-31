@@ -22,6 +22,10 @@ export interface BossPhase {
 export interface BoutDef {
   /** 重擊倍率，取代 BALANCE 的。 */
   heavyPower?: number
+  /** 打在架勢上，反擊的威力；不寫照一般規則。 */
+  counterPower?: number
+  /** 硬拚重擊時，自己那一下還是打得到。 */
+  trades?: boolean
   /** 重擊被接住，他下一回合站不穩：不出手，而且挨打的傷害乘上這個倍數。 */
   openPower: number
   /** 第幾次重擊打中起，傷害減半。不顯示。 */

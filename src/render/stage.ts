@@ -237,9 +237,9 @@ export class Stage {
     return { ...lens, lift, fov, distance, near, far }
   }
 
-  /** 出招前鏡頭推近一點，寫完招名再退回來。 */
-  closeUp(on: boolean): void {
-    this.closing = on ? 1 : 0
+  /** 鏡頭推近幾成：0 是平常，比武時近一點，寫招名時再近。 */
+  closeUp(amount: number): void {
+    this.closing = amount
   }
 
   /** 打中時震一下。不想看動態的人不震。 */

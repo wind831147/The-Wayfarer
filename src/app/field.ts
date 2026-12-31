@@ -245,8 +245,8 @@ export class Field {
     return this.above((view ?? this.player).object.position, id, -CHARACTERS[id].appearance.size[1] / 2)
   }
 
-  closeUp(on: boolean): void {
-    this.stage.closeUp(on)
+  closeUp(amount: number): void {
+    this.stage.closeUp(amount)
   }
 
   jolt(power: number): void {
@@ -254,7 +254,7 @@ export class Field {
   }
 
   endDuel(): void {
-    this.stage.closeUp(false)
+    this.stage.closeUp(0)
     for (const view of [this.player, ...this.npcs.values()]) view.glow(0)
   }
 
