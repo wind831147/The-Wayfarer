@@ -1,6 +1,6 @@
 import '../ui/style.css'
 import { CHAPTERS } from '../content/story/index.ts'
-import { browserStorage, Input, loadSettings, startLoop } from '../core/index.ts'
+import { browserStorage, Input, loadSettings, startLoop, Viewport } from '../core/index.ts'
 import { Stage } from '../render/index.ts'
 import { SaveStore } from '../save/index.ts'
 import { ActPanel, EndingScreen, Hud, Menu, PictureView, Sounds, SystemMenu, TitleScreen } from '../ui/index.ts'
@@ -12,7 +12,9 @@ import { Session } from './session.ts'
 function boot(): void {
   const params = new URLSearchParams(location.search)
   const storage = browserStorage()
+  const viewport = new Viewport(document.getElementById('viewport')!)
   const input = new Input()
+  viewport.onTurn = () => input.release()
   const settings = loadSettings(storage, input.touch)
   // 開發用：?map=winter 跳過標題直接進入地圖，&auto=1 自動行走；?act=1-2 直接從那一關開始。這時不讀也不寫存檔。
   // ?dev=1 只打開跳章與自動行走，照常存檔
@@ -32,12 +34,12 @@ function boot(): void {
   }
 
   const session = new Session()
-  input.watch(stage.renderer.domElement)
+  input.watch(stage.renderer.domElement, viewport)
   const game = new Game({
     session, system, field: new Field(stage), input, hud: new Hud(), panel: new ActPanel(), picture: new PictureView(), menu: new Menu(session.progress), title: new TitleScreen(), ending: new EndingScreen(), sounds,
     dev, saves: map || act ? null : new SaveStore(storage),
   })
-  stage.renderer.domElement.addEventListener('pointerdown', (e) => game.click(e.clientX, e.clientY))
+  stage.renderer.domElement.addEventListener('pointerdown', (e) => { const { x, y } = viewport.inside(e); game.click(x, y) })
   // 關閉分頁或手機切走 App 時補存一次位置
   document.addEventListener('visibilitychange', () => { if (document.hidden) game.save() })
   window.addEventListener('pagehide', () => game.save())

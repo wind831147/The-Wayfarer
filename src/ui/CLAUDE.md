@@ -38,7 +38,9 @@
 - 標題、選單與照關卡走的畫面是紙墨樣式；四季原型的對話框、背包、戰鬥面板維持深色，紙墨的寫在 `body.story` 底下。
 - 提到怎麼操作的字要有兩種寫法：鍵盤滑鼠（`.by-keys`）與手指（`.by-touch`），`body.touch` 決定留哪一種。
 - 逐字顯示時，還沒出現的字先佔位子（`line-rest`），換行才不會跳。對白與浮字只在標點換行，不拆開詞。
-- 手機直式也要能用；尺寸用 `Stage` 的畫面大小或元素自己的寬度算，不用 `window.innerWidth`。
+- 看得到的東西都放在 `index.html` 的 `#screen` 裡，用 `position: absolute` 與 `cqw`、`cqh`；手機直拿時整個容器會轉。程式要寬高時讀 `#screen` 的 `clientWidth`。
+- `<dialog>` 在最上層，不會跟著容器轉，由 `.phone dialog` 自己置中、轉 90 度；新的視窗照樣有效，不要另寫 `margin: auto` 以外的位置。
+- 手機的排版寫在 `.phone` 底下與 `@container phone`；`@container desk` 是電腦縮窄的視窗與平板，兩邊互不影響。
 
 ## 測試
 

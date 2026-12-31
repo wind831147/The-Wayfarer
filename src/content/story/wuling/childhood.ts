@@ -31,8 +31,8 @@ const follow: ActDef = {
   things: [{ id: 'tray', kind: 'tray', at: [43, 13] }],
   noRun: '不能跑。有聲音。',
   steps: [
-    // 娘走在九格外：手機直式先照到兩個人，再退遠一點跟著走，才看得到燈
-    { do: 'camera', view: { seconds: 0, upright: { look: [42, 9], dist: 46 } } },
+    // 遠近和平常一樣，寫出來是因為整段都要看得到娘
+    { do: 'camera', view: { dist: 30 } },
     goal('跟著娘。別被看見。'),
     { do: 'pose', who: YU, pose: 'crouch' },
     sound('drip'),
@@ -40,7 +40,6 @@ const follow: ActDef = {
     { do: 'hint', text: 'WASD 走路　或按住滑鼠', touch: '手指按著地面　往那邊走', until: 'walk', after: 1.4 },
     float(YU, '天還沒亮，娘要去哪裡？', 2),
     { do: 'wait', seconds: 0.6 },
-    { do: 'camera', view: { seconds: 3, upright: { dist: 46 } } },
     { do: 'follow', who: MOM, handover: 1.4,
       route: [[47, 8], [47, 10], [38, 10], [25, 11], [23, 12], [23, 18], [26, 19], [39, 19], [40, 22], [40, 34], [44, 37], [50, 37]],
       stops: [
@@ -66,7 +65,7 @@ const graves: ActDef = {
     { do: 'move', who: YU, stops: [[48, 35]], wait: true, face: 'e' },
     { do: 'pose', who: YU, pose: 'crouch' },
     // 十一座墳全進畫面，阿歸在左邊
-    { do: 'camera', view: { look: [60, 35], dist: 34, seconds: 1.6, upright: { dist: 60 } } },
+    { do: 'camera', view: { look: [60, 35], dist: 34, seconds: 1.6 } },
     goal('數一數，娘倒了幾杯'), // 補
     { do: 'count', who: MOM, label: '數', words: ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一'], spots: POURED.map((at, i) => ({ at: beside(at), over: at, thing: `cup-${i + 1}` })) },
     // 數完了，目標和按鍵馬上換掉：他想看清楚，往前挪了一步
@@ -124,7 +123,7 @@ const graves: ActDef = {
     { do: 'pose', who: YU, pose: 'stand', face: 'n' },
     { do: 'pose', who: MOM, pose: 'stand', face: 'n' },
     // 只有站在這裡、鏡頭放低，才看得到村子最高的地方那一盞；往東挪一點，家才會落在麻叔家屋頂與老樟樹中間
-    { do: 'camera', view: { shot: 'wide', look: [62, 39], fog: [38, 84], seconds: 1.8, upright: { look: [56, 39], dist: 45 } } },
+    { do: 'camera', view: { shot: 'wide', look: [62, 39], fog: [38, 84], seconds: 1.8 } },
     { do: 'wait', seconds: 1.9 },
     say('c1-01-c',
       act('（霧裡只剩一點光，在村子最高的地方。）'),
@@ -248,7 +247,7 @@ const inkbox: ActDef = {
     goal(''),
     { do: 'put', who: CH, at: [32, 7], face: 'e' },
     { do: 'move', who: CH, stops: [[35, 7]], face: 's' },
-    { do: 'camera', view: { look: [40, 10], dist: 26, seconds: 1, upright: { dist: 33 } } },
+    { do: 'camera', view: { look: [40, 10], dist: 26, seconds: 1 } },
     { do: 'wait', seconds: 1.1 },
     say('c1-02-b',
       act('（籬笆外冒出一頂歪掉的玉冠。有人在踮腳。）'),
@@ -301,7 +300,7 @@ const bout: ActDef = {
     ] },
     { do: 'race', who: CH, route: [[58, 19], [58, 33], [40, 33], [35, 30], [33, 27]], calls: [[58, 33], [40, 33]], shout: '這邊！', until: [[23, 23], [15, 9]], ahead: '我讓你的。', behind: '我等到打瞌睡了。' },
     goal('分出勝負'),
-    { do: 'camera', view: { shot: 'battle', look: [30, 27], dist: 23, seconds: 1.4, upright: { dist: 32 } } },
+    { do: 'camera', view: { shot: 'battle', look: [30, 27], dist: 23, seconds: 1.4 } },
     { do: 'move', who: CH, stops: [[33, 27]], speed: 5, face: 'w' },
     { do: 'move', who: YU, stops: [[27, 28], [27, 27]], wait: true, face: 'e' },
     { do: 'move', who: CH, stops: [[33, 27]], wait: true, face: 'w' },
@@ -322,7 +321,7 @@ const whistle: ActDef = {
       { zone: [[29, 20], [3, 2]], who: CH, text: '我家的門，不能推。瓦會掉。' },
     ] },
     // 從比武的鏡頭推近，坐著翻冊子的人才看得到臉
-    { do: 'camera', view: { shot: 'battle', look: [30, 27], dist: 14.5, seconds: 1.2, upright: { dist: 28 } } },
+    { do: 'camera', view: { shot: 'battle', look: [30, 27], dist: 14.5, seconds: 1.2 } },
     { do: 'when', is: WON, then: [{ do: 'pose', who: CH, pose: 'sit' }] },
     say('c1-03-b',
       act('（程不讓坐在地上，翻開大冊子。）', undefined, WON),

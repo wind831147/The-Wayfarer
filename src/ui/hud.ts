@@ -210,7 +210,7 @@ export class Hud {
     el('intent').style.visibility = scene.awaiting ? 'visible' : 'hidden'
     // 窄螢幕上不讓血條超出畫面
     const half = el('foe').offsetWidth / 2 + 12
-    const x = Math.min(document.documentElement.clientWidth - half, Math.max(half, foe.x))
+    const x = Math.min(el('screen').clientWidth - half, Math.max(half, foe.x))
     el('foe').style.transform = `translate(${Math.round(x)}px, ${Math.round(foe.y)}px) translate(-50%, -100%)`
     text('qi', `氣 ${'●'.repeat(scene.qi)}${'○'.repeat(BALANCE.qiMax - scene.qi)}`)
     // 氣用掉後原本選的技能可能不能用，游標退回攻擊
@@ -236,7 +236,7 @@ export class Hud {
     p.style.left = `${x}px`
     p.style.top = `${y}px`
     p.addEventListener('animationend', () => p.remove())
-    document.body.append(p)
+    el('screen').append(p)
   }
 
   /** 翻開的冊子，浮在對話上方。 */

@@ -76,7 +76,7 @@ export class ActPanel {
 
   private drawFloats(run: ActRun, above: (who: string) => Spot): void {
     for (const [line, node] of this.floats) if (!run.floats.includes(line as never)) { node.remove(); this.floats.delete(line) }
-    const width = document.documentElement.clientWidth
+    const { clientWidth: width, clientHeight: height } = el('screen')
     for (const f of run.floats) {
       let node = this.floats.get(f)
       if (!node) {
@@ -90,7 +90,7 @@ export class ActPanel {
       // 說話的人在畫面外時，字留在畫面邊上
       const half = node.offsetWidth / 2 + 12
       const x = Math.min(width - half, Math.max(half, at.x))
-      const y = Math.min(document.documentElement.clientHeight * 0.72, Math.max(node.offsetHeight + 74, at.y))
+      const y = Math.min(height * 0.72, Math.max(node.offsetHeight + 74, at.y))
       node.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -100%)`
       node.classList.toggle('leaving', f.left < 0.25)
     }

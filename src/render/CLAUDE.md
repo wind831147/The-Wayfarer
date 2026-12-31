@@ -36,11 +36,12 @@
 - **換色調**：四季在 `theme.ts`，城鎮在 `tones.ts` 的 `TONES`。**改鏡頭**：`stage.ts` 的 `SEASON`、`TOWN`。
 - **加城鎮的建物或擺設**：`content/maps` 的 `BuildKind` 加種類 → `town/scenery.ts` 的 `FURNITURE` 畫出來（原點在西北角）。**加劇情小物**：`town/things.ts` 的 `KINDS`（原點在格子中央）；漏了就什麼都不畫，不會報錯。有圖的先把圖放進 `public/props/`，登記到 `town/build.ts` 的 `PROPS`，用 `propCard` 立起來；同一張圖裡還沒演到的樣子要先裁掉。
 - 該畫成什麼樣子、搬進武俠畫面的順序與要一起改的數值：`hd2d-art-style` 的 [port.md](../../.claude/skills/hd2d-art-style/references/port.md)。
-- 改完用眼睛看：`npm run dev` 後開 `/?map=spring&auto=1` 與 `/?act=c1-01`（任一關的 id），高、低畫質與手機直式各看一次。
+- 改完用眼睛看：`npm run dev` 後開 `/?map=spring&auto=1` 與 `/?act=c1-01`（任一關的 id），高、低畫質與手機橫式（844×390）各看一次。
 
 ## 不能破壞的規則
 
 - **主角要看得到**：擋住他或佔掉畫面一成多的房子會變淡；下方有對話框或比武面板時用 `Stage.keepAbove`，鏡頭往上讓，兩個人整個露在上面。
+- 畫面大小變了，等下次繪製前才換（`Stage.stale`）；在事件裡直接換會清掉畫布，轉動手機時閃一下黑。
 - 1 格＝24 像素（`PPU`），要更大就重畫，不放大。
 - 全場同時最多 6 盞點光源，數量固定；變動會重新編譯材質而卡頓。
 - 燈籠佔其中一盞，城鎮的窗燈最多五盞。燈籠照到的圈（`ActView`）只鋪在同一層地面，否則會沿崖壁拉出尖角。

@@ -84,8 +84,6 @@ export interface CameraView {
   fog?: [near: number, far: number]
   /** 幾秒移過去，0 是直接切。 */
   seconds?: number
-  /** 手機直式左右只看得到約三分之一，重要的東西會落在畫面外時，另外寫看哪裡、多遠。 */
-  upright?: { look?: Pt; dist?: number }
 }
 
 /** 原地對練的一回合：對手做了什麼、選防禦或攻擊各會怎樣。 */

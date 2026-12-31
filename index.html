@@ -22,116 +22,119 @@
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'><rect x='2' y='1' width='4' height='6' fill='%23ff4d3d'/></svg>" />
   </head>
   <body>
-    <div id="game"></div>
-    <header id="status">
-      <p id="chapter-name"></p>
-      <h2 id="map-name"></h2>
-      <p id="progress"></p>
-      <p id="vital-line"></p>
-    </header>
-    <section id="act" hidden>
-      <div id="dark"></div>
-      <p id="goal"></p>
-      <div id="floats"></div>
-      <div id="act-foot">
-        <p id="lesson" role="status"><span class="by-keys"></span><span class="by-touch"></span></p>
-        <div id="meter"><i id="meter-fill"></i></div>
-        <button id="deed" tabindex="-1"><i id="deed-fill"></i><kbd>E</kbd><span id="deed-label"></span></button>
-      </div>
-      <button id="run-toggle" tabindex="-1" aria-pressed="false"><kbd>Shift</kbd><span>跑</span></button>
-    </section>
-    <section id="bout" aria-label="對練" hidden>
-      <div id="bout-vitals" hidden>
-        <p><span id="bout-hero-name"></span><i class="life"><b id="bout-hero-hp"></b></i></p>
-        <p><i class="life"><b id="bout-foe-hp"></b></i><span id="bout-foe-name"></span></p>
-      </div>
-      <p id="bout-text" aria-live="polite"></p>
-      <div id="bout-commands">
-        <button id="bout-attack"><img src="/props/paper/attack.png" alt="" /><span>攻擊</span></button>
-        <button id="bout-defend"><img src="/props/paper/guard.png" alt="" /><span>防禦</span></button>
-      </div>
-      <p id="bout-how" hidden><span class="by-keys"><kbd>←</kbd><kbd>→</kbd> 選好　<kbd>E</kbd> 出手　（用滑鼠就直接點）</span><span class="by-touch">點一下就出手</span></p>
-    </section>
-    <section id="picture" aria-label="圖" hidden>
-      <div id="picture-sheet"></div>
-      <p id="picture-text" aria-live="polite"></p>
-      <div id="picture-buttons">
-        <button id="picture-next" tabindex="-1"><kbd>E</kbd><span>下一格</span></button>
-        <button id="picture-close" tabindex="-1"><kbd>Esc</kbd><span>收起來</span></button>
-      </div>
-    </section>
-    <figure id="page" aria-hidden="true" hidden><img id="page-image" alt="" /><p id="page-aside"></p></figure>
-    <nav id="chapters" aria-label="切換章節"></nav>
-    <footer id="controls">
-      <button id="auto" aria-pressed="false"><kbd>P</kbd><span id="auto-label">自動走完全程</span></button>
-      <button id="open-menu"><kbd>I</kbd><span>背包</span></button>
-      <button id="open-system"><kbd>Esc</kbd><span>選單</span></button>
-      <p class="hint"><kbd>WASD</kbd> 移動　<kbd>Shift</kbd> 奔跑　<kbd>E</kbd> 對話　點擊地面前往</p>
-    </footer>
-    <button id="prompt" tabindex="-1" hidden><kbd>E</kbd><span id="prompt-name"></span></button>
-    <section id="dialogue" aria-label="對話" hidden>
-      <p id="speaker" aria-hidden="true"></p>
-      <p id="line" aria-hidden="true"><span id="line-shown"></span><span id="line-rest"></span></p>
-      <span id="next" aria-hidden="true"></span>
-      <p id="line-full" class="sr-only" aria-live="polite"></p>
-    </section>
-    <section id="battle" aria-label="戰鬥" hidden>
-      <div id="foe">
-        <p id="intent"></p>
-        <p class="vital"><span id="foe-name"></span><span id="foe-hp-text"></span></p>
-        <div class="bar"><i id="foe-hp"></i></div>
-      </div>
-      <div id="battle-panel">
-        <p id="battle-message" aria-live="polite"></p>
-        <div id="commands"></div>
-        <p id="command-hint"></p>
-        <div id="hero-vital">
-          <p class="vital"><span id="hero-name"></span><span id="hero-hp-text"></span></p>
-          <div class="bar"><i id="hero-hp"></i></div>
-          <p id="qi"></p>
+    <!-- 手機直著拿時 screen 整個轉 90 度；所有看得到的東西都放在裡面 -->
+    <div id="viewport"><div id="screen">
+      <div id="game"></div>
+      <header id="status">
+        <p id="chapter-name"></p>
+        <h2 id="map-name"></h2>
+        <p id="progress"></p>
+        <p id="vital-line"></p>
+      </header>
+      <section id="act" hidden>
+        <div id="dark"></div>
+        <p id="goal"></p>
+        <div id="floats"></div>
+        <div id="act-foot">
+          <p id="lesson" role="status"><span class="by-keys"></span><span class="by-touch"></span></p>
+          <div id="meter"><i id="meter-fill"></i></div>
+          <button id="deed" tabindex="-1"><i id="deed-fill"></i><kbd>E</kbd><span id="deed-label"></span></button>
         </div>
-      </div>
-    </section>
-    <dialog id="menu" aria-labelledby="menu-title">
-      <header><h2 id="menu-title">背包</h2><button id="menu-close" aria-label="關閉背包"><kbd>Esc</kbd><span>關閉</span></button></header>
-      <div id="menu-columns">
-        <section>
-          <p id="menu-level"></p>
-          <ul id="menu-stats"></ul>
-          <ul id="menu-slots"></ul>
-        </section>
-        <section id="menu-lists">
-          <h3>裝備</h3>
-          <div id="menu-gear"></div>
-          <h3>道具</h3>
-          <div id="menu-items"></div>
-        </section>
-      </div>
-      <p id="menu-description" aria-live="polite"></p>
-    </dialog>
-    <main id="title" hidden>
-      <h1>不還客</h1>
-      <div id="title-buttons">
-        <p id="title-warning" hidden>目前的進度會被覆蓋，無法復原。</p>
-        <button id="title-continue">繼續旅程</button>
-        <button id="title-new">新的旅程</button>
-        <button id="title-cancel" hidden>取消</button>
-        <button id="title-settings">設定</button>
-      </div>
-      <p id="title-note"></p>
-    </main>
-    <button id="ending" hidden><span id="ending-text"></span></button>
-    <dialog id="system" aria-labelledby="system-title">
-      <h2 id="system-title">選單</h2>
-      <button id="system-close"><span id="system-close-label">繼續遊戲</span></button>
-      <button id="system-picture" hidden><img src="/props/icons/figures.png" alt="" />看小人圖</button>
-      <div id="settings"></div>
-      <button id="to-title">存檔並回到標題</button>
-    </dialog>
-    <div id="toast" role="status"></div>
-    <div id="title-card" aria-hidden="true"><p id="card-number"></p><p id="card-season"></p><p id="card-name"></p></div>
-    <div id="fade"></div>
-    <p id="error" hidden>遊戲無法啟動。請確認瀏覽器支援 WebGL 2，並已開啟硬體加速。</p>
+        <button id="run-toggle" tabindex="-1" aria-pressed="false"><kbd>Shift</kbd><span>跑</span></button>
+      </section>
+      <section id="bout" aria-label="對練" hidden>
+        <div id="bout-vitals" hidden>
+          <p><span id="bout-hero-name"></span><i class="life"><b id="bout-hero-hp"></b></i></p>
+          <p><i class="life"><b id="bout-foe-hp"></b></i><span id="bout-foe-name"></span></p>
+        </div>
+        <p id="bout-text" aria-live="polite"></p>
+        <div id="bout-commands">
+          <button id="bout-attack"><img src="/props/paper/attack.png" alt="" /><span>攻擊</span></button>
+          <button id="bout-defend"><img src="/props/paper/guard.png" alt="" /><span>防禦</span></button>
+        </div>
+        <p id="bout-how" hidden><span class="by-keys"><kbd>←</kbd><kbd>→</kbd> 選好　<kbd>E</kbd> 出手　（用滑鼠就直接點）</span><span class="by-touch">點一下就出手</span></p>
+      </section>
+      <section id="picture" aria-label="圖" hidden>
+        <div id="picture-sheet"></div>
+        <p id="picture-text" aria-live="polite"></p>
+        <div id="picture-buttons">
+          <button id="picture-next" tabindex="-1"><kbd>E</kbd><span>下一格</span></button>
+          <button id="picture-close" tabindex="-1"><kbd>Esc</kbd><span>收起來</span></button>
+        </div>
+      </section>
+      <figure id="page" aria-hidden="true" hidden><img id="page-image" alt="" /><p id="page-aside"></p></figure>
+      <nav id="chapters" aria-label="切換章節"></nav>
+      <footer id="controls">
+        <button id="auto" aria-pressed="false"><kbd>P</kbd><span id="auto-label">自動走完全程</span></button>
+        <button id="open-menu"><kbd>I</kbd><span>背包</span></button>
+        <button id="open-system"><kbd>Esc</kbd><span>選單</span></button>
+        <p class="hint"><kbd>WASD</kbd> 移動　<kbd>Shift</kbd> 奔跑　<kbd>E</kbd> 對話　點擊地面前往</p>
+      </footer>
+      <button id="prompt" tabindex="-1" hidden><kbd>E</kbd><span id="prompt-name"></span></button>
+      <section id="dialogue" aria-label="對話" hidden>
+        <p id="speaker" aria-hidden="true"></p>
+        <p id="line" aria-hidden="true"><span id="line-shown"></span><span id="line-rest"></span></p>
+        <span id="next" aria-hidden="true"></span>
+        <p id="line-full" class="sr-only" aria-live="polite"></p>
+      </section>
+      <section id="battle" aria-label="戰鬥" hidden>
+        <div id="foe">
+          <p id="intent"></p>
+          <p class="vital"><span id="foe-name"></span><span id="foe-hp-text"></span></p>
+          <div class="bar"><i id="foe-hp"></i></div>
+        </div>
+        <div id="battle-panel">
+          <p id="battle-message" aria-live="polite"></p>
+          <div id="commands"></div>
+          <p id="command-hint"></p>
+          <div id="hero-vital">
+            <p class="vital"><span id="hero-name"></span><span id="hero-hp-text"></span></p>
+            <div class="bar"><i id="hero-hp"></i></div>
+            <p id="qi"></p>
+          </div>
+        </div>
+      </section>
+      <dialog id="menu" aria-labelledby="menu-title">
+        <header><h2 id="menu-title">背包</h2><button id="menu-close" aria-label="關閉背包"><kbd>Esc</kbd><span>關閉</span></button></header>
+        <div id="menu-columns">
+          <section>
+            <p id="menu-level"></p>
+            <ul id="menu-stats"></ul>
+            <ul id="menu-slots"></ul>
+          </section>
+          <section id="menu-lists">
+            <h3>裝備</h3>
+            <div id="menu-gear"></div>
+            <h3>道具</h3>
+            <div id="menu-items"></div>
+          </section>
+        </div>
+        <p id="menu-description" aria-live="polite"></p>
+      </dialog>
+      <main id="title" hidden>
+        <h1>不還客</h1>
+        <div id="title-buttons">
+          <p id="title-warning" hidden>目前的進度會被覆蓋，無法復原。</p>
+          <button id="title-continue">繼續旅程</button>
+          <button id="title-new">新的旅程</button>
+          <button id="title-cancel" hidden>取消</button>
+          <button id="title-settings">設定</button>
+        </div>
+        <p id="title-note"></p>
+      </main>
+      <button id="ending" hidden><span id="ending-text"></span></button>
+      <dialog id="system" aria-labelledby="system-title">
+        <h2 id="system-title">選單</h2>
+        <button id="system-close"><span id="system-close-label">繼續遊戲</span></button>
+        <button id="system-picture" hidden><img src="/props/icons/figures.png" alt="" />看小人圖</button>
+        <div id="settings"></div>
+        <button id="to-title">存檔並回到標題</button>
+      </dialog>
+      <div id="toast" role="status"></div>
+      <div id="title-card" aria-hidden="true"><p id="card-number"></p><p id="card-season"></p><p id="card-name"></p></div>
+      <div id="fade"></div>
+      <p id="error" hidden>遊戲無法啟動。請確認瀏覽器支援 WebGL 2，並已開啟硬體加速。</p>
+    </div></div>
     <script type="module" src="/src/app/main.ts"></script>
   </body>
 </html>

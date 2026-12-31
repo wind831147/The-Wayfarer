@@ -1,3 +1,5 @@
+import type { Point, Viewport } from './viewport.ts'
+
 const KEYS: Record<string, [number, number]> = {
   KeyW: [0, -1], ArrowUp: [0, -1],
   KeyS: [0, 1], ArrowDown: [0, 1],
@@ -9,7 +11,7 @@ export class Input {
   private held = new Set<string>()
   private listeners = new Map<string, (e: KeyboardEvent) => void>()
   /** 滑鼠或手指正按在畫面的哪裡；沒按是 null。要先呼叫 watch()。 */
-  pointer: { x: number; y: number } | null = null
+  pointer: Point | null = null
   /** 最近一次是用手指操作的；提示要寫手機的操作。 */
   touch = matchMedia('(pointer: coarse)').matches
 
@@ -26,12 +28,17 @@ export class Input {
     window.addEventListener('pointerdown', (e) => { this.touch = e.pointerType === 'touch' }, true)
     window.addEventListener('keyup', (e) => this.held.delete(e.code))
     // 切換視窗時不會收到 keyup，必須清空以免角色自己一直走
-    window.addEventListener('blur', () => { this.held.clear(); this.pointer = null })
+    window.addEventListener('blur', () => { this.held.clear(); this.release() })
+  }
+
+  /** 手指當作已經放開。 */
+  release(): void {
+    this.pointer = null
   }
 
   /** 在這個元素上按下去才算；按著拖出去也還算。 */
-  watch(target: HTMLElement): void {
-    const at = (e: PointerEvent) => ({ x: e.clientX, y: e.clientY })
+  watch(target: HTMLElement, viewport: Viewport): void {
+    const at = (e: PointerEvent) => viewport.inside(e)
     target.addEventListener('pointerdown', (e) => { this.pointer = at(e) })
     window.addEventListener('pointermove', (e) => { if (this.pointer) this.pointer = at(e) })
     for (const end of ['pointerup', 'pointercancel'] as const) window.addEventListener(end, () => { this.pointer = null })
