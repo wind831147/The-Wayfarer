@@ -25,3 +25,20 @@ for (const act of CHAPTERS.flatMap((c) => c.acts ?? []).filter((a) => WITH_POINT
     expect(run.request?.ask).toBe('next')
   })
 }
+
+it('支線沒做完就回到曬場：先把它做完，1-8 才開始', () => {
+  const act = CHAPTERS.flatMap((c) => c.acts ?? []).find((a) => a.id === 'c1-08')!
+  const run = new ActRun(act, { c1_bead: '進行中', c1_wok: '有', c1_fact_field: '有', c1_day_luo: '有' }, CHARACTERS[act.hero.who].move)
+  let gathered = false
+  for (let i = 0; i < 60 * 120 && !gathered; i++) {
+    if (run.request) { run.resume(); continue }
+    const mark = run.marks.find((m) => m.must)
+    if (mark && i % 10 === 0) run.tap(mark.at[0] + 0.5, mark.at[1] + 0.5)
+    if (run.goal === '把算盤珠還給羅嬸') expect(run.cast.has('fang')).toBe(false)
+    run.update(1 / 60, { dir: null, run: false, press: i % 10 === 0, hold: false, choice: null, pick: run.choosing ? run.choosing.options.length - 1 : null })
+    gathered = run.goal === '到茶焙，把話說清楚'
+  }
+  expect(gathered).toBe(true)
+  expect(run.flags).toMatchObject({ c1_bead: '答應', c1_bead_back: '有' })
+  expect([run.cast.get('he')!.x, run.cast.get('he')!.z].map(Math.floor)).toEqual([34, 37])
+})

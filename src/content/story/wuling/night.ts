@@ -158,12 +158,12 @@ const leave: ActDef = {
   hero: { who: 'yu', at: [41, 10], face: 'w', look: 'yuUmb' },
   cast: [
     { who: 'wen', at: [14, 6], unseen: true }, { who: 'luo', at: [29, 34], unseen: true }, { who: 'fang', at: [30, 6], unseen: true },
-    { who: 'dou', at: [45, 37], face: 'w', away: true }, { who: 'cheng', at: [71, 41], face: 'w' },
+    { who: 'dou', at: [43, 38], face: 'w', away: true }, { who: 'cheng', at: [71, 41], face: 'w' },
   ],
-  things: [...LAMPS, { id: 'given', kind: 'pole-down', at: [45, 36], hidden: true }, { id: 'missed', kind: 'pole-down', at: [69, 42], hidden: true }],
+  things: [...LAMPS, { id: 'given', kind: 'pole-down', at: [44, 36], hidden: true }, { id: 'missed', kind: 'pole-down', at: [69, 42], hidden: true }],
   steps: [
     { do: 'pose', who: 'cheng', pose: 'sit' },
-    when(KEPT, [{ do: 'put', who: 'dou', at: [45, 37], face: 'w' }, { do: 'pose', who: 'dou', pose: 'busy' }]),
+    when(TOLD, [], [{ do: 'put', who: 'dou', at: [43, 38], face: 'w' }, { do: 'pose', who: 'dou', pose: 'busy' }]),
     goal('走過竹橋'),
     { do: 'points', need: [], until: [[29, 9], [5, 5]], points: [] },
     float('fang', '（夢話）那是嫩葉……別扯……'),
@@ -178,7 +178,7 @@ const leave: ActDef = {
     // 算盤停了一下，又響起來
     wait(1.4), sound('abacus'), wait(0.6), sound('abacus'),
     { do: 'points', need: [], until: [[41, 36], [6, 7]], points: [] },
-    go('yu', [[43, 37]], { wait: true, face: 'e' }),
+    go('yu', [[41, 38]], { wait: true, face: 'e' }),
     when(TOLD, [
       say('c1-10-b', act('（麻叔家的窗關著，裡面有一盞小燈。）'), dou('我睡著了。'), yu('嗯。'), yu('第一式，我回來教。')),
       sound('blow'),
@@ -259,7 +259,7 @@ const full: ActDef = {
     go('mom', [[45, 9]], { speed: 1.8, wait: true, face: 'e' }), wait(0.6),
     say('c1-11-c', act('（水滿到缸口，映出她的臉。）')), wait(1),
     { do: 'thing', show: ['cup'] }, { do: 'pose', who: 'mom', pose: 'stand', face: 'w' }, wait(0.8),
-    { do: 'camera', view: { look: [40, 8], dist: 12, seconds: 2.6 } }, wait(5),
+    { do: 'camera', view: { look: [41, 9], dist: 18, seconds: 2.6 } }, wait(5),
     sound('drip'), wait(1.6),
   ],
 }

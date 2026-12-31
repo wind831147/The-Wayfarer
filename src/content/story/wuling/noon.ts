@@ -74,7 +74,7 @@ const LUO: Step[] = [
         act('（羅嬸的手按住了算盤。）'),
         luo('別裝！收著就好，又不跟你算錢。'), luo('少一顆，每次都會少算十文。'), luo('有幾家，本來就該少。你那筆不算，我用手算的。'),
         yu('那妳記的時辰，也會少嗎？'), luo('錢我會少算，時辰不會。')),
-      when({ c1_bead_way: '竹哨' }, [flag({ c1_bead: '竹哨' })], [flag({ c1_bead: '答應' })]), KEEP,
+      when({ c1_bead_way: '竹哨' }, [flag({ c1_bead: '竹哨' })], [flag({ c1_bead: '答應' })]), flag({ c1_bead_back: '有' }), KEEP,
     ], [float('luo', '珠子找到沒有？')])], [float('luo', '看什麼？去問！')])]), // 補
   ])]),
 ]
@@ -248,4 +248,8 @@ const eight: ActDef = {
   ],
 }
 
+/** 支線還沒做完就回來的人，1-8 開始前先把它做完。 */
+export const ERRAND: Point[] = [
+  main('dou', DOU, { got_bead: '' }), side('dou', DOU, { got_bead: '有' }), main('luo', LUO, { got_bead: '有' }), side('luo', LUO, { got_bead: '' }),
+]
 export const NOON: ActDef[] = [eight]

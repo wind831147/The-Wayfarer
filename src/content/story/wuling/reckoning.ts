@@ -1,6 +1,7 @@
 import type { ActDef, Fence, Flags, Option, PictureDef, Stand, Step, Thing } from '../../acts/index.ts'
 import type { Pt } from '../../maps/index.ts'
-import { flag, go, goal, KEEP, said, say, sound, wait } from './write.ts'
+import { ERRAND } from './noon.ts'
+import { flag, float, go, goal, KEEP, said, say, sound, wait, when } from './write.ts'
 
 /**
  * 1-8　攤開的帳。傍晚在曬場，天黑後提著燈走到墳前。對白照規格 03-day.md 逐字；規格沒寫而補的，後面註明「補」。
@@ -15,7 +16,7 @@ const CROWD: Stand[] = [
   { who: 'xu', at: [24, 36], face: 's' }, { who: 'cai', at: [27, 36], face: 's' }, { who: 'ding', at: [31, 36], face: 's' }, { who: 'he', at: [34, 37], face: 's' },
   { who: 'cheng', at: [21, 37], face: 'e' },
 ]
-const SHEETS: Pt[] = [[30, 39], [31, 39], [32, 40], [30, 40], [33, 39], [32, 39], [31, 40], [33, 40]]
+const SHEETS: Pt[] = [[31, 40], [32, 40], [33, 41], [31, 41], [34, 40], [33, 40], [32, 41], [34, 41]]
 const sheets = (from: number, to: number): Step[] => SHEETS.slice(from, to).flatMap((_, i) => [{ do: 'thing', show: [`sheet-${from + i}`] } as Step, sound('paper'), wait(0.35)])
 
 const ledger: PictureDef = {
@@ -49,16 +50,27 @@ const TALKING: Fence = { zone: [[22, 38], [16, 6]], keep: true, who: 'yu', text:
 
 const yard: ActDef = {
   id: 'c1-08', title: '攤開的帳', map: 'wuling-town', tone: 'dusk', run: true,
-  hero: { who: 'yu', at: [39, 27], face: 's', look: 'yuBare' }, cast: CROWD,
+  hero: { who: 'yu', at: [39, 27], face: 's', look: 'yuBare' }, cast: CROWD.map((c) => ({ ...c, away: true })),
   things: SHEETS.map((at, i): Thing => ({ id: `sheet-${i}`, kind: 'paper', at, hidden: true })),
   steps: [
+    // 支線還沒做完，天就還不算黑：外面只有羅嬸和豆子
+    when({ c1_bead: '進行中' }, [
+      { do: 'put', who: 'luo', at: [34, 37], face: 's' }, { do: 'put', who: 'dou', at: [44, 41], face: 's' },
+      float('yu', '我答應過人家，還沒做完。'),
+      goal('把算盤珠還給羅嬸'), // 補
+      { do: 'points', need: [], done: { c1_bead_back: '有' }, points: ERRAND },
+      goal(''),
+      ...CROWD.filter((c) => c.who !== 'luo' && c.who !== 'dou').flatMap((c, i): Step[] => [{ do: 'put', who: c.who, at: [47 + (i % 4), 40 + (i % 3)], face: 'w' }, go(c.who, [c.at], { speed: 4.6, face: c.face ?? 's' })]),
+      ...CROWD.filter((c) => c.who === 'luo' || c.who === 'dou').map((c) => go(c.who, [c.at], { speed: 4, face: 's' })),
+      wait(4),
+    ], CROWD.map((c): Step => ({ do: 'put', who: c.who, at: c.at, face: c.face ?? 's' }))),
     goal('到茶焙，把話說清楚'), // 補
     { do: 'fence', fences: [{ zone: [[37, 22], [6, 3]], who: 'yu', text: '他們在等我。' }] }, // 補
     { do: 'points', need: [], until: [[30, 38], [13, 6]], points: [] },
     goal(''),
     { do: 'fence', fences: [TALKING] },
-    go('yu', [[33, 42], [29, 42]], { wait: true, face: 'n' }),
-    { do: 'camera', view: { look: [29, 39], dist: 25, seconds: 1.4 } },
+    go('yu', [[33, 42], [30, 42]], { wait: true, face: 'n' }),
+    { do: 'camera', view: { look: [26, 40], dist: 25, seconds: 1.4 } },
     say('c1-08-a', luo('天黑了。交代呢？'),
       ...['我問了一圈。大家都說是別人。', '羅嬸說麻叔，麻叔說蔡順，蔡順說方大哥。', '方大哥說何師傅，何師傅說許阿公，許阿公說丁二嫂。', '丁二嫂說溫老爹，溫老爹說羅嬸。'].map((text) => yu(text, { c1_asked_all: '是' })),
       luo('……我問的是交代，不是點名。', { c1_asked_all: '是' }),
@@ -81,7 +93,7 @@ const yard: ActDef = {
       yu('溫老爹一更聽見腳步。村裡沒有那個人。', { c1_day_wen: '有' }),
       yu('不知道。可是八張紙，一張也沒少。'), act('（沒有人接話。八家人都看著地上。）'), cheng('什麼八張紙？')),
     ...['luo', 'fang', 'dou', 'ding', 'he'].map((who): Step => ({ do: 'pose', who, pose: 'stand', face: 'w' })),
-    go('cheng', [[23, 42], [31, 42]], { speed: 3.4, wait: true, face: 'n' }),
+    go('cheng', [[23, 43], [30, 43], [32, 42]], { speed: 3.4, wait: true, face: 'n' }),
     ...['luo', 'fang', 'dou', 'ding', 'he'].map((who): Step => ({ do: 'pose', who, pose: 'stand', face: 's' })),
     { do: 'choose', ask: '程不讓看著每一個人。', options: [
       { text: '看著羅嬸', steps: [flag(SHE), say('c1-08-s1', luo('田是程家的。我們種了十九年。'), luo(MINE), bo('……是我叫他們別說。'))] },
@@ -110,12 +122,12 @@ const yard: ActDef = {
       ] },
     ] },
     { do: 'look', who: 'ma' }, ...sheets(7, 8),
-    { do: 'camera', view: { look: [30, 40], dist: 19, seconds: 1.4 } },
+    { do: 'camera', view: { look: [28, 41], dist: 19, seconds: 1.4 } },
     { do: 'pose', who: 'cheng', pose: 'stand', face: 's' },
     say('c1-08-c1', cheng('……霧嶺程家第九代，程不讓！'), bo('不讓，這裡沒有外人。'), act('（程不讓低頭看著八張紙，看了很久。）')),
     { do: 'pose', who: 'cheng', pose: 'stand', face: 'n' },
     say('c1-08-c', cheng('照種！每年一擔茶，拿去修墳。記上！'), yu('你不看一下契約？'), cheng('不看。字太多。')),
-    { do: 'camera', view: { look: [29, 39], dist: 25, seconds: 1.6 } },
+    { do: 'camera', view: { look: [26, 40], dist: 25, seconds: 1.6 } },
     say('c1-08-lamps', act('（沒有人說謝謝。各家從牆邊拿起自己的燈籠。羅嬸拿起兩盞，一盞塞進程不讓手裡。）')),
     wait(0.5),
   ],
@@ -127,7 +139,7 @@ const lit = (who: string, at: Pt): Stand => ({ who, at, face: 'e', look: `${who}
 /** 誰走到哪裡停下：前後排墳之間的空地留給說話的人，其他人站在路上。 */
 const PLACES: [who: string, at: Pt, speed: number][] = [
   ['cheng', [60, 39], 3.7], ['fang', [66, 40], 4], ['ding', [64, 39], 3.8], ['he', [68, 40], 3.9], ['cai', [58, 39], 3.6],
-  ['luo', [62, 40], 3.5], ['ma', [71, 40], 3.7], ['dou', [70, 39], 3.9], ['xu', [56, 40], 3.1],
+  ['luo', [62, 40], 3.5], ['ma', [71, 40], 3.7], ['dou', [70, 39], 3.9], ['xu', [73, 39], 4.2],
 ]
 
 const lanterns: ActDef = {

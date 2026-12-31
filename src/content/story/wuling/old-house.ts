@@ -29,18 +29,18 @@ const visitor: ActDef = {
       { id: 'cliff', at: [12, 11], label: '看', quiet: true, steps: [float('yu', '好遠。')] },
     ], nudge: { seconds: 30, hints: [{ when: {}, steps: [sound('wind'), float('yu', '……門裡有聲音。')] }] } }, // 補：規格是石桌上飛起一點灰
     goal(''),
-    { do: 'pose', who: 'thief', pose: 'stand', face: 's' },
-    go('yu', [[29, 12]], { wait: true, face: 'n' }),
+    go('yu', [[31, 11]], { wait: true, face: 'w' }),
+    { do: 'pose', who: 'thief', pose: 'stand', face: 'e' },
     say('c1-07-a',
       guest('小兄弟，借過，借過。這是你家？'), yu('不是。'), guest('那就好。我最怕碰到主人。'),
       yu('村口的甕，是你挖的？'), guest('我到的時候已經開了。這張桌子，也有人先來過。'), guest('大概是哪位同行。手腳真乾淨。')),
-    go('thief', [[31, 13], [30, 19], [33, 27]], { speed: 5.4, face: 's' }),
+    go('thief', [[30, 13], [30, 19], [32, 27]], { speed: 5.4, face: 's' }),
     goal('把東西要回來'),
     { do: 'points', need: [], until: [[23, 22], [16, 10]], points: [] },
     goal(''),
     { do: 'camera', view: { shot: 'battle', look: [30, 27], dist: 23, seconds: 1.2 } },
     go('yu', [[29, 25], [27, 27]], { wait: true, face: 'e' }),
-    go('thief', [[33, 27]], { speed: 5.4, wait: true, face: 'w' }),
+    go('thief', [[32, 27]], { speed: 5.4, wait: true, face: 'w' }),
     say('c1-07-b', yu('袋子放下。那是人家家裡的。'), guest('人家都不在了。'), yu('他還在。他叫程不讓。')),
     { do: 'duel', foe: 'thief', match: 'digger', won: { c1_robber_result: '贏' }, lost: { c1_robber_result: '輸' } },
     // 斷了就是斷了，換一關也一樣
@@ -56,7 +56,7 @@ const roofTile: Step[] = [sound('spill'), wait(0.7), say('c1-07-tile', act('（�
 const lock: ActDef = {
   id: 'c1-07b', title: '瓦會掉', map: 'wuling-bamboo', tone: 'qing', seamless: true, run: true,
   hero: { who: 'yu', at: [27, 27], face: 'e', look: 'yuBare' },
-  cast: [{ who: 'thief', at: [33, 27], face: 'w' }, { who: 'cheng', at: [37, 32], face: 'w', away: true }, { who: 'bo', at: [40, 33], face: 'w', away: true }],
+  cast: [{ who: 'thief', at: [32, 27], face: 'w' }, { who: 'cheng', at: [37, 32], face: 'w', away: true }, { who: 'bo', at: [40, 33], face: 'w', away: true }],
   things: [HOLES, LOCK, SCARS, { id: 'bundle', kind: 'bundle', at: [32, 26], hidden: true }, { id: 'halves', kind: 'pole-down', at: [28, 28] }, { id: 'relocked', kind: 'doors-relocked', at: [30, 21], hidden: true }],
   steps: [
     when(WON, [
@@ -89,6 +89,7 @@ const lock: ActDef = {
     goal(''),
     go('yu', [[31, 25]], { wait: true, face: 'n' }),
     go('bo', [[29, 23]], { speed: 3, wait: true, face: 'n' }),
+    { do: 'camera', view: { look: [30, 26], dist: 22, seconds: 1.2 } },
     say('c1-07-d', act('（程伯從鑰匙串上解下一把舊鎖，換上去，扣好。）')),
     { do: 'thing', show: ['relocked'], hide: ['lock'] }, sound('knock'), wait(0.6),
     { do: 'pose', who: 'bo', pose: 'stand', face: 'e' }, { do: 'pose', who: 'yu', pose: 'stand', face: 'w' },
@@ -97,6 +98,7 @@ const lock: ActDef = {
       { text: '門上的小洞', again: true, once: true, steps: [say('c1-07-d2', yu('這些洞是做什麼的？'), bo('封門留的。別敲，瓦會掉。')), ...roofTile] },
       { text: '下山', steps: [] }, // 補
     ] },
+    { do: 'camera', view: null },
     float('bo', '……鎖換好了。山裡冷，你們先回去。'),
     go('cheng', [[36, 32], [50, 33]], { speed: 4 }), wait(0.6),
     go('bo', [[36, 32], [48, 33]], { speed: 2.6 }),

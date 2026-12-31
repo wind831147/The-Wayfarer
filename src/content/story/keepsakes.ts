@@ -37,7 +37,7 @@ export const letter: PictureDef = {
 }
 
 /** 信的落款和圖上的落款並排。 */
-export const signature: PictureDef = { ...letter, id: 'letter-sign', must: [0], panels: [{ ...letter.panels[4], text: '知、名、不、具。　一筆一劃，都一樣。' }] }
+export const signature: PictureDef = { ...letter, id: 'letter-sign', must: [0], panels: [{ ...letter.panels[4], text: '一筆一劃，都一樣。' }] }
 /** 信的第二頁，停在路單那一行。 */
 export const opening: PictureDef = { ...letter, id: 'letter-opening', must: [0], panels: [letter.panels[1]] }
 
