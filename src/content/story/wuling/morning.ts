@@ -164,7 +164,7 @@ const pour: ActDef = {
     { do: 'move', who: 'luo', stops: [[57, 40]], face: 'n' },
     HERE('茶還沒倒。'),
     goal('把茶倒完'),
-    { do: 'points', need: GRAVES.map((_, i) => `cup-${i}`),
+    { do: 'points', need: GRAVES.map((_, i) => `cup-${i}`), count: 'cup',
       tally: {
         3: [{ do: 'move', who: 'fang', stops: [[60, 42], [40, 42]], speed: 4, leave: true }],
         5: [{ do: 'move', who: 'ding', stops: [[58, 42], [40, 42]], speed: 4, leave: true }],

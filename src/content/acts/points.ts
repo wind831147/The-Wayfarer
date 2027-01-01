@@ -30,6 +30,7 @@ export class Points implements Activity {
   constructor(floor: ActFloor, step: Extract<Step, { do: 'points' }>) {
     this.floor = floor
     this.step = step
+    floor.tally = step.count ? { icon: step.count, done: 0, total: step.need.length } : null
   }
 
   private get open(): Point[] {
@@ -62,6 +63,7 @@ export class Points implements Activity {
     this.spent += dt
     if (meets(floor.flags, step.done) && this.spent >= (step.seconds ?? 0) && step.need.every((id) => this.used.has(id)) && (!step.until || inZone(step.until, floor.hero.x, floor.hero.z))) {
       floor.marks = []
+      floor.tally = null
       return true
     }
     if (controls.dir) this.wanted = null
@@ -118,6 +120,7 @@ export class Points implements Activity {
     const [x, z] = this.spot(p)
     if (p.who) floor.hero.lookAt(x, z)
     const extra = first && step.need.includes(p.id) ? step.tally?.[++this.count] : undefined
+    if (floor.tally) floor.tally = { ...floor.tally, done: this.count }
     floor.perform([...p.steps, ...(extra ?? [])])
   }
 

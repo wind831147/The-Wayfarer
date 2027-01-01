@@ -1,5 +1,5 @@
 import { GameMap, MAPS, type Pt } from '../maps/index.ts'
-import type { ActFloor, Activity, Breath, Choosing, Controls, DrillPanel, DriveOptions, Float, Hint, Mark, Pour, Prompt, Ring } from './activity.ts'
+import type { ActFloor, Activity, Breath, Choosing, Controls, DrillPanel, DriveOptions, Float, Hint, Mark, Pour, Prompt, Ring, Tally } from './activity.ts'
 import { Actor } from './actor.ts'
 import { Drill } from './drill.ts'
 import { linesFor, meets } from './flags.ts'
@@ -80,6 +80,7 @@ export class ActRun implements ActFloor {
   page: { image: string; aside: string } | null = null
   breath: Breath | null = null
   choosing: Choosing | null = null
+  tally: Tally | null = null
   notes: Note[] = []
   /** 中途記下的旗標，存檔用。 */
   kept: Flags | null = null

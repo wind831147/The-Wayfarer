@@ -1,4 +1,4 @@
-import { CHOICES, type KeyValue, saveSettings, type Settings } from '../core/index.ts'
+import { CHOICES, easier, type KeyValue, saveSettings, type Settings } from '../core/index.ts'
 import { asset } from './asset.ts'
 import { arrowFocus } from './focus.ts'
 
@@ -18,7 +18,8 @@ export class SystemMenu {
   onPicture: (id: string) => void = () => {}
   /** 沒有接就不顯示那顆按鈕（開發網址不存檔）。 */
   onMove: (() => void) | null = null
-  /** 玩家自己選了畫質。 */
+  onLog: () => void = () => {}
+  /** 玩家自己選了畫質或景深模糊。 */
   onQuality: () => void = () => {}
   readonly settings: Settings
   private readonly storage: KeyValue | null
@@ -33,6 +34,10 @@ export class SystemMenu {
       this.dialog.close()
       this.onTitle()
     })
+    el('system-log').addEventListener('click', () => {
+      this.dialog.close()
+      this.onLog()
+    })
     el('system-move').addEventListener('click', () => {
       this.dialog.close()
       this.onMove?.()
@@ -46,11 +51,12 @@ export class SystemMenu {
     return this.dialog.open
   }
 
-  /** pictures 是手上可以重看的圖。 */
-  show(fromTitle: boolean, pictures: { id: string; name: string; icon: string }[] = []): void {
+  /** pictures 是手上可以重看的圖；spoken 是這一關有沒有說過話可以回看。 */
+  show(fromTitle: boolean, pictures: { id: string; name: string; icon: string }[] = [], spoken = false): void {
     el('system-title').textContent = fromTitle ? '設定' : '選單'
     el('system-close-label').textContent = fromTitle ? '返回' : '繼續遊戲'
     el('to-title').hidden = fromTitle
+    el('system-log').hidden = !spoken
     el('system-pictures').replaceChildren(...pictures.map(({ id, name, icon }) => {
       const b = document.createElement('button')
       const image = document.createElement('img')
@@ -82,7 +88,7 @@ export class SystemMenu {
       b.dataset.key = key
       b.dataset.value = value
       b.addEventListener('click', () => {
-        if (key === 'quality') this.onQuality()
+        if (key === 'quality' || key === 'blur') this.onQuality()
         this.set(key, value)
       })
       group.append(b)
@@ -101,6 +107,14 @@ export class SystemMenu {
   easeQuality(): void {
     const lower = CHOICES.quality[CHOICES.quality.indexOf(this.settings.quality) + 1]
     if (lower) this.set('quality', lower)
+  }
+
+  /** 電腦跑不動，調低一項並記住。已經最省就回傳 false。 */
+  ease(ratio: number): boolean {
+    const change = easier(this.settings, ratio)
+    if (!change) return false
+    for (const key of Object.keys(change) as (keyof Settings)[]) this.set(key, change[key]!)
+    return true
   }
 
   private draw(): void {

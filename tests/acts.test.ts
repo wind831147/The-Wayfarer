@@ -141,6 +141,20 @@ describe('走近按一下', () => {
     { id: 'mom', who: 'mom', label: '說話', again: true, steps: look('還有杯子。') },
   ] }
 
+  it('寫了 count 就數做完幾個，全部做完收起來', () => {
+    const { run, tick, until } = play([{ ...points, count: 'cup' } as Step, { do: 'wait', seconds: 9 }], { cast: [{ who: 'mom', at: [5, 7] }] })
+    expect(run.tally).toEqual({ icon: 'cup', done: 0, total: 2 })
+    until(() => run.prompt?.label === '收杯子', EAST)
+    tick({ press: true })
+    tick()
+    expect(run.tally?.done).toBe(1)
+    until(() => run.prompt?.label === '收杯子', EAST)
+    tick({ press: true })
+    tick()
+    tick()
+    expect(run.tally).toBeNull()
+  })
+
   it('做完要做的才往下；有先後、可以限定重複，做到第幾個另外發生一件事', () => {
     const { run, tick, until, said, done } = play([points, { do: 'goal', text: '好了' }, { do: 'wait', seconds: 9 }], { cast: [{ who: 'mom', at: [5, 7] }] })
     tick()

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Dialogue } from '../src/content/dialogue/index.ts'
+import { Dialogue, Transcript } from '../src/content/dialogue/index.ts'
 import { blocksView, Walker } from '../src/content/maps/index.ts'
 import { buildChapterMap, cellBeside, type ChapterDef, CHAPTERS, npcInRange, type StoryBeat, StoryDirector, type StoryTrigger } from '../src/content/story/index.ts'
 
@@ -69,5 +69,25 @@ describe.each(CHAPTERS.flatMap((ch) => ch.npcs.map((npc) => ({ ch, npc, name: np
     for (let i = 0; walker.following && i < 6000; i++) walker.update(1 / 60, null, 7)
     expect(npcInRange(walker, [npc])).toBe(npc)
     expect(new StoryDirector().pick(ch, { on: 'talk', npc: npc.character })).not.toBeNull()
+  })
+})
+
+describe('回看說過的話', () => {
+  const said = (log: Transcript, part: string) => log.of(part).map((s) => s.text)
+
+  it('照順序記下來；換到別關就清掉', () => {
+    const log = new Transcript()
+    log.add('一', { speaker: 'yu', text: '甲' })
+    log.add('一', { speaker: null, text: '乙' })
+    expect(said(log, '一')).toEqual(['甲', '乙'])
+    expect(said(log, '二')).toEqual([])
+    log.add('二', { speaker: 'yu', text: '丙' })
+    expect(said(log, '二')).toEqual(['丙'])
+  })
+
+  it('路上一直重複的提醒只記一次', () => {
+    const log = new Transcript()
+    for (let i = 0; i < 5; i++) log.add('一', { speaker: 'yu', text: '還有杯子。' })
+    expect(said(log, '一')).toEqual(['還有杯子。'])
   })
 })

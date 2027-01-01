@@ -144,6 +144,7 @@ export class ActPanel {
     write('goal-text', run.goal)
     el('goal').hidden = !run.goal
     this.drawNotes(run)
+    this.drawTally(run.tally)
     this.drawChoosing(run.choosing)
     this.drawCard(run.card)
     this.drawBreath(run.breath)
@@ -167,6 +168,19 @@ export class ActPanel {
       li.classList.toggle('known', !!flags[flag])
       return li
     }))
+  }
+
+  /** 收了幾個、還有幾個。 */
+  private drawTally(tally: ActRun['tally']): void {
+    const row = el('tally')
+    row.hidden = !tally
+    if (!tally) return
+    const { icon, done, total } = tally
+    row.dataset.icon = icon
+    if (row.children.length !== total) row.replaceChildren(...Array.from({ length: total }, () => document.createElement('i')))
+    Array.from(row.children).forEach((one, i) => one.classList.toggle('done', i < done))
+    const label = `${done}／${total}`
+    if (row.getAttribute('aria-label') !== label) row.setAttribute('aria-label', label)
   }
 
   /** 有新消息：下面那排攤開幾秒再收起來，動畫在樣式裡。點一下目標也會再攤開。 */

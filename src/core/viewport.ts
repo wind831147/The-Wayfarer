@@ -1,5 +1,7 @@
 /** 短邊不到這麼多點的觸控裝置是手機。平板最窄的是 744，摺疊機攤開在 600 以上。 */
 const PHONE = 600
+/** 電腦的視窗比這矮，選單改排兩欄才不用捲；太窄就排不下兩欄。 */
+const SHORT = { height: 790, width: 620 }
 
 export interface Point { x: number; y: number }
 
@@ -63,7 +65,9 @@ export class Viewport {
 
   /** 只切換 turned；寬高由樣式表照容器算，才不會慢一格而跳動。 */
   private measure(): void {
-    const turned = isTurned(this.phone, this.outer.clientWidth, this.outer.clientHeight)
+    const { clientWidth, clientHeight } = this.outer
+    document.body.classList.toggle('short', !this.phone && clientHeight < SHORT.height && clientWidth >= SHORT.width)
+    const turned = isTurned(this.phone, clientWidth, clientHeight)
     if (turned === this.turned) return
     this.turned = turned
     document.body.classList.toggle('turned', turned)

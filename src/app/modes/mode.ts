@@ -55,6 +55,8 @@ export interface Director {
   duel(foe: string, match: string | undefined, then: (won: boolean) => void): void
   /** 拿到一樣隨身的東西。 */
   gain(...keepsakes: string[]): void
+  /** 有人說了一句，記下來給玩家回看。speaker 是 null 就是旁白。 */
+  heard(speaker: string | null, text: string): void
   /** 發一個聲音。 */
   sound(id: string): void
   /** 黑幕後開戰。 */

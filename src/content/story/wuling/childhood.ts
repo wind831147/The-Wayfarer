@@ -92,7 +92,7 @@ const graves: ActDef = {
       mom('茶涼了。後面那排你收，杯子拿穩。')),
     goal('收後面那排的杯子'), // 補
     { do: 'fence', fences: [{ zone: [[48, 28], [27, 17]], keep: true, who: YU, text: '還有杯子。' }] },
-    { do: 'points', need: BACK.map((_, i) => `cup-${i}`),
+    { do: 'points', need: BACK.map((_, i) => `cup-${i}`), count: 'cup',
       tally: { 1: [float(YU, '這塊沒有字。')], 3: [float(YU, '這塊也沒有。')] },
       points: [
         ...BACK.map((at, i): Point => ({ id: `cup-${i}`, at: south(at), on: [...at, 0.4], label: '收杯子', steps: [sound('cup'), { do: 'thing', hide: [`cup-${11 - i}`] }] })),
@@ -242,7 +242,7 @@ const inkbox: ActDef = {
       { do: 'wait', seconds: 1.1 },
     ] },
     goal('把茶葉撿起來'), // 補
-    { do: 'points', need: ['t1', 't2', 't3'], tally: { 1: [float(YU, '一片、兩片……算了，一把。')] }, points: [
+    { do: 'points', need: ['t1', 't2', 't3'], count: 'leaf', tally: { 1: [float(YU, '一片、兩片……算了，一把。')] }, points: [
       ...([[41, 13], [42, 11], [45, 13]] as Pt[]).map((at, i): Point => ({ id: `t${i + 1}`, at, label: '撿茶葉', steps: [sound('rustle'), { do: 'thing', hide: [`leaves-${i + 1}`] }] })),
       EMPTY,
     ] },

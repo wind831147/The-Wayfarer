@@ -8,6 +8,7 @@
 | `hud.ts` | `Hud`：章節名、目標、互動提示、對話框、戰鬥面板、訊息、黑幕 |
 | `act-panel.ts` | `ActPanel`：照關卡走時的目標、浮字、提示、按鍵、大字面板（原地對練與比武共用）。讀 `ActRun` 的狀態畫出來 |
 | `ink.ts` | `InkView`：招式的水墨演出（招名、墨痕、墨點竹葉、吸氣的墨圈）。只用 CSS 動畫，播完自己拿掉 |
+| `log-dialog.ts` | 回看這一關說過的話，從系統選單打開 |
 | `picture-view.ts` | 全螢幕的小人圖，一格一格看 |
 | `portraits.ts` | `PORTRAITS`：誰的哪個表情用哪張半身像。`PortraitView`：對話框左邊的那張圖；`portraitScale` 算放多大 |
 | `asset.ts` | `public/props/` 裡一張圖的網址 |

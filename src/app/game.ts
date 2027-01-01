@@ -1,8 +1,9 @@
 import { imagesOf, keepsakeFlag, type Passage, type PictureDef } from '../content/acts/index.ts'
 import { CHAPTERS, type EnemyPlacement, KEEPSAKES, type StoryTrigger } from '../content/story/index.ts'
+import { Transcript } from '../content/dialogue/index.ts'
 import type { Input, Settings } from '../core/index.ts'
 import type { SaveData, SaveStore } from '../save/index.ts'
-import type { ActPanel, EndingScreen, Hud, Menu, MoveDialog, PictureView, Sounds, SystemMenu, TitleScreen } from '../ui/index.ts'
+import type { ActPanel, EndingScreen, Hud, LogDialog, Menu, MoveDialog, PictureView, Sounds, SystemMenu, TitleScreen } from '../ui/index.ts'
 import type { Field } from './field.ts'
 import { BattleMode } from './modes/battle.ts'
 import { DialogueMode } from './modes/dialogue.ts'
@@ -32,6 +33,8 @@ export interface Parts {
   saves: SaveStore | null
   /** 搬移進度的視窗；不存檔時沒有。 */
   move: MoveDialog | null
+  /** 回看說過的話。 */
+  log: LogDialog
   /** 開發版才有跳章與自動行走。 */
   dev: boolean
 }
@@ -50,6 +53,8 @@ export class Game implements Director {
   private readonly system: SystemMenu
   private readonly saves: SaveStore | null
   private readonly move: MoveDialog | null
+  private readonly log: LogDialog
+  private readonly transcript = new Transcript()
   private saveFailed = false
   private readonly title: TitleMode
   private readonly explore: ExploreMode
@@ -63,7 +68,7 @@ export class Game implements Director {
   private readonly battle = new BattleMode(this)
   private mode: Mode
 
-  constructor({ session, field, hud, panel, picture, input, menu, system, title, ending, sounds, saves, move, dev }: Parts) {
+  constructor({ session, field, hud, panel, picture, input, menu, system, title, ending, sounds, saves, move, log, dev }: Parts) {
     this.session = session
     this.field = field
     this.hud = hud
@@ -72,6 +77,7 @@ export class Game implements Director {
     this.system = system
     this.saves = saves
     this.move = move
+    this.log = log
     this.title = new TitleMode(title)
     this.mode = this.explore = new ExploreMode(this, input)
     this.acting = new ActMode(this, input, panel)
@@ -104,6 +110,7 @@ export class Game implements Director {
 
     press(['KeyE', 'Space', 'Enter'], hud.onInteract = () => this.interact())
     press(['KeyI', 'KeyB'], hud.onMenu = () => { if (!this.review()) this.toggleBag() })
+    system.onLog = () => this.log.show(this.spoken)
     system.onPicture = (id) => this.review(id)
     press(['KeyA', 'ArrowLeft'], () => this.mode.moveCursor?.(-1))
     press(['KeyD', 'ArrowRight'], () => this.mode.moveCursor?.(1))
@@ -126,7 +133,7 @@ export class Game implements Director {
 
   /** 背包、選單或搬移進度開著，世界暫停。 */
   private get paused(): boolean {
-    return this.menu.open || this.system.open || !!this.move?.open
+    return this.menu.open || this.system.open || this.log.open || !!this.move?.open
   }
 
   /** 現在的場面允不允許這個操作。黑幕中另外看 busy。 */
@@ -142,7 +149,21 @@ export class Game implements Director {
   }
 
   private openSystem(): void {
-    if (this.can('system') && !this.busy) this.system.show(false, this.owned.filter((k) => k.picture))
+    if (this.can('system') && !this.busy) this.system.show(false, this.owned.filter((k) => k.picture), this.spoken.length > 0)
+  }
+
+  /** 玩家眼中的一關：c1-05、c1-05b、c1-05c 是同一關的前後段。 */
+  private get part(): string {
+    const { run, chapter } = this.session
+    return run ? run.def.id.replace(/[a-z]$/, '') : chapter.id
+  }
+
+  private get spoken() {
+    return this.transcript.of(this.part)
+  }
+
+  heard(speaker: string | null, text: string): void {
+    this.transcript.add(this.part, { speaker, text })
   }
 
   /** 已經拿到的隨身東西。 */
@@ -263,6 +284,7 @@ export class Game implements Director {
   }
 
   private restore(data: SaveData | null): void {
+    this.transcript.clear()
     this.session.restore(data)
     this.stageChapter()
   }

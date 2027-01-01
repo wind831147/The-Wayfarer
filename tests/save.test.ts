@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { CHARACTERS, Progress } from '../src/characters/index.ts'
-import { defaultSettings, type KeyValue, loadSettings, saveSettings } from '../src/core/index.ts'
+import { defaultSettings, easier, type KeyValue, loadSettings, saveSettings } from '../src/core/index.ts'
 import { EQUIPMENT, ITEMS, type EquipSlot } from '../src/items/index.ts'
 import { BACKUP_KEY, packSave, parseSave, REPLACED_KEY, SAVE_KEY, SAVE_VERSION, type SaveData, SaveStore, unpackSave } from '../src/save/index.ts'
 import { MAPS, SKILL } from './support/tiny-world.ts'
@@ -118,6 +118,15 @@ describe('存檔', () => {
 })
 
 describe('設定', () => {
+  it('電腦跑不動時一次調低一項，到最省為止', () => {
+    const best = defaultSettings(false)
+    expect(easier(best, 2)).toEqual({ quality: 'medium' })
+    // 一般螢幕的高與中一樣，直接到低
+    expect(easier(best, 1)).toEqual({ quality: 'low' })
+    expect(easier({ ...best, quality: 'low' }, 1)).toEqual({ blur: 'off' })
+    expect(easier({ ...best, quality: 'low', blur: 'off' }, 1)).toBeNull()
+  })
+
   it('可存取，壞掉的欄位退回預設', () => {
     const m = new Memory()
     expect(loadSettings(m, true).quality).toBe('medium')

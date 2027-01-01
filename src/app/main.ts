@@ -1,16 +1,20 @@
 import '../ui/style.css'
 import { CHAPTERS } from '../content/story/index.ts'
-import { browserStorage, Input, loadSettings, Pace, startLoop, Viewport } from '../core/index.ts'
+import { browserStorage, Input, loadSettings, Pace, SLOW, startLoop, Viewport } from '../core/index.ts'
 import { Install, Offline } from '../pwa/index.ts'
 import { Stage } from '../render/index.ts'
 import { SaveStore } from '../save/index.ts'
-import { ActPanel, EndingScreen, GuideDialog, Hud, Menu, MoveDialog, PictureView, Sounds, SystemMenu, TitleScreen } from '../ui/index.ts'
+import { ActPanel, EndingScreen, GuideDialog, Hud, LogDialog, Menu, MoveDialog, PictureView, Sounds, SystemMenu, TitleScreen } from '../ui/index.ts'
 import { Field } from './field.ts'
 import { Game } from './game.ts'
 import { Session } from './session.ts'
 
 /** 手機一秒畫幾格，看畫面動得多不多。畫滿 60 格會很燙，變燙後系統會降速，反而更卡。 */
 const PHONE_FPS = { full: 30, calm: 20, still: 4 }
+/** 電腦走路時不限制，其他時候一樣不必畫那麼多。 */
+const DESK_FPS = { full: Infinity, calm: 30, still: 4 }
+/** 量格數時，一格最多算這麼久：電腦忽然去忙別的，不能當成遊戲跑不動。 */
+const HITCH = 0.5
 
 /** 建好所有零件、接上網頁事件、開始跑。遊戲怎麼進行看 game.ts。 */
 function boot(): void {
@@ -49,10 +53,11 @@ function boot(): void {
   if (install.apart) title.newcomer = '在瀏覽器玩過的話，用「設定」裡的「搬移進度」帶過來。'
   const game = new Game({
     session, system, field: new Field(stage), input, hud: new Hud(), panel, picture: new PictureView(), menu: new Menu(session.progress), title, ending: new EndingScreen(), sounds,
-    dev, saves, move,
+    dev, saves, move, log: new LogDialog(),
   })
   stage.renderer.domElement.addEventListener('pointerdown', (e) => { const { x, y } = viewport.inside(e); game.click(x, y) })
   const pace = new Pace()
+  let drawn = performance.now()
   system.onQuality = () => pace.stop()
   // 關閉分頁或手機切走 App 時補存一次位置；切走時收不到手指放開，回來才不會自己一直走
   document.addEventListener('visibilitychange', () => {
@@ -87,8 +92,17 @@ function boot(): void {
   startLoop((dt) => game.update(dt), (alpha, dt) => {
     document.body.classList.toggle('touch', input.touch)
     game.render(alpha, dt)
-    if (viewport.phone && pace.tick(dt, game.pace === 'full' && game.steady)) system.easeQuality()
-  }, viewport.phone ? () => PHONE_FPS[game.pace] : undefined)
+    // dt 最多只算 0.1 秒，很慢的電腦要看真的過了多久
+    const now = performance.now()
+    const spent = Math.min((now - drawn) / 1000, HITCH)
+    drawn = now
+    const speed = game.pace
+    if (viewport.phone) {
+      if (pace.tick(spent, speed === 'full' && game.steady ? SLOW.full : null)) system.easeQuality()
+    } else if (pace.tick(spent, speed === 'still' || !game.steady ? null : SLOW[speed]) && system.ease(devicePixelRatio)) {
+      if (!game.atTitle) game.hud.toast('這台電腦跑得吃力，畫質先調低了')
+    }
+  }, () => (viewport.phone ? PHONE_FPS : DESK_FPS)[game.pace])
 }
 
 /** 標題與結束畫面角落的「加到主畫面」；在 LINE、Facebook 裡是「換瀏覽器開啟」。 */

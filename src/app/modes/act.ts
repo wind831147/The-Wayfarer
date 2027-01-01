@@ -26,6 +26,8 @@ export class ActMode implements Mode {
   /** 離開這個場面之後，回來還要多久才收「點一下」。 */
   private settling = 0
   private ignored = false
+  /** 記過的浮字。 */
+  private readonly noted = new WeakSet<object>()
 
   constructor(game: Director, input: Input, panel: ActPanel) {
     this.game = game
@@ -55,6 +57,12 @@ export class ActMode implements Mode {
     })
     // 同一刻拿到的寫在同一句，後一句才不會蓋掉前一句
     if (run.gained.length) game.gain(...run.gained.splice(0))
+    for (const f of run.floats) {
+      // 大字是數數，不是說話
+      if (f.big || this.noted.has(f)) continue
+      this.noted.add(f)
+      game.heard(f.who, f.text)
+    }
     for (const id of run.sounds.splice(0)) game.sound(id)
     if (run.kept !== this.kept) {
       this.kept = run.kept

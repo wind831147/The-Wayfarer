@@ -74,6 +74,21 @@ describe('每個場面能做什麼', () => {
   })
 })
 
+describe('回看對話', () => {
+  it('從選單看這一關說過的話；回標題重來就沒有了', async () => {
+    const play = start()
+    await play.begin()
+    play.stand([4, 3]) // 站在人旁邊
+    play.press('KeyE')
+    play.tick()
+    play.finishDialogue()
+    expect(play.game['spoken'].length).toBeGreaterThan(0)
+    play.system.onTitle()
+    await play.screen()
+    expect(play.game['spoken']).toEqual([])
+  })
+})
+
 describe('一章分成很多關', () => {
   const at = (play: Play) => [play.session.run?.def.id, play.session.run?.goal]
   const last = (play: Play) => { const { chapter, act, flags } = play.written.at(-1)!; return { chapter, act, flags } }

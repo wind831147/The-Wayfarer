@@ -9,6 +9,7 @@ export class DialogueMode implements Mode {
   private readonly game: Director
   private playing!: Dialogue
   private done!: () => void
+  private noted = -1
 
   constructor(game: Director) {
     this.game = game
@@ -17,6 +18,7 @@ export class DialogueMode implements Mode {
   begin(passage: Passage, done: () => void): void {
     this.playing = new Dialogue(passage)
     this.done = done
+    this.noted = -1
   }
 
   get talking(): string | null {
@@ -25,6 +27,10 @@ export class DialogueMode implements Mode {
 
   update(dt: number): void {
     const { game, playing } = this
+    if (this.noted !== playing.index && !playing.done) {
+      this.noted = playing.index
+      game.heard(playing.line.speaker, playing.line.text)
+    }
     playing.update(dt, game.auto, TEXT_SPEED[game.settings.text])
     if (playing.done) this.done()
   }

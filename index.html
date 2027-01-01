@@ -44,6 +44,7 @@
         <div id="card" hidden><img id="card-image" alt="" /><p id="card-text"></p></div>
         <button id="goal" tabindex="-1" hidden><svg viewBox="0 0 300 80" preserveAspectRatio="none" aria-hidden="true"><path d="M8 16 C40 6 130 7 210 9 C250 9 275 8 297 12 L268 18 L299 27 L262 33 L294 44 L264 50 L298 60 L250 66 C190 75 90 76 28 70 C8 66 2 54 4 40 C2 28 3 20 8 16 Z" /></svg><i aria-hidden="true">事</i><span id="goal-text"></span></button>
         <ul id="notes"></ul>
+        <p id="tally" role="img" hidden></p>
         <div id="choose" role="group" hidden><p id="choose-ask"></p><div id="choose-list"></div></div>
         <div id="floats"></div>
         <div id="stick" hidden><i id="stick-knob"></i></div>
@@ -151,9 +152,15 @@
         <h2 id="system-title">選單</h2>
         <button id="system-close"><span id="system-close-label">繼續遊戲</span></button>
         <div id="system-pictures"></div>
+        <button id="system-log" hidden>回看對話</button>
         <div id="settings"></div>
         <button id="system-move" hidden>搬移進度</button>
         <button id="to-title">存檔並回到標題</button>
+      </dialog>
+      <dialog id="log" aria-labelledby="log-title">
+        <h2 id="log-title">這一關說過的話</h2>
+        <div id="log-lines" class="scroll" tabindex="0"></div>
+        <button id="log-close">繼續遊戲</button>
       </dialog>
       <dialog id="move" aria-labelledby="move-title">
         <h2 id="move-title">搬移進度</h2>

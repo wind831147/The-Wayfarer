@@ -178,8 +178,9 @@ export type Step =
   /** 從現在起走不出去的地方，取代之前的。 */
   | { do: 'fence'; fences: Fence[] }
   /** 玩家自由走，把 need 裡的點都做完才往下。tally 是做完第幾個時多發生的事。until 是還要走進這裡才往下，done 是還要這些旗標，seconds 是還要過幾秒。
+   *  count：目標下面畫一排小圖，做完一個亮一個。
    *  nudge：這麼久沒有進展，就做第一個條件成立的提醒。 */
-  | { do: 'points'; points: Point[]; need: string[]; until?: Zone; done?: Flags; seconds?: number; nudge?: { seconds: number; hints: { when: Flags; steps: Step[] }[] }; tally?: Record<number, Step[]> }
+  | { do: 'points'; points: Point[]; need: string[]; count?: 'cup' | 'leaf'; until?: Zone; done?: Flags; seconds?: number; nudge?: { seconds: number; hints: { when: Flags; steps: Step[] }[] }; tally?: Record<number, Step[]> }
   /** 選一個。 */
   | { do: 'choose'; ask: string; options: Option[] }
   /** 目標下面的空格；空陣列是收起來。 */

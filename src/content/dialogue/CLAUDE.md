@@ -8,6 +8,7 @@
 - `update(dt, auto, speed)` 推進時間，`advance()` 是玩家按下一句：字還沒打完先補完，否則換句。
 - 自動行走時，每句打完停 1.4 秒自己往下（`AUTO_HOLD`）。
 - 不碰畫面，也不記「看過沒有」。
+- `Transcript` 記這一關說過的話（對白與頭上的浮字），給玩家從選單回看。換到別關就清掉，不存檔；由 `Game.heard()` 寫入。
 
 測試：`tests/dialogue.test.ts`。
 
